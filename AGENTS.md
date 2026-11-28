@@ -16,6 +16,7 @@ This directory is an orchestration workspace containing the root repository and,
 - `.omp/RULES.md`: rules for every agent, loaded into every session including subagents (shell proxy, commits and pushes, memory).
 - `.omp/agents/planner.md`: the planner and its full delivery protocol (contract, briefs, acceptance, correction, verdict).
 - `.omp/agents/worker.md`: the worker, its contract, and the `SIGNAL` values.
+- `.omp/agents/creative.md`: independent creative critic and ideator; advice only, called by Main for the user or by planners, never by workers.
 - `plans/`: optional gitignored in-flight planner output; multiwave runs keep their artifacts and append-only `run.log` in `plans/<task>/`.
 - `docs/multiwave.md`: delivery profiles and the multiwave pipeline; read when a task runs the `medium` or `full` profile.
 - `LOCAL.md`: optional Git-excluded machine-specific notes and repository inventory. Main and planners read it for routing when present; never track it.
