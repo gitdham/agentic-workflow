@@ -12,6 +12,7 @@ This directory is an orchestration workspace containing the root repository and,
 - `docs/orchestrator.md`: the orchestrator protocol; read it when acting as Main.
 - `docs/delegation.md`: delegation and delivery protocol; read it when routing work or handing a task to a planner.
 - `docs/agents-md-style.md`: rules for writing and growing any `AGENTS.md`.
+- `docs/model-roles.md`: the `memo` model-role preset; read it when setting up a machine or changing role models.
 - `.memory/MEMORY.md`: root-level memory for cross-repository and workflow learnings.
 - `.omp/RULES.md`: rules for every agent, loaded into every session including subagents (shell proxy, commits and pushes, memory).
 - `.omp/agents/planner.md`: the planner and its full delivery protocol (contract, briefs, acceptance, correction, verdict).
