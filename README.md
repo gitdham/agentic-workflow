@@ -27,7 +27,7 @@ Every shell command is run through `rtk proxy`; native file-reading and editing 
 4. Optionally create an untracked `LOCAL.md` containing machine-specific notes or a repository inventory for routing.
 5. Point the agent runtime at root `AGENTS.md` (Main), `.omp/agents/planner.md`, `.omp/agents/worker.md`, and `.omp/RULES.md` (loaded into every session, including subagents). Open sessions from the root so these are discovered, and restart a session after editing `RULES.md`.
 6. Keep repository-specific guidance and optional memory inside each nested repository. Keep machine-specific notes in the untracked `LOCAL.md`.
-7. Recreate the model roles on the new machine by applying the `memo` preset from `docs/model-roles.md` to `~/.omp/agent/config.yml`.
+7. Apply the model roles on the new machine by starting a session at the workspace root and running `/modelpreset switch memo`; the preset ships in `.omp/config.yml` and is described in `docs/model-roles.md`.
 
 `rtk` is required on `PATH` because the workspace policy routes all shell commands through `rtk proxy`.
 Read `AGENTS.md` for the complete role boundaries, delegation contract, signal meanings, acceptance loop, and memory policy.

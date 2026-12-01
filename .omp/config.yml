@@ -1,0 +1,17 @@
+modelPresets:
+  # Project copy of the global memo preset; differs only by the creative role (anthropic/claude-opus-5-5:high), added 2026-12-01 because .omp/agents/creative.md uses "@creative" and a preset switch clears roles it omits.
+  memo:
+    modelRoles:
+      advisor: anthropic/claude-opus-5-5:high
+      slow: anthropic/claude-opus-5-5:low
+      plan: anthropic/claude-opus-5-5:medium
+      commit: google-antigravity/gemini-3.8-flash:auto
+      vision: openai-codex/gpt-6.1-sol:auto
+      tiny: google-antigravity/gemini-3.8-flash:auto
+      memory: openai-codex/gpt-6.1-sol:auto
+      smol: openai-codex/gpt-6-luna:auto
+      default: anthropic/claude-sonnet-5-5:medium
+      task: opencode-go/deepseek-v4.1-flash:max
+      reviewer: anthropic/claude-opus-5-5:medium
+      creative: anthropic/claude-opus-5-5:high
+    defaultThinkingLevel: auto
