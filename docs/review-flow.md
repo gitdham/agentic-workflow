@@ -1,14 +1,14 @@
 # Review flow
 
-Shared reference for Main and the planner: review classes, the held-decision category, `REVIEW.md` layout, and the review packet. Main's queue limits are in `## Human review capacity` of the workspace `AGENTS.md`.
+Shared reference for Main and the planner: review classes, held decisions, and the chat review. Reviews happen in chat; no file queues work for the user.
 
 ## Choosing the review class
 
 Every deliverable gets one class. Ask in order; the first "yes" decides.
 
 1. Can an automated check prove the outcome (tests, measured metrics, diff of outputs)? → `machine`: no user action; one line in the final report.
-2. Is the remaining question a choice that is cheap to undo and has a defensible recommendation? → `optimistic`: proceed on the default and list it under `Running on defaults` for veto.
-3. Does judging it need the user's senses, taste, or a physical device (feel, look, sound)? → `experience`: it gates on the user and needs a review packet.
+2. Is the remaining question a choice that is cheap to undo and has a defensible recommendation? → `optimistic`: proceed on the default and record it in the project's decision file. It is not shown to the user unless the default changes the project's goal.
+3. Does judging it need the user's senses, taste, or a physical device (feel, look, sound)? → `experience`: it gates on the user, and the planner MUST provide a recording or image with the review; if that is impossible, it says why or uses a `machine` check instead.
 
 Use `experience` only for what automation cannot judge.
 
@@ -16,41 +16,26 @@ Split mixed deliverables. A new input control is `machine` for its mapping math 
 
 ## Held decisions
 
-A decision is held in `INBOX.md`, not reviewed, when it is irreversible, costs money, installs software, pushes or publishes, changes a spec or the user's stated intent, or has no defensible default. Everything else is `optimistic`.
+A decision is held, not taken as a default, when it is irreversible, costs money, installs software, pushes or publishes, changes a spec or the user's stated intent, or has no defensible default. Everything else is `optimistic`.
 
-## `REVIEW.md` layout
+- An active project's card carries one held question at a time on its `Needs you` line; the rest wait in the project's decision file.
+- A parked project keeps its held questions in the project's decision file.
 
-    # Review
+Each project's decision file is `docs/decisions.md` in its repository, or `plans/<project>/decisions.md` when it has none; see `## Decision files` in `docs/projects.md`.
 
-    Total: ~<N> min. Start with: <first item title>.
+## Review in chat
 
-    ## To try
+Main shows each review in chat, one judgement at a time:
 
-    <review packets, ordered by how much downstream work each unblocks>
+    Project: <name>
+    Goal: <1–2 lines from the card>
+    Since last time: <1 line>
+    Recording: <path or image>
+    Question: <one>
+    Answer: (a) ok  (b) <likely problem>  (c) other
 
-    ## Running on defaults
-
-    - `<repo>`: <choice taken> instead of <alternative>. Veto: <what reverting costs>.
-
-When both sections are empty the file says `Nothing to review.`
-
-## Review packet
-
-One packet asks for one judgement. If two things need judging, write two packets.
-
-    ### `<repo>`: <what to judge, as a question>
-
-    - Time: ~<N> min
-    - Unblocks: <work waiting on this answer>
-    - Run: <one command or URL; setup steps only if unavoidable>
-    - Look for: <the one or two observable things that decide the answer>
-    - Answers: (a) ok  (b) <likely failure 1>  (c) <likely failure 2>  (d) other, describe
-    - Recording: <path to clip, image pair, or audio render, or `none`>
-
-Rules:
-
-- `Run` must work as written from a fresh terminal or device; the planner or a worker has executed it.
-- `Answers` lists the failure modes the planner considers most likely, so the user can reply with one letter.
-- Provide a recording whenever the judgement can be made from it; then `Run` is the fallback.
-- No measurements, check counts, or history in a packet; those belong in the final report.
-- Write packets in the language the user uses with Main.
+- Every `experience` review carries a recording or image. If one is impossible, the planner says why in the review or uses a `machine` check instead.
+- `optimistic` defaults are not shown; they live in the decision file unless they change the goal.
+- One review asks for one judgement. If two things need judging, show two reviews.
+- Write reviews in English.
+- No measurements, check counts, or history in a review; those belong in the final report.

@@ -5,9 +5,9 @@ This directory is an orchestration workspace containing the root repository and,
 ## Layout
 
 - `AGENTS.md`: workspace guidance.
-- `INBOX.md`: held decisions for the user; Git-ignored and untracked; see `## INBOX rules`.
-- `REVIEW.md`: queue of work waiting for the user's own trial or veto; Git-ignored and untracked; see `## Human review capacity`.
-- `docs/review-flow.md`: review packet format and class guidance; read when writing a contract or a `REVIEW.md` item.
+- `PROJECTS.md`: one card per project; Git-ignored and untracked; see `## Projects`.
+- `docs/projects.md`: project card format, starting and parking projects, and decision files; read when starting a project or updating a card.
+- `docs/review-flow.md`: review classes, held decisions, and the chat review format; read when writing a contract or showing a review.
 - `docs/stacked-prs.md`: stacked pull request policy; read it before branching, stacking, or force-pushing a pull request branch.
 - `docs/orchestrator.md`: the orchestrator protocol; read it when acting as Main.
 - `docs/delegation.md`: delegation and delivery protocol; read it when routing work or handing a task to a planner.
@@ -24,26 +24,14 @@ This directory is an orchestration workspace containing the root repository and,
 
 Nested repositories live wherever the user places them under the workspace root. Each is its own Git repository with its own `AGENTS.md` and is kept out of the root repository through local `.git/info/exclude` rules, not tracked configuration.
 
-## INBOX rules
+## Projects
 
-- `INBOX.md` holds only decisions held for the user. Each item is one question with options and a recommendation when known.
-- Hold a decision only when it is in the held category of `docs/review-flow.md`. Every other decision is `optimistic`: take the recommendation and list it in `REVIEW.md`.
-- Reports, status, history, verification detail, and items that merely wait on a user trigger do not belong in `INBOX.md`. Work waiting for the user's trial goes to `REVIEW.md`; the rest goes to the final report, a repository's `AGENTS.md` or docs, memory (only verified reusable learnings), or Git.
-- Remove an item as soon as the user answers. If the answer matters later, record it in its proper place, not in `INBOX.md`.
-- When nothing is held, `INBOX.md` says `No held decisions.`
-- Keep items short; no long status lines. Facts must be evidence-backed; mark unverified ones.
-- Only an assigned worker edits `INBOX.md`; Main decides the content. Single writer at a time.
+`PROJECTS.md` is the only queue for project work: one card per project with the user's Goal, Why, Done when, and Now / Needs you. Reviews happen in chat. Read `docs/projects.md` for the card format, starting and parking projects, and decision files, and `docs/review-flow.md` for review classes and the chat review.
 
-## Human review capacity
-
-The user's attention is the scarcest resource. Schedule work against the user's review queue, not against agent capacity.
-
-- Every contract assigns each deliverable one review class, `machine`, `optimistic`, or `experience`, as defined in `docs/review-flow.md`.
-- Limits: at most one unreviewed `experience` item per repository and two across the workspace. At a limit, Main MUST NOT dispatch work that builds on an unreviewed item or adds another `experience` item. It dispatches only independent `machine`/`optimistic` work, or work that makes a pending review cheaper (recordings, one-command launchers, checks derived from earlier user feedback). An explicit user instruction overrides a limit; Main states the queue first.
-- Every `experience` item enters `REVIEW.md` as a review packet in the format of `docs/review-flow.md`. An item without a packet is not ready for the user.
-- Order `REVIEW.md` by how much downstream work each item unblocks. At session start and in every final report, Main states the total estimated review minutes and the first item, not the whole list.
-- Remove an item when the user responds. Feedback goes to a planner as a correction and, when it expresses a reusable preference, becomes a spec clause or automated check so the next round is caught before it reaches the user. A vetoed default is reverted.
-- `REVIEW.md` follows the `INBOX.md` editing rule: an assigned worker edits, Main decides the content, single writer at a time.
+- At session start, Main reads `PROJECTS.md` and shows each active project's goal, status, and what needs the user, at most five lines each.
+- Start a project only after the user agrees to Main's three lines What / Why / Done when. Do not create a new product or repository without that agreement. At most two projects are active.
+- Only an assigned worker edits `PROJECTS.md`; Main decides the content. Agents never rewrite Goal, Why, or Done when; they propose the change and the user confirms it.
+- Every `experience` review carries a recording or image. `optimistic` defaults go to the project's decision file; held decisions go to an active card's `Needs you` line, one question at a time.
 
 ## Orchestrator protocol
 

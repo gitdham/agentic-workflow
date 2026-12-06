@@ -3,7 +3,7 @@
 Who owns what, how Main hands work to a planner, and how results are reported. Read it when routing
 work, writing a hand-off, or reporting a result.
 
-Main owns user intent, routing, outcome and ownership contracts, dependencies, single-writer coordination, escalations, and user liaison, plus decisions and accountability for memory and dashboard updates. That ownership is not file-editing permission: an authorized worker performs every mutation, and the planner validates meaningful changes. The task-scoped planner owns the task-specific contract, technical plan, direct worker dispatch, and acceptance/correction loop; workers execute technical implementation, assigned mutations, and assigned checks.
+Main owns user intent, routing, outcome and ownership contracts, dependencies, single-writer coordination, escalations, and user liaison, plus decisions and accountability for memory and project-card updates. That ownership is not file-editing permission: an authorized worker performs every mutation, and the planner validates meaningful changes. The task-scoped planner owns the task-specific contract, technical plan, direct worker dispatch, and acceptance/correction loop; workers execute technical implementation, assigned mutations, and assigned checks.
 
 | Role | Agent | Model | Owns |
 |---|---|---|---|
@@ -30,7 +30,7 @@ Main sets user intent and outcome/ownership constraints; the planner authors tas
 
 ### 3. Memory, plans, and reporting
 
-- After planner acceptance, Main applies the Repository memory rules as a decision and accountability step. Main assigns any memory or dashboard mutation to an authorized worker; the planner validates meaningful changes. Main does not make these edits itself.
+- After planner acceptance, Main applies the Repository memory rules as a decision and accountability step. Main assigns any memory or project-card mutation to an authorized worker; the planner validates meaningful changes. Main does not make these edits itself.
 - Create dedicated acceptance-evidence artifacts only when genuinely required by repository policy or explicitly requested; otherwise include observed results in the final report. Main authorizes and scopes any required artifact; an assigned worker creates or updates it, while the planner coordinates and validates as appropriate. Do not alter unrelated or pre-existing artifacts.
-- The planner's verdict is `ACCEPT`, `REJECT`, `BLOCKED`, or, after the design waves of `medium` and `full`, `HANDOFF`, with the report defined in `.omp/agents/planner.md`; a worker signal is not a verdict. On `HANDOFF`, Main assigns a fresh planner for implementation with the returned `contract.md` path. Main moves review packets and `optimistic` defaults into `REVIEW.md` through an assigned worker.
+- The planner's verdict is `ACCEPT`, `REJECT`, `BLOCKED`, or, after the design waves of `medium` and `full`, `HANDOFF`, with the report defined in `.omp/agents/planner.md`; a worker signal is not a verdict. On `HANDOFF`, Main assigns a fresh planner for implementation with the returned `contract.md` path. After a verdict, Main has an assigned worker update the card's `Now` and `Needs you` lines; when the user answers a review or a held question, Main forwards the feedback to the planner as a correction and has a worker clear `Needs you`.
 - The final report states what changed per affected repository or workspace area, which actor ran which checks and their actual results, any failed or corrected attempts, blockers and unverified work, and decisions needed. List worker-reported changed files without implying every file was personally inspected. Mention that planner-led validation is not independent design critique when relevant.
