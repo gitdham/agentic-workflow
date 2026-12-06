@@ -6,12 +6,12 @@ The idea: research, design, review, and implementation are separate waves. Each 
 
 ## Profiles
 
-The planner picks one per task and records it in the contract. A user instruction overrides the choice.
+`light` is the default. The planner picks `medium` or `full` only on a reason it names in the contract, and records the profile there. A user instruction overrides the choice. A `light` task that meets a `medium` reason during work may move to `medium`; the planner records the reason.
 
 | Profile | Use when | Waves |
 |---|---|---|
-| `light` | small change, direction clear | contract, implementation, close (the protocol in `.omp/agents/planner.md`) |
-| `medium` | new feature in an existing product | W4 → W5 → W6 → W7 |
+| `light` | default: no named `medium` or `full` reason | contract, implementation, close (the protocol in `.omp/agents/planner.md`) |
+| `medium` | a real unknown that can change the design and that repository docs, code, and memory do not answer; or a change to a shared or public interface (protocol, API, file format, contract between repositories or products) | W4 → W5 → W6 → W7 |
 | `full` | new product, new subsystem, or many unknowns | W1 → W7 |
 
 ## Waves

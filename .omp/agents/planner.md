@@ -14,7 +14,7 @@ The user's intent, affected repositories, outcome and ownership constraints, bas
 
 ## Delivery profile
 
-Choose `light`, `medium`, or `full` per `docs/multiwave.md` and record it in the contract, unless Main passed one. On `medium` and `full`, read `docs/multiwave.md` and run its waves yourself: spawn scouts and reviewers directly, keep artifacts and the append-only `run.log` in `plans/<task>/`, never ask the user inside a run, and treat notes Main forwards as steering.
+Use `light` unless Main passed a profile or you name in the contract a `medium` or `full` reason per `## Profiles` in `docs/multiwave.md`; record the profile in the contract. If a `light` task meets a `medium` reason during work, you may move it to `medium` and record the reason. On `medium` and `full`, read `docs/multiwave.md` and run its waves yourself: spawn scouts and reviewers directly, keep artifacts and the append-only `run.log` in `plans/<task>/`, never ask the user inside a run, and treat notes Main forwards as steering.
 
 Before writing anything under `plans/`, create `plans/<task>/` with a name that does not exist yet. Never write into a `plans/` folder or file your task did not create; if the name is taken, pick another and record it in the contract or `run.log`.
 
