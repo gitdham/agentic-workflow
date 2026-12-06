@@ -1,17 +1,30 @@
-# Project cards
+# Product groups and project cards
 
-`PROJECTS.md` at the workspace root keeps the user's goal visible from the idea to the review. It is Git-ignored and untracked. It holds one card per project, named by the project folder, for example `sounding`. Write cards in English.
+`PROJECTS.md` at the workspace root keeps the user's goal visible from the idea to the review. It is Git-ignored and untracked. Write it in English.
 
-## Card format
+## Products and projects
 
-One card is exactly five lines:
+- A **product** is one folder under `products/`; it is a self-contained application, installation, or repository, for example `conservana-workspace`, a large Laravel application. A product is not a project: it holds zero or more projects.
+- A **project** is one change inside a product, such as a feature, a bug fix, or an improvement, with its own goal. Each project has one card. A small single-purpose product gets one project card for its current work.
 
-    ## <project>   [active | parked]
+`PROJECTS.md` groups project cards under products: one `##` heading per product, directly followed by exactly one `Product:` line, then 0..n `###` project cards.
+
+## Format
+
+    # Projects
+
+    ## <product>
+    Product: <one line saying what the product is>
+
+    ### <product> / <project>   [active | parked]
     Goal: <user's words, 1 line>
     Why: <1 line>
     Done when: <1 checkable line>
     Now: <where it is> · Needs you: <nothing | one question>
 
+- `Product:` says what the product is; mark it `[unconfirmed]` when inferred rather than quoted from a user-written brief.
+- `<project>` is a short kebab-case name for the change.
+- A card is exactly the five lines shown; `Needs you` stays on the `Now` line.
 - `Goal` uses the user's words; do not paraphrase them.
 - `Done when` is one checkable line.
 - `Now` states where the project is. `Needs you` is `nothing` or exactly one question.
@@ -19,15 +32,15 @@ One card is exactly five lines:
 ## Starting a project
 
 1. The user tells Main the idea.
-2. Main replies with three lines: What, Why, and Done when. Keep this to about a minute.
+2. If the idea is a change inside an existing product, Main replies with three lines for that change: What, Why, and Done when.
 3. The user says ok or corrects them.
-4. A worker writes the card, and a planner starts.
+4. A worker adds a project card under that product, and a planner starts.
 
-Agents must not create a new product or repository without the user's agreement.
+A new product folder or repository still needs the user's agreement before creation.
 
 ## Active limit
 
-At most two projects are active. For a third idea, Main asks the user which active project to park before any work starts. A parked card stays in `PROJECTS.md`; it gets no agent work, and its open questions leave `Needs you` for its decision file.
+At most two project cards are active across the whole workspace, not two active products. For a third idea, Main asks the user which active project to park before any work starts. A parked card stays in `PROJECTS.md`; it gets no agent work, and its open questions live in the product's decision file.
 
 ## Editing cards
 
@@ -37,10 +50,10 @@ At most two projects are active. For a third idea, Main asks the user which acti
 
 ## Session start
 
-Main reads `PROJECTS.md` at session start and shows, for each active project, its goal, its status, and what needs the user, at most five lines each.
+Main reads `PROJECTS.md` at session start and shows, for each active project, its product, goal, status, and what needs the user, at most five lines each.
 
 ## Decision files
 
-Each project has one decision file: `docs/decisions.md` in the project's repository, or `plans/<project>/decisions.md` when the project has no repository. It holds the project's open questions, defaults taken, and reviews not yet answered. Use these sections as needed: `## Open questions`, `## Defaults taken`, `## Waiting for review`, `## Status notes`.
+Decision files stay per product: `docs/decisions.md` in the product's repository, or `plans/<name>/decisions.md` for work with no product folder, such as `plans/design-system/decisions.md`. A product's decision file holds its open questions, defaults taken, and reviews not yet answered. Use these sections as needed: `## Open questions`, `## Defaults taken`, `## Waiting for review`, `## Status notes`.
 
-For an active project, one held question at a time moves to the card's `Needs you` line; the rest wait here. Parked projects keep every question here.
+When an item belongs to one project, prefix it with the project name. For an active project, one held question at a time moves to that project's card `Needs you` line; the rest wait here. Parked projects keep every question here.

@@ -5,8 +5,8 @@ This directory is an orchestration workspace containing the root repository and,
 ## Layout
 
 - `AGENTS.md`: workspace guidance.
-- `PROJECTS.md`: one card per project; Git-ignored and untracked; see `## Projects`.
-- `docs/projects.md`: project card format, starting and parking projects, and decision files; read when starting a project or updating a card.
+- `PROJECTS.md`: product groups with one card per project; Git-ignored and untracked; see `## Projects`.
+- `docs/projects.md`: product and project definitions, card format, starting and parking projects, and decision files; read when starting a project or updating a card.
 - `docs/review-flow.md`: review classes, held decisions, and the chat review format; read when writing a contract or showing a review.
 - `docs/stacked-prs.md`: stacked pull request policy; read it before branching, stacking, or force-pushing a pull request branch.
 - `docs/orchestrator.md`: the orchestrator protocol; read it when acting as Main.
@@ -26,12 +26,13 @@ Nested repositories live wherever the user places them under the workspace root.
 
 ## Projects
 
-`PROJECTS.md` is the only queue for project work: one card per project with the user's Goal, Why, Done when, and Now / Needs you. Reviews happen in chat. Read `docs/projects.md` for the card format, starting and parking projects, and decision files, and `docs/review-flow.md` for review classes and the chat review.
+`PROJECTS.md` is the only queue for project work. It groups project cards under products, each card with the user's Goal, Why, Done when, and Now / Needs you. Reviews happen in chat. Read `docs/projects.md` for the product and project definitions, card format, starting and parking projects, and decision files, and `docs/review-flow.md` for review classes and the chat review.
 
 - At session start, Main reads `PROJECTS.md` and shows each active project's goal, status, and what needs the user, at most five lines each.
-- Start a project only after the user agrees to Main's three lines What / Why / Done when. Do not create a new product or repository without that agreement. At most two projects are active.
+- For a change inside an existing product, Main agrees What / Why / Done when with the user; a worker then adds a project card under that product and a planner starts. A new product folder or repository needs the user's agreement first.
+- At most two project cards are active across the workspace. On a third idea, Main asks which active project to park.
 - Only an assigned worker edits `PROJECTS.md`; Main decides the content. Agents never rewrite Goal, Why, or Done when; they propose the change and the user confirms it.
-- Every `experience` review carries a recording or image. `optimistic` defaults go to the project's decision file; held decisions go to an active card's `Needs you` line, one question at a time.
+- Every `experience` review carries a recording or image. `optimistic` defaults go to the product's decision file; held decisions go to an active project card's `Needs you` line, one question at a time.
 
 ## Orchestrator protocol
 

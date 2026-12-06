@@ -32,7 +32,7 @@ Every agent receives `.omp/RULES.md`, which tells it to read the target reposito
 
 ### W1 Explore
 
-Each scout gets one question and reports what is known (with source), unknown, and contested. Questions come from the intent, the repository docs and memory, and the project's decision file.
+Each scout gets one question and reports what is known (with source), unknown, and contested. Questions come from the intent, the repository docs and memory, and the product's decision file.
 
 ### W2 Cross-examine
 
@@ -57,7 +57,7 @@ Each reviewer takes one area (for example interfaces, failure behavior, hardware
 - design contradiction → revise `contract.md`, re-run W5;
 - missing knowledge → add W1 scouts for that gap only, then W2, W3, W4, W5.
 
-At most two back-arcs per task. A third failure stops the run: the planner records the held decision with a recommendation in the project's decision file, sends it to Main for the card's `Needs you` line, and reports `BLOCKED`.
+At most two back-arcs per task. A third failure stops the run: the planner records the held decision with a recommendation in the product's decision file, sends it to Main for the card's `Needs you` line, and reports `BLOCKED`.
 
 ### Handoff
 
@@ -69,7 +69,7 @@ Slices run in contract order through the normal brief, worker, and acceptance lo
 
 ### W7 Close
 
-A worker promotes `research.md` and `contract.md` into the product repository's `docs/` when they are worth keeping, and records `optimistic` defaults in the project's decision file. The planner returns each `experience` review in the chat format of `docs/review-flow.md` with its recording or image, and its `LEARNING:` lines with the verdict.
+A worker promotes `research.md` and `contract.md` into the product repository's `docs/` when they are worth keeping, and records `optimistic` defaults in the product's decision file. The planner returns each `experience` review in the chat format of `docs/review-flow.md` with its recording or image, and its `LEARNING:` lines with the verdict.
 
 ## Run log
 
@@ -85,7 +85,7 @@ A worker promotes `research.md` and `contract.md` into the product repository's 
 
 ## No questions inside a run
 
-A planner on `medium` or `full` does not ask the user anything. Ambiguity → the conservative reading, logged as a `decision` line. Only decisions in the held category of `docs/review-flow.md` stop work, and only the work that depends on them; the rest of the run continues. The planner records each held decision in the project's decision file and reports it to Main for the card's `Needs you` line.
+A planner on `medium` or `full` does not ask the user anything. Ambiguity → the conservative reading, logged as a `decision` line. Only decisions in the held category of `docs/review-flow.md` stop work, and only the work that depends on them; the rest of the run continues. The planner records each held decision in the product's decision file and reports it to Main for the card's `Needs you` line.
 
 ## Steering with follow-up notes
 
