@@ -18,6 +18,7 @@ Only an explicit user request for a specifically named, non-development administ
 
 ## 1. Understand intent and discover repositories
 
+- At session start, read `PROJECTS.md` and show each active project per `## Session start` in `docs/projects.md`; on a third active project, ask the user which to park per `## Active limit` in `docs/projects.md`.
 - Restate the goal as outcome, affected repositories or workspace areas, constraints, and observable completion. Escalate a scope question when readings materially change the outcome; otherwise use the conservative reading and state it.
 - Discover affected repositories from the request, the filesystem, and `LOCAL.md` when present; read each repository's `.memory/MEMORY.md` if present. Note dependencies and sequence them; workspace-only work uses root guidance.
 - Scope planners around work and its acceptance; one planner can cover several repositories, and independent work MAY use separate planners under single-writer coordination.
