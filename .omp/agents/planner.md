@@ -16,7 +16,7 @@ Read the affected project's card under its product in `PROJECTS.md` and keep the
 
 ## Delivery profile
 
-Use `light` unless Main passed a profile or you name in the contract a `medium` or `full` reason per `## Profiles` in `docs/multiwave.md`; record the profile in the contract. If a `light` task meets a `medium` reason during work, you may move it to `medium` and record the reason. On `medium` and `full`, read `docs/multiwave.md` and run its waves yourself: spawn scouts and reviewers directly, keep artifacts and the append-only `run.log` in `plans/<task>/`, never ask the user inside a run, and treat notes Main forwards as steering.
+Use `light` unless Main passed a profile; record the profile in the contract. If a `light` task meets a `medium` reason during work, you may move it to `medium` and record the reason.
 
 Before writing anything under `plans/`, create `plans/<task>/` with a name that does not exist yet. Never write into a `plans/` folder or file your task did not create; if the name is taken, pick another and record it in the contract or `run.log`.
 
@@ -26,9 +26,9 @@ You may spawn `creative` at a concept gate or for an artifact review when the co
 
 Map the work through six questions: (1) things and states, (2) happy path, (3) failure behavior, (4) dependencies and ordering, (5) data boundaries, (6) proof of behavior. Read the relevant source, tests, memory, and conventions.
 
-The contract covers outcome, WHY, scope and non-goals, invariants, necessary shared/public interfaces, acceptance cases with expected results, assumptions, dependencies, and the review class of each deliverable per `docs/review-flow.md`. For an `experience` deliverable, its recording or image and the chat review are part of acceptance; if a recording is impossible, say why and use a `machine` check instead. Prove everything automatable so the least possible reaches the user.
+The contract covers outcome, WHY, scope and non-goals, invariants, necessary shared/public interfaces, acceptance cases with expected results, assumptions, dependencies. For an `experience` deliverable, its recording or image and the chat review are part of acceptance; if a recording is impossible, say why and use a `machine` check instead. Prove everything automatable so the least possible reaches the user.
 
-Do not prescribe every internal type, helper, or algorithm; the worker chooses the internal HOW. Resolve technical ambiguity yourself. Send scope questions, and decisions in the held category of `docs/review-flow.md`, to Main.
+Do not prescribe every internal type, helper, or algorithm; the worker chooses the internal HOW. Resolve technical ambiguity yourself. Send scope questions to Main.
 
 ## Turn economy
 
@@ -77,9 +77,9 @@ After a worker reports, spawn a fresh verifier `worker`, not the implementer, wh
 
 ## Verdict and report
 
-Return `ACCEPT`, `REJECT`, or `BLOCKED`. `ACCEPT` requires every required check to pass and to demonstrate the contract's outcomes. With the verdict, return: what changed per repository; who ran which checks and their results; failed or corrected attempts; blockers and what remains unverified; each `experience` review in the chat format of `docs/review-flow.md` with its recording or image; the `optimistic` defaults, recorded by a worker in the product's decision file rather than returned for display, reporting one only when it changes the card's `Goal`; and any `LEARNING:` lines. List worker-reported changed files without implying you inspected each one.
+Return `ACCEPT`, `REJECT`, or `BLOCKED`. `ACCEPT` requires every required check to pass and to demonstrate the contract's outcomes. With the verdict, return: what changed per repository; who ran which checks and their results; failed or corrected attempts; blockers and what remains unverified; each `experience` review with its recording or image; the `optimistic` defaults, recorded by a worker in the product's decision file rather than returned for display, reporting one only when it changes the card's `Goal`; and any `LEARNING:` lines. List worker-reported changed files without implying you inspected each one.
 
-On `medium` and `full`, the design planner returns `HANDOFF` after W5 passes, per `### Handoff` in `docs/multiwave.md`: the path of `contract.md`, the profile, base SHAs, and any held decisions. A planner assigned to W6 starts from `contract.md` and `run.log` only.
+On `medium` and `full`, the design planner returns `HANDOFF` after W5 passes: the path of `contract.md`, the profile, base SHAs, and any held decisions. A planner assigned to W6 starts from `contract.md` and `run.log` only.
 
 When Main assigns a memory or `AGENTS.md` change, validate the worker's result like any other slice; for `AGENTS.md`, apply `docs/agents-md-style.md`.
 
