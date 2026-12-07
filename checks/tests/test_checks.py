@@ -75,6 +75,48 @@ class CheckFixtureTests(unittest.TestCase):
         )
         self.assertIsNone(run.check_cards(root))
 
+    def test_cards_broken_fixture_asks_which_project_to_park(self):
+        root = self.temp_root()
+        (root / "products" / "alpha").mkdir(parents=True)
+        cards = "".join(
+            f"### alpha / {name}   [active]\n"
+            "Goal: g\n"
+            "Why: w\n"
+            "Done when: d\n"
+            "Now: n · Needs you: nothing\n\n"
+            for name in ("one", "two", "three")
+        )
+        (root / "PROJECTS.md").write_text(
+            "# Projects\n\n## alpha\nProduct: Alpha product.\n\n" + cards,
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.assert_check_fails(
+            "cards",
+            root,
+            "PROJECTS.md has 3 active cards; at most 2 may be active. "
+            "Ask the user which active project to park; never park one yourself.",
+        )
+
+    def test_cards_broken_fixture_shows_the_card_template(self):
+        root = self.temp_root()
+        (root / "products" / "alpha").mkdir(parents=True)
+        (root / "PROJECTS.md").write_text(
+            "# Projects\n\n"
+            "## alpha\n"
+            "Product: Alpha product.\n\n"
+            "### alpha / one   [active]\n"
+            "Goal: g\n"
+            "Why: w\n"
+            "Done when: d\n"
+            "Status: n\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.assert_check_fails(
+            "cards", root, "### <product> / <kebab-project>   [active|parked]"
+        )
+
     def test_agents_budget_broken_fixture_rejects_iso_date(self):
         root = self.temp_root()
         (root / "AGENTS.md").write_text(

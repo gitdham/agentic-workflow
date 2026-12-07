@@ -24,6 +24,16 @@ class CheckFailure(Exception):
 DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 SHA_RE = re.compile(r"\b[0-9a-f]{7,40}\b")
 CARD_RE = re.compile(r"^### (\S+) / (\S+)   \[(active|parked)\]$")
+CARD_TEMPLATE = (
+    "## <product>\n"
+    "Product: <one line>\n"
+    "\n"
+    "### <product> / <kebab-project>   [active|parked]\n"
+    "Goal: <user's words, verbatim>\n"
+    "Why: <1 line>\n"
+    "Done when: <1 checkable line>\n"
+    "Now: <status> · Needs you: <nothing | one question>"
+)
 PROJECT_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 INLINE_RE = re.compile(r"`([^`\n]+)`")
 HEADING_REF_RE = re.compile(
@@ -369,11 +379,13 @@ def check_cards(root: Path):
         )
     if active > 2:
         errors.append(
-            f"PROJECTS.md: at most two cards may be `[active]`; found {active}; "
-            "park one"
+            f"PROJECTS.md has {active} active cards; at most 2 may be active. "
+            "Ask the user which active project to park; never park one yourself."
         )
     if errors:
-        raise CheckFailure("; ".join(errors))
+        raise CheckFailure(
+            "; ".join(errors) + "\n\nCard format:\n" + CARD_TEMPLATE
+        )
 
 
 def check_agents_budget(root: Path):
