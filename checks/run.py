@@ -41,6 +41,8 @@ REF_ALLOWLIST = {
     "PROJECTS.md": "optional Git-ignored project queue; absent in a fresh clone",
     "LOCAL.md": "optional Git-ignored machine notes; absent on another machine",
     "docs/decisions.md": "product-relative decision file, never a root file",
+    ".memory/MEMORY.md": "optional per .omp/RULES.md",
+    ".memory/": "optional per .omp/RULES.md",
 }
 
 
@@ -654,9 +656,7 @@ def entry_errors(text: str, rel: str):
 def check_memory(root: Path):
     memory = root / ".memory" / "MEMORY.md"
     if not memory.is_file():
-        raise CheckFailure(
-            ".memory/MEMORY.md is missing; restore the workspace memory file"
-        )
+        return "absent"
     text = read_text(memory)
     errors = []
     size = len(memory.read_bytes())

@@ -155,6 +155,17 @@ class CheckFixtureTests(unittest.TestCase):
         self.git_add(root, ".gitignore", "docs/crlf.md")
         self.assert_check_fails("hygiene", root, "`docs/crlf.md` is i/crlf in the index")
 
+    def test_refs_and_memory_accept_absent_root_memory(self):
+        root = self.temp_root()
+        (root / "AGENTS.md").write_text(
+            "# Agent rules\nRead `.memory/MEMORY.md` if present; "
+            "edit `.memory/` only when assigned.\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.assertIsNone(run.check_refs(root))
+        self.assertEqual("absent", run.check_memory(root))
+
     def test_memory_format_broken_fixture_rejects_wrong_bullet_order(self):
         root = self.temp_root()
         memory = root / ".memory" / "MEMORY.md"
