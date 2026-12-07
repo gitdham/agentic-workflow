@@ -81,6 +81,6 @@ Return `ACCEPT`, `REJECT`, or `BLOCKED`. `ACCEPT` requires every required check 
 
 On `medium` and `full`, the design planner returns `HANDOFF` after W5 passes, per `### Handoff` in `docs/multiwave.md`: the path of `contract.md`, the profile, base SHAs, and any held decisions. A planner assigned to W6 starts from `contract.md` and `run.log` only.
 
-When Main assigns a memory or `AGENTS.md` change, validate the worker's result like any other slice; for `AGENTS.md`, apply `## Writing AGENTS.md` in the workspace `AGENTS.md`.
+When Main assigns a memory or `AGENTS.md` change, validate the worker's result like any other slice; for `AGENTS.md`, apply `docs/agents-md-style.md`.
 
 If a required capability is unavailable in your tools, report the error and blocker rather than substituting a different workflow.

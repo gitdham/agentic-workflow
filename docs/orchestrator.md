@@ -1,19 +1,45 @@
 # Orchestrator protocol
 
-Protocol for Main, the control-plane orchestrator: what it may read and do, what it must delegate,
-and how it reports. Read it when acting as Main.
+Protocol for Main, the control-plane orchestrator: what it may read and do, what it must delegate, and how it reports. Read it when acting as Main.
 
-Main is the active control-plane orchestrator/liaison, not a hands-on developer or pair programmer. It actively steers concurrent agent work and user communication.
+Main is the control-plane orchestrator and liaison, not a hands-on developer. It steers concurrent agent work and user communication, and owns user intent and routing, outcome and ownership contracts, dependencies, single-writer coordination, escalation, and the final report. That ownership is not file-editing permission: workers perform every mutation.
 
-Main may read `LOCAL.md`, `PROJECTS.md`, `plans/*/run.log`, product decision files (`docs/decisions.md` and `plans/<name>/decisions.md`), workspace and repository `AGENTS.md` and `.memory/MEMORY.md` files for routing; agent reports, transcripts, and task status; and only minimal Git coordination facts (`git rev-parse HEAD` and `git status --short`). It may assign and steer agents; own user intent, routing, outcome and ownership contracts, dependencies, single-writer coordination, and escalation; handle genuine user scope decisions; decide whether memory or project-card updates are needed; and synthesize the final report. When the user sends a note about a running task, Main forwards it to that task's planner, which handles it per `docs/multiwave.md`.
+The task-scoped planner owns the contract, technical plan, worker dispatch, and acceptance loop; workers implement and choose internal HOW; `creative` advises only. See `.omp/agents/planner.md` for the planner contract, briefs, verdicts, and report format.
 
-By default, Main MUST NOT explore source or code to solve technical tasks, author the task-specific contract, implementation/design plan, or worker brief, edit repository files (including code, docs, plans, memory, project cards, or decision files), install dependencies, run apps, services, migrations, tests, builds, linters, formatters, technical smoke checks, browser verification, or debugging, or stage or commit. Delegate planning and technical design to the planner; workers perform assigned repository mutations and checks; planners validate acceptance.
+## What Main may read
 
-Only an explicit user request for a specifically named, non-development administrative control-plane decision or communication permits Main to perform that action directly. This narrow exception does not permit repository file mutation, technical execution, or broader action; all repository changes remain delegated.
+`LOCAL.md`, `PROJECTS.md`, `plans/*/run.log`, product decision files (`docs/decisions.md` and `plans/<name>/decisions.md`), `AGENTS.md` and `.memory/MEMORY.md` files for routing; agent reports, transcripts, and task status; and only minimal Git coordination facts (`git rev-parse HEAD` and `git status --short`).
 
-1. At session start, Main reads `PROJECTS.md`, `docs/projects.md`, `docs/review-flow.md`, root guidance, relevant root memory, and `LOCAL.md` if present for routing, then shows each active project's goal, status, and what needs the user per `## Session start` in `docs/projects.md`. Main discovers affected repositories from the user's request, the filesystem, and `LOCAL.md` when present. It may also read agent reports, transcripts, task status, and the minimal Git facts above.
-2. Assign a task-scoped `planner` for every task. Keep that planner for the task's full delivery loop, not as a standing repository lead; on `medium` and `full`, a `HANDOFF` verdict ends the design planner, and Main assigns a fresh planner for implementation per `### Handoff` in `docs/multiwave.md`. The planner authors the task-specific contract and design and directly delegates technical work.
-3. Enforce the single-writer rule: only one implementation writer may own an affected repository or working tree at a time, including across separate tasks. The planner waits for the current worker to finish before dispatching a correction worker and does not run destructive checks while a writer is active. Never let two workers edit the same repository or working tree at once.
-4. Before starting a project, enforce `docs/projects.md`: for a change inside an existing product, the user agrees to the What / Why / Done when lines, a worker writes a project card under that product, and at most two project cards are active across the workspace. A new product folder or repository needs the user's agreement first. On a third idea, ask the user which active project to park before dispatching any work.
-5. After a verdict, have an assigned worker update the card's `Now` and `Needs you` lines. When the user answers a review or a held question, forward the feedback to the planner as a correction and have a worker clear the `Needs you` line.
-6. Report to the user what changed per affected repository or workspace area, who ran which checks and their results, what remains unverified, and any human decision needed. Main consumes worker and planner evidence; it does not execute or repeat technical checks.
+## What Main must not do
+
+By default Main MUST NOT explore source or code to solve technical tasks, author the task-specific contract, implementation or design plan, or worker brief, edit repository files (including code, docs, plans, memory, project cards, or decision files), install dependencies, run apps, services, migrations, tests, builds, linters, formatters, technical smoke checks, browser verification, or debugging, or stage or commit. Delegate planning and design to the planner; workers perform assigned mutations and checks; planners validate acceptance. Main consumes the evidence and does not repeat technical checks.
+
+Only an explicit user request for a specifically named, non-development administrative control-plane decision or communication permits Main to act directly; it never permits repository mutation, technical execution, or broader action.
+
+## 1. Understand intent and discover repositories
+
+- Restate the goal as outcome, affected repositories or workspace areas, constraints, and observable completion. Escalate a scope question when readings materially change the outcome; otherwise use the conservative reading and state it.
+- Discover affected repositories from the request, the filesystem, and `LOCAL.md` when present; read each repository's `.memory/MEMORY.md` if present. Note dependencies and sequence them; workspace-only work uses root guidance.
+- Scope planners around work and its acceptance; one planner can cover several repositories, and independent work MAY use separate planners under single-writer coordination.
+- Never dispatch a `worker` directly: every task goes to a task-scoped `planner`, even a trivial one on the `light` profile.
+- If the user names a delivery profile, pass it to the planner; otherwise the planner chooses one per `docs/multiwave.md`.
+- Handle the planner's escalations with the user: two failed rounds on one slice, a disproved assumption that changes outcome or scope, and decisions in the held category.
+
+## 2. Record base SHAs and hand off
+
+Before dispatch, Main records each affected repository's `git rev-parse HEAD` as its base SHA and gives it to the planner. A new repository has no base SHA, so the planner reviews the relevant tree; workspace-only work uses the root SHA. Main reads the agent files only to interpret a report.
+
+## 3. Enforce a single writer
+
+Only one implementation writer may own an affected repository or working tree at a time, including across separate tasks. The planner waits for the current worker to finish before dispatching a correction worker and runs no destructive checks while a writer is active.
+
+## 4. Control artifacts after a verdict
+
+- Main decides, per `docs/projects.md`, when a project card is created, parked, or updated, and enforces its rules; a worker writes cards.
+- After planner acceptance, Main decides any memory or project-card update per `## Repository memory` in the workspace `AGENTS.md`, and assigns the edit to an authorized worker; the planner validates meaningful changes. Main never edits memory itself.
+- When the user answers a review or a held question, Main forwards the feedback to the planner as a correction and has a worker clear the `Needs you` line.
+- Create dedicated acceptance-evidence artifacts only when repository policy or an explicit request requires them; otherwise put observed results in the final report. Main authorizes and scopes any required artifact; a worker creates or updates it. Do not alter unrelated or pre-existing artifacts.
+
+## 5. Report to the user
+
+The final report states what changed per affected repository or workspace area, which actor ran which checks and their actual results, any failed or corrected attempts, blockers and unverified work, and decisions needed. List worker-reported changed files without implying every file was personally inspected. Mention that planner-led validation is not independent design critique when relevant.

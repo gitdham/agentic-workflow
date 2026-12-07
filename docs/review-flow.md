@@ -21,7 +21,7 @@ A decision is held, not taken as a default, when it is irreversible, costs money
 - An active project's card carries one held question at a time on its `Needs you` line; the rest wait in the product's decision file.
 - A parked project keeps its held questions in the product's decision file.
 
-Each product's decision file is `docs/decisions.md` in the product's repository, or `plans/<name>/decisions.md` when it has no product folder; see `## Decision files` in `docs/projects.md`.
+Where decision files live: see `## Decision files` in `docs/projects.md`.
 
 ## Review in chat
 

@@ -18,7 +18,7 @@ The idea: research, design, review, and implementation are separate waves. Each 
 
 All artifacts go to `plans/<task>/` unless stated, in a folder the task creates under a name not already in use; never write into an existing `plans/` folder. The planner spawns every wave agent itself, collects each wave with one barrier per `## Turn economy` in `.omp/agents/planner.md`, and appends that wave's `run.log` lines in the same step; wave agents do not spawn agents.
 
-Every agent receives `.omp/RULES.md`, which tells it to read the target repository's `AGENTS.md` and memory; the planner still names the repository in each brief. W2 and W5 reviewers get only their input file as task material, so the information boundary holds.
+The planner names the target repository in each brief. W2 and W5 reviewers get only their input file as task material, so the information boundary holds.
 
 | Wave | Agents | Reads only | Writes |
 |---|---|---|---|

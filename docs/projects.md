@@ -7,7 +7,7 @@
 - A **product** is one folder under `products/`; it is a self-contained application, installation, or repository, for example `conservana-workspace`, a large Laravel application. A product is not a project: it holds zero or more projects.
 - A **project** is one change inside a product, such as a feature, a bug fix, or an improvement, with its own goal. Each project has one card. A small single-purpose product gets one project card for its current work.
 
-`PROJECTS.md` groups project cards under products: one `##` heading per product, directly followed by exactly one `Product:` line, then 0..n `###` project cards.
+`PROJECTS.md` groups project cards under products.
 
 ## Format
 
@@ -23,11 +23,11 @@
     Now: <where it is> · Needs you: <nothing | one question>
 
 - `Product:` says what the product is; mark it `[unconfirmed]` when inferred rather than quoted from a user-written brief.
-- `<project>` is a short kebab-case name for the change.
-- A card is exactly the five lines shown; `Needs you` stays on the `Now` line.
 - `Goal` uses the user's words; do not paraphrase them.
 - `Done when` is one checkable line.
-- `Now` states where the project is. `Needs you` is `nothing` or exactly one question.
+- `Now` states where the project is.
+
+`python checks/run.py` validates this format.
 
 ## Starting a project
 
