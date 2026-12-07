@@ -1,0 +1,5 @@
+#!/bin/sh
+if ! python checks/run.py; then
+    echo "commit blocked: fix the failing workspace checks above." >&2
+    exit 1
+fi

@@ -1,0 +1,186 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from checks import run  # noqa: E402
+
+
+class CheckFixtureTests(unittest.TestCase):
+    def temp_root(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        return Path(temporary.name)
+
+    def init_repo(self, root):
+        subprocess.run(
+            ["git", "-C", str(root), "init", "-q"],
+            check=True,
+            capture_output=True,
+        )
+        subprocess.run(
+            ["git", "-C", str(root), "config", "core.autocrlf", "false"],
+            check=True,
+            capture_output=True,
+        )
+
+    def git_add(self, root, *paths):
+        subprocess.run(
+            ["git", "-C", str(root), "add", "--", *paths],
+            check=True,
+            capture_output=True,
+        )
+
+    def assert_check_fails(self, name, root, reason):
+        check = dict(run.CHECKS)[name]
+        with self.assertRaises(run.CheckFailure) as caught:
+            check(root)
+        self.assertIn(reason, str(caught.exception))
+
+    def test_cards_broken_fixture_rejects_parked_question(self):
+        root = self.temp_root()
+        (root / "products" / "alpha").mkdir(parents=True)
+        (root / "PROJECTS.md").write_text(
+            "# Projects\n\n"
+            "## alpha\n"
+            "Product: Alpha product.\n\n"
+            "### alpha / one   [parked]\n"
+            "Goal: g\n"
+            "Why: w\n"
+            "Done when: d\n"
+            "Now: n · Needs you: Should this stay?\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.assert_check_fails("cards", root, "parked card must be `nothing`")
+
+    def test_cards_accepts_instruction_without_question_mark(self):
+        root = self.temp_root()
+        (root / "products" / "alpha").mkdir(parents=True)
+        (root / "PROJECTS.md").write_text(
+            "# Projects\n\n"
+            "## alpha\n"
+            "Product: Alpha product.\n\n"
+            "### alpha / one   [active]\n"
+            "Goal: g\n"
+            "Why: w\n"
+            "Done when: d\n"
+            "Now: n · Needs you: Try saving with a real photo later\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.assertIsNone(run.check_cards(root))
+
+    def test_agents_budget_broken_fixture_rejects_iso_date(self):
+        root = self.temp_root()
+        (root / "AGENTS.md").write_text(
+            "# Agent rules\nUpdated 2026-12-07.\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.assert_check_fails("agents_budget", root, "ISO date `2026-12-07`")
+
+    def test_refs_broken_fixture_rejects_missing_workspace_path(self):
+        root = self.temp_root()
+        (root / "AGENTS.md").write_text(
+            "# Agent rules\nSee `docs/missing.md`.\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.assert_check_fails("refs", root, "`docs/missing.md` does not exist")
+
+    def test_refs_broken_fixture_rejects_missing_heading(self):
+        root = self.temp_root()
+        (root / "docs").mkdir()
+        (root / "AGENTS.md").write_text(
+            "# Agent rules\nSee `## Missing` in `docs/target.md`.\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        (root / "docs" / "target.md").write_text(
+            "# Target\n## Existing\n", encoding="utf-8", newline="\n"
+        )
+        self.assert_check_fails(
+            "refs", root, "`## Missing` is not a heading in `docs/target.md`"
+        )
+
+    def test_docs_map_broken_fixture_rejects_unlinked_tracked_doc(self):
+        root = self.temp_root()
+        (root / "docs").mkdir()
+        (root / "AGENTS.md").write_text("# Agent rules\n", encoding="utf-8")
+        (root / "docs" / "orphan.md").write_text("# Orphan\n", encoding="utf-8")
+        self.init_repo(root)
+        self.git_add(root, "AGENTS.md", "docs/orphan.md")
+        self.assert_check_fails("docs_map", root, "`docs/orphan.md` is tracked")
+
+    def test_agent_files_broken_fixture_rejects_unknown_model_role(self):
+        root = self.temp_root()
+        agents = root / ".omp" / "agents"
+        agents.mkdir(parents=True)
+        (root / ".omp" / "config.yml").write_text(
+            "modelPresets:\n"
+            "  memo:\n"
+            "    modelRoles:\n"
+            "      plan: vendor/model\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        (agents / "alpha.md").write_text(
+            "---\n"
+            "name: alpha\n"
+            "description: Fixture agent.\n"
+            'model: "@missing"\n'
+            "---\n\nBody.\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.assert_check_fails(
+            "agent_files", root, "model role `missing` is not defined"
+        )
+
+    def test_hygiene_broken_fixture_rejects_crlf_index_blob(self):
+        root = self.temp_root()
+        (root / ".gitignore").write_text(
+            "/plans/\n/PROJECTS.md\n/LOCAL.md\n/.omp/mcp.json\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        (root / "docs").mkdir()
+        (root / "docs" / "crlf.md").write_bytes(b"# CRLF\r\ntext\r\n")
+        self.init_repo(root)
+        self.git_add(root, ".gitignore", "docs/crlf.md")
+        self.assert_check_fails("hygiene", root, "`docs/crlf.md` is i/crlf in the index")
+
+    def test_memory_format_broken_fixture_rejects_wrong_bullet_order(self):
+        root = self.temp_root()
+        memory = root / ".memory" / "MEMORY.md"
+        memory.parent.mkdir(parents=True)
+        memory.write_text(
+            "# Memory\n\n"
+            "## Example\n"
+            "- **Finding:** f\n"
+            "- **Evidence:** e\n"
+            "- **Conditions:** c\n"
+            "- **Implication:** i\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.assert_check_fails("memory_format", root, "must have exactly four bullet lines in order")
+
+    def test_real_repository_passes_every_check(self):
+        failures = []
+        for name, check in run.CHECKS:
+            try:
+                check(ROOT)
+            except run.CheckFailure as exc:
+                failures.append(f"{name}: {exc}")
+        self.assertEqual([], failures)
+        self.assertEqual(7, len(run.CHECKS))
+
+
+if __name__ == "__main__":
+    unittest.main()
