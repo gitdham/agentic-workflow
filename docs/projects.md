@@ -52,8 +52,16 @@ At most two project cards are active across the whole workspace, not two active 
 
 Main reads `PROJECTS.md` at session start and shows, for each active project, its product, goal, status, and what needs the user, at most five lines each.
 
+## Plans are temporary
+
+`plans/<task>/` holds work in progress only; it never holds truth. When a plan becomes code, tests, or docs, those files are the truth.
+
+Before a task folder is deleted, anything worth keeping moves out: behaviour into code and tests, decisions into the product's decision file, and goals and status into the card. The planner's last step of a task is to list what must move; a worker moves it and deletes `plans/<task>/` after the user answered the task's review, when it has one. Screenshots or recordings for an open review stay until the review is answered or the project is closed.
+
+A folder that must stay longer needs a non-empty `keep.md` in it saying why. `python checks/run.py` lists leftover folders as a warning only.
+
 ## Decision files
 
-Decision files stay per product: `docs/decisions.md` in the product's repository, or `plans/<name>/decisions.md` for work with no product folder, such as `plans/design-system/decisions.md`. A product's decision file holds its open questions, defaults taken, and reviews not yet answered. Use these sections as needed: `## Open questions`, `## Defaults taken`, `## Waiting for review`, `## Status notes`.
+Decision files stay per product: `docs/decisions.md` in the product's repository, or `decisions/<product>.md` in this root repository when the product has no repository or its repository may not hold one (for example `decisions/workspace-setup.md`). A product's decision file holds its open questions, defaults taken, and reviews not yet answered. Use these sections as needed: `## Open questions`, `## Defaults taken`, `## Waiting for review`, `## Status notes`.
 
 When an item belongs to one project, prefix it with the project name. For an active project, one held question at a time moves to that project's card `Needs you` line; the rest wait here. Parked projects keep every question here.

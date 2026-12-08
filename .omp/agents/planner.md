@@ -77,6 +77,8 @@ After a worker reports, spawn a fresh verifier `worker`, not the implementer, wh
 
 ## Verdict and report
 
+The task's last step follows `## Plans are temporary` in `docs/projects.md`.
+
 Return `ACCEPT`, `REJECT`, or `BLOCKED`. `ACCEPT` requires every required check to pass and to demonstrate the contract's outcomes. With the verdict, return: what changed per repository; who ran which checks and their results; failed or corrected attempts; blockers and what remains unverified; each `experience` review in the chat format of `docs/review-flow.md` with its recording or image; the `optimistic` defaults, recorded by a worker in the product's decision file rather than returned for display, reporting one only when it changes the card's `Goal`; and any `LEARNING:` lines. List worker-reported changed files without implying you inspected each one.
 
 On `medium` and `full`, the design planner returns `HANDOFF` after W5 passes, per `### Handoff` in `docs/multiwave.md`: the path of `contract.md`, the profile, base SHAs, and any held decisions. A planner assigned to W6 starts from `contract.md` and `run.log` only.

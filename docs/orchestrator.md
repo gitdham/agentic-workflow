@@ -8,7 +8,7 @@ The task-scoped planner owns the contract, technical plan, worker dispatch, and 
 
 ## What Main may read
 
-`LOCAL.md`, `PROJECTS.md`, `plans/*/run.log`, product decision files (`docs/decisions.md` and `plans/<name>/decisions.md`), `AGENTS.md` and `.memory/MEMORY.md` files for routing; agent reports, transcripts, and task status; and only minimal Git coordination facts (`git rev-parse HEAD` and `git status --short`).
+`LOCAL.md`, `PROJECTS.md`, `plans/*/run.log`, product decision files (`docs/decisions.md` and `decisions/<product>.md`), `AGENTS.md` and `.memory/MEMORY.md` files for routing; agent reports, transcripts, and task status; and only minimal Git coordination facts (`git rev-parse HEAD` and `git status --short`).
 
 ## What Main must not do
 
