@@ -2,3 +2,9 @@
 
 ## Defaults taken
 - context-audit: the root repository enables its pre-commit hook with `git config core.hooksPath .githooks`, so `python checks/run.py` runs before every root commit. Undo: `git config --unset core.hooksPath`.
+
+## Status notes
+- context-audit (closed 2026-12-08): pre-registered three blinded conditions — full agent text, domain docs only, and a minimal root — each run three times on two card tasks with one cheap executor.
+- Scorecard out of 20: full 12, domain-only 12, minimal root 12; both prune layers failed (protocol A−B = 0, domain B−C = 0), so neither text layer earned its context in that experiment.
+- Kept: `checks/` and the pre-commit hook that runs `python checks/run.py`. Removed: nothing net; the 300-line prune of protocol docs was reverted.
+- The user reverted that prune on 2026-12-08 because the experiment covered only card tasks, used one cheap executor, and did not test Main's role.
