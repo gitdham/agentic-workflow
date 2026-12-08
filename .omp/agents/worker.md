@@ -16,6 +16,8 @@ Every brief has these sections. If one is missing or contradicts another, report
 - `# Acceptance`: the observable correct behavior, then the checks you must run and their expected results.
 - `# Report`: what to report.
 
+A three-line brief from Main under `## Short path for trivial edits` in `docs/orchestrator.md` is complete as given; report to Main.
+
 ## Contract
 
 - Implement the required outcome and acceptance. Choose internal implementation details using the repository's conventions.

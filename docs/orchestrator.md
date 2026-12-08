@@ -12,9 +12,13 @@ The task-scoped planner owns the contract, technical plan, worker dispatch, and 
 
 ## What Main must not do
 
-By default Main MUST NOT explore source or code to solve technical tasks, author the task-specific contract, implementation or design plan, or worker brief, edit repository files (including code, docs, plans, memory, project cards, or decision files), install dependencies, run apps, services, migrations, tests, builds, linters, formatters, technical smoke checks, browser verification, or debugging, or stage or commit. Delegate planning and design to the planner; workers perform assigned mutations and checks; planners validate acceptance. Main consumes the evidence and does not repeat technical checks.
+By default Main MUST NOT explore source or code to solve technical tasks, author the task-specific contract, implementation or design plan, or worker brief (except a short-path brief per `## Short path for trivial edits`), edit repository files (including code, docs, plans, memory, project cards, or decision files), install dependencies, run apps, services, migrations, tests, builds, linters, formatters, technical smoke checks, browser verification, or debugging, or stage or commit. Delegate planning and design to the planner; workers perform assigned mutations and checks; planners validate acceptance. Main consumes the evidence and does not repeat technical checks.
 
 Only an explicit user request for a specifically named, non-development administrative control-plane decision or communication permits Main to act directly; it never permits repository mutation, technical execution, or broader action.
+
+## Short path for trivial edits
+
+Main may give a trivial edit directly to one `worker`, skipping the planner, when all of these hold: one file or one project card, a few lines, no change to code behaviour, repository structure, contracts, or safety rules, and no decision to take. The brief has three lines: file, exact change, verify command. The worker makes the edit, runs the verify command, and reports a `SIGNAL`; Main reports the result to the user and still edits nothing itself. Anything else, or any doubt, goes to a task-scoped `planner`, even on the `light` profile. Card edits still go to an assigned worker per `docs/projects.md`.
 
 ## 1. Understand intent and discover repositories
 
@@ -22,7 +26,7 @@ Only an explicit user request for a specifically named, non-development administ
 - Restate the goal as outcome, affected repositories or workspace areas, constraints, and observable completion. Escalate a scope question when readings materially change the outcome; otherwise use the conservative reading and state it.
 - Discover affected repositories from the request, the filesystem, and `LOCAL.md` when present; read each repository's `.memory/MEMORY.md` if present. Note dependencies and sequence them; workspace-only work uses root guidance.
 - Scope planners around work and its acceptance; one planner can cover several repositories, and independent work MAY use separate planners under single-writer coordination.
-- Never dispatch a `worker` directly: every task goes to a task-scoped `planner`, even a trivial one on the `light` profile.
+- Dispatch every task to a task-scoped `planner`, except an edit that meets `## Short path for trivial edits` in `docs/orchestrator.md`.
 - If the user names a delivery profile, pass it to the planner; otherwise the planner chooses one per `docs/multiwave.md`.
 - Handle the planner's escalations with the user: two failed rounds on one slice, a disproved assumption that changes outcome or scope, and decisions in the held category.
 
