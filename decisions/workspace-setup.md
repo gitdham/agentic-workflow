@@ -10,3 +10,4 @@
 - The user reverted that prune on 2026-12-08 because the experiment covered only card tasks, used one cheap executor, and did not test Main's role.
 - The user set the active-project limit to 3 on 2026-12-08 (was 2).
 - The user approved the WSL ban bullet in .omp/RULES.md on 2026-12-08 after agents started WSL (CardKeeper ran `rtk proxy bash -c`); the user will switch off the `bash.exe` app execution alias himself.
+- The user discontinued led-installation on 2026-12-08 and approved deleting plans/led-installation without promoting its held decisions; no copy exists elsewhere, so they are not recoverable. The products/led-installation repository stays untouched.
