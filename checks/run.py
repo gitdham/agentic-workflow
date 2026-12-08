@@ -43,6 +43,7 @@ HEADING_REF_RE = re.compile(
 )
 FENCE_RE = re.compile(r"^\s*```")
 LEFTOVER_DAYS = 7
+ACTIVE_LIMIT = 3
 
 BUNDLED_AGENTS = frozenset({"scout", "sonic", "worker", "reviewer", "designer"})
 REQUIRED_IGNORES = ("/plans/", "/PROJECTS.md", "/LOCAL.md", "/.omp/mcp.json")
@@ -457,10 +458,11 @@ def check_cards(root: Path):
             "PROJECTS.md: no product sections; add a `## <product>` heading and "
             "its `Product:` line"
         )
-    if active > 2:
+    if active > ACTIVE_LIMIT:
         errors.append(
-            f"PROJECTS.md has {active} active cards; at most 2 may be active. "
-            "Ask the user which active project to park; never park one yourself."
+            f"PROJECTS.md has {active} active cards; at most {ACTIVE_LIMIT} "
+            "may be active. Ask the user which active project to park; never "
+            "park one yourself."
         )
     if errors:
         raise CheckFailure(

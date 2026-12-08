@@ -8,3 +8,4 @@
 - Scorecard out of 20: full 12, domain-only 12, minimal root 12; both prune layers failed (protocol A−B = 0, domain B−C = 0), so neither text layer earned its context in that experiment.
 - Kept: `checks/` and the pre-commit hook that runs `python checks/run.py`. Removed: nothing net; the 300-line prune of protocol docs was reverted.
 - The user reverted that prune on 2026-12-08 because the experiment covered only card tasks, used one cheap executor, and did not test Main's role.
+- The user set the active-project limit to 3 on 2026-12-08 (was 2).

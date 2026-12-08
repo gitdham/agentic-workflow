@@ -40,7 +40,7 @@ A new product folder or repository still needs the user's agreement before creat
 
 ## Active limit
 
-At most two project cards are active across the whole workspace, not two active products. For a third idea, Main asks the user which active project to park before any work starts. A parked card stays in `PROJECTS.md`; it gets no agent work, and its open questions live in the product's decision file.
+At most three project cards are active across the whole workspace, not three active products. For a fourth idea, Main asks the user which active project to park before any work starts. A parked card stays in `PROJECTS.md`; it gets no agent work, and its open questions live in the product's decision file.
 
 ## Editing cards
 
