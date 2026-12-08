@@ -9,3 +9,4 @@
 - Kept: `checks/` and the pre-commit hook that runs `python checks/run.py`. Removed: nothing net; the 300-line prune of protocol docs was reverted.
 - The user reverted that prune on 2026-12-08 because the experiment covered only card tasks, used one cheap executor, and did not test Main's role.
 - The user set the active-project limit to 3 on 2026-12-08 (was 2).
+- The user approved the WSL ban bullet in .omp/RULES.md on 2026-12-08 after agents started WSL (CardKeeper ran `rtk proxy bash -c`); the user will switch off the `bash.exe` app execution alias himself.
