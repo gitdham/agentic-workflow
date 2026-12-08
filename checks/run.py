@@ -43,7 +43,7 @@ FENCE_RE = re.compile(r"^\s*```")
 
 BUNDLED_AGENTS = frozenset({"scout", "sonic", "worker", "reviewer", "designer"})
 REQUIRED_IGNORES = ("/plans/", "/PROJECTS.md", "/LOCAL.md", "/.omp/mcp.json")
-AGENT_FILES = ("AGENTS.md", ".omp/RULES.md", ".memory/MEMORY.md")
+AGENT_FILES = ("AGENTS.md", "README.md", ".omp/RULES.md", ".memory/MEMORY.md")
 
 # Tokens that are correct by design but may be absent at the workspace root.
 # Add here only an optional or product-relative path, with its justification.
