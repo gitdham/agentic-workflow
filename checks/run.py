@@ -12,8 +12,10 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import stat
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 
@@ -40,6 +42,7 @@ HEADING_REF_RE = re.compile(
     r"`(#{2,3} [^`\n]+)`\s+in\s+(?:the\s+workspace\s+)?`([^`\n]+)`"
 )
 FENCE_RE = re.compile(r"^\s*```")
+LEFTOVER_DAYS = 7
 
 BUNDLED_AGENTS = frozenset({"scout", "sonic", "worker", "reviewer", "designer"})
 REQUIRED_IGNORES = ("/plans/", "/PROJECTS.md", "/LOCAL.md", "/.omp/mcp.json")
@@ -126,7 +129,9 @@ def index_blob(root: Path, path: str) -> bytes:
 
 
 def is_workspace_path(token: str, root: Path) -> bool:
-    if token.startswith(("docs/", ".omp/", ".memory/", "checks/", ".githooks/")):
+    if token.startswith(
+        ("docs/", ".omp/", ".memory/", "checks/", ".githooks/", "decisions/")
+    ):
         return True
     if (
         "/" not in token
@@ -136,6 +141,81 @@ def is_workspace_path(token: str, root: Path) -> bool:
     ):
         return True
     return False
+
+
+def link_like(path) -> bool:
+    """True for a symbolic link or a Windows junction, which checks must not follow."""
+    if os.path.islink(path):
+        return True
+    isjunction = getattr(os.path, "isjunction", None)
+    return bool(isjunction is not None and isjunction(path))
+
+
+def plans_entry_stats(path: Path):
+    """Newest regular-file mtime and total size under path, without following links."""
+    if link_like(path):
+        return None, 0
+    try:
+        info = path.stat(follow_symlinks=False)
+    except OSError:
+        return None, 0
+    if not stat.S_ISDIR(info.st_mode):
+        if stat.S_ISREG(info.st_mode):
+            return info.st_mtime, info.st_size
+        return None, 0
+    newest = None
+    total = 0
+    for dirpath, dirnames, filenames in os.walk(path, followlinks=False):
+        dirnames[:] = [
+            name for name in dirnames if not link_like(os.path.join(dirpath, name))
+        ]
+        for name in filenames:
+            file_path = os.path.join(dirpath, name)
+            if link_like(file_path):
+                continue
+            try:
+                file_info = os.stat(file_path, follow_symlinks=False)
+            except OSError:
+                continue
+            if not stat.S_ISREG(file_info.st_mode):
+                continue
+            total += file_info.st_size
+            if newest is None or file_info.st_mtime > newest:
+                newest = file_info.st_mtime
+    if newest is None:
+        newest = info.st_mtime
+    return newest, total
+
+
+def has_nonempty_keep_note(folder: Path) -> bool:
+    path = folder / "keep.md"
+    if link_like(path):
+        return False
+    try:
+        info = path.stat(follow_symlinks=False)
+    except OSError:
+        return False
+    return stat.S_ISREG(info.st_mode) and info.st_size > 0
+
+
+def active_card_claims(root: Path) -> set:
+    """Names claimed by active cards in PROJECTS.md; an absent file claims nothing."""
+    path = root / "PROJECTS.md"
+    if not path.is_file():
+        return set()
+    try:
+        text = read_text(path)
+    except OSError:
+        return set()
+    claims = set()
+    for line in text.splitlines():
+        match = CARD_RE.match(line)
+        if match is None or match.group(3) != "active":
+            continue
+        product, project = match.group(1), match.group(2)
+        claims.add(project)
+        claims.add(f"{product}-{project}")
+    return claims
 
 
 def agent_markdown(root: Path):
@@ -266,12 +346,12 @@ def check_cards(root: Path):
                 seen_products.add(product)
                 if not (
                     (root / "products" / product).is_dir()
-                    or (root / "plans" / product).is_dir()
+                    or (root / "decisions" / f"{product}.md").is_file()
                 ):
                     errors.append(
                         f"PROJECTS.md:{lineno}: product `{product}` has no "
-                        f"directory; create `products/{product}/` or "
-                        f"`plans/{product}/`"
+                        f"directory or decision file; create "
+                        f"`products/{product}/` or `decisions/{product}.md`"
                     )
             continue
 
@@ -386,6 +466,54 @@ def check_cards(root: Path):
         raise CheckFailure(
             "; ".join(errors) + "\n\nCard format:\n" + CARD_TEMPLATE
         )
+
+
+def check_plans_leftovers(root: Path, now: float | None = None):
+    """List plans/ entries that outlive their task; this check only warns.
+
+    ``plans/`` is local and Git-ignored, so deleting a folder needs the user's
+    reading, and a failure here would block unrelated commits.
+    """
+    plans = root / "plans"
+    if not plans.is_dir():
+        return "absent"
+    if now is None:
+        now = time.time()
+    claims = active_card_claims(root)
+    try:
+        with os.scandir(plans) as scan:
+            entries = sorted(scan, key=lambda entry: entry.name)
+    except OSError:
+        return "unreadable; warning only"
+    leftovers = []
+    for entry in entries:
+        try:
+            is_dir = entry.is_dir(follow_symlinks=False)
+            is_file = entry.is_file(follow_symlinks=False)
+        except OSError:
+            continue
+        if not is_dir and not is_file:
+            continue
+        if entry.name in claims:
+            continue
+        folder = Path(entry.path)
+        if is_dir and has_nonempty_keep_note(folder):
+            continue
+        newest, size = plans_entry_stats(folder)
+        if newest is None or now - newest <= LEFTOVER_DAYS * 86400:
+            continue
+        leftovers.append((entry.name, size, now - newest))
+    if not leftovers:
+        return "no leftovers"
+    total = sum(size for _, size, _ in leftovers)
+    detail = ", ".join(
+        f"{name} ({size / (1024 * 1024):.1f} MB, {int(age // 86400)} d)"
+        for name, size, age in leftovers
+    )
+    return (
+        f"{len(leftovers)} leftover(s), {total / (1024 * 1024):.1f} MB, "
+        f"warning only; read docs/projects.md: {detail}"
+    )
 
 
 def check_agents_budget(root: Path):
@@ -802,6 +930,7 @@ CHECKS = [
     ("agent_files", check_agent_files),
     ("hygiene", check_hygiene),
     ("memory_format", check_memory),
+    ("plans_leftovers", check_plans_leftovers),
 ]
 
 

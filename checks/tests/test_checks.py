@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 import tempfile
@@ -70,6 +71,45 @@ class CheckFixtureTests(unittest.TestCase):
             "Why: w\n"
             "Done when: d\n"
             "Now: n · Needs you: Try saving with a real photo later\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.assertIsNone(run.check_cards(root))
+
+    def test_cards_rejects_product_with_only_a_plans_folder(self):
+        root = self.temp_root()
+        (root / "plans" / "alpha").mkdir(parents=True)
+        (root / "PROJECTS.md").write_text(
+            "# Projects\n\n"
+            "## alpha\n"
+            "Product: Alpha product.\n\n"
+            "### alpha / one   [active]\n"
+            "Goal: g\n"
+            "Why: w\n"
+            "Done when: d\n"
+            "Now: n · Needs you: nothing\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.assert_check_fails(
+            "cards", root, "create `products/alpha/` or `decisions/alpha.md`"
+        )
+
+    def test_cards_accepts_product_with_a_decision_file(self):
+        root = self.temp_root()
+        (root / "decisions").mkdir()
+        (root / "decisions" / "alpha.md").write_text(
+            "# alpha decisions\n", encoding="utf-8", newline="\n"
+        )
+        (root / "PROJECTS.md").write_text(
+            "# Projects\n\n"
+            "## alpha\n"
+            "Product: Alpha product.\n\n"
+            "### alpha / one   [active]\n"
+            "Goal: g\n"
+            "Why: w\n"
+            "Done when: d\n"
+            "Now: n · Needs you: nothing\n",
             encoding="utf-8",
             newline="\n",
         )
@@ -224,6 +264,95 @@ class CheckFixtureTests(unittest.TestCase):
         )
         self.assert_check_fails("memory_format", root, "must have exactly four bullet lines in order")
 
+    def test_plans_leftovers_lists_stale_entries(self):
+        root = self.temp_root()
+        plans = root / "plans"
+        plans.mkdir()
+        now = 2_000_000_000
+        old = now - 10 * 86400
+        stale = plans / "old-task"
+        stale.mkdir()
+        (stale / "contract.md").write_text("old\n", encoding="utf-8")
+        os.utime(stale / "contract.md", (old, old))
+        stale_file = plans / "old-notes.log"
+        stale_file.write_text("old\n", encoding="utf-8")
+        os.utime(stale_file, (old, old))
+        note = run.check_plans_leftovers(root, now=now)
+        self.assertIn("2 leftover(s)", note)
+        self.assertIn("old-task (0.0 MB, 10 d)", note)
+        self.assertIn("old-notes.log (0.0 MB, 10 d)", note)
+        self.assertIn("warning only", note)
+
+    def test_plans_leftovers_skips_claimed_kept_and_recent(self):
+        root = self.temp_root()
+        plans = root / "plans"
+        plans.mkdir()
+        now = 2_000_000_000
+        old = now - 10 * 86400
+        (root / "PROJECTS.md").write_text(
+            "# Projects\n\n"
+            "## alpha\n"
+            "Product: Alpha product.\n\n"
+            "### alpha / beta   [active]\n"
+            "Goal: g\n"
+            "Why: w\n"
+            "Done when: d\n"
+            "Now: n · Needs you: nothing\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        for name in ("beta", "alpha-beta", "kept", "recent"):
+            folder = plans / name
+            folder.mkdir()
+            note = folder / "note.md"
+            note.write_text("x\n", encoding="utf-8")
+            os.utime(note, (old, old))
+        keep = plans / "kept" / "keep.md"
+        keep.write_text("kept for a user review\n", encoding="utf-8")
+        os.utime(keep, (old, old))
+        os.utime(plans / "recent" / "note.md", (now - 86400, now - 86400))
+        self.assertEqual("no leftovers", run.check_plans_leftovers(root, now=now))
+
+    def test_plans_leftovers_empty_keep_does_not_protect(self):
+        root = self.temp_root()
+        plans = root / "plans"
+        plans.mkdir()
+        now = 2_000_000_000
+        old = now - 10 * 86400
+        folder = plans / "old-task"
+        folder.mkdir()
+        keep = folder / "keep.md"
+        keep.write_text("", encoding="utf-8")
+        os.utime(keep, (old, old))
+        self.assertIn("old-task", run.check_plans_leftovers(root, now=now))
+
+    def test_plans_leftovers_parked_card_does_not_claim(self):
+        root = self.temp_root()
+        plans = root / "plans"
+        plans.mkdir()
+        now = 2_000_000_000
+        old = now - 10 * 86400
+        (root / "PROJECTS.md").write_text(
+            "# Projects\n\n"
+            "## alpha\n"
+            "Product: Alpha product.\n\n"
+            "### alpha / old-task   [parked]\n"
+            "Goal: g\n"
+            "Why: w\n"
+            "Done when: d\n"
+            "Now: n · Needs you: nothing\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        folder = plans / "old-task"
+        folder.mkdir()
+        (folder / "contract.md").write_text("old\n", encoding="utf-8")
+        os.utime(folder / "contract.md", (old, old))
+        self.assertIn("old-task", run.check_plans_leftovers(root, now=now))
+
+    def test_plans_leftovers_absent(self):
+        self.assertEqual("absent", run.check_plans_leftovers(self.temp_root()))
+
     def test_real_repository_passes_every_check(self):
         failures = []
         for name, check in run.CHECKS:
@@ -232,7 +361,7 @@ class CheckFixtureTests(unittest.TestCase):
             except run.CheckFailure as exc:
                 failures.append(f"{name}: {exc}")
         self.assertEqual([], failures)
-        self.assertEqual(7, len(run.CHECKS))
+        self.assertEqual(8, len(run.CHECKS))
 
 
 if __name__ == "__main__":
