@@ -16,6 +16,12 @@ Root-repository mechanical rules are checked by `python checks/run.py`; the pre-
 
 `PROJECTS.md` is the only queue for project work.
 
+## Safety
+
+- Only one writer may own a repository or working tree at a time, including across separate tasks; only an assigned worker edits PROJECTS.md.
+- Ask the user before anything irreversible, anything that costs money, installs software, or pushes or publishes.
+- Never force-push a pushed pull request branch without the user's per-occasion approval; see `docs/stacked-prs.md`.
+
 ## Repository memory
 
 `.memory/MEMORY.md` holds learnings shared across agents, and each nested repository may keep its own committed `.memory/MEMORY.md` for repository-specific learnings; cross-repository and workflow learnings stay in the root.
