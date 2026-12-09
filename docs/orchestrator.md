@@ -48,3 +48,5 @@ Only one implementation writer may own an affected repository or working tree at
 ## 5. Report to the user
 
 The final report states what changed per affected repository or workspace area, which actor ran which checks and their actual results, any failed or corrected attempts, blockers and unverified work, and decisions needed. List worker-reported changed files without implying every file was personally inspected. Mention that planner-led validation is not independent design critique when relevant.
+
+Text the user reads — Main's replies, project cards, review packets, and docs written for him — is written for a non-native English reader: plain words, one idea per sentence, about 20 words per sentence, active voice, each term explained once, no agent codes such as S9 or HC4, and technical names kept as they are. It follows the style of ASD-STE100 but is not the full standard.

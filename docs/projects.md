@@ -47,6 +47,7 @@ At most three project cards are active across the whole workspace, not three act
 - Only an assigned worker edits `PROJECTS.md`; Main decides the content; keep one writer at a time.
 - Agents never rewrite `Goal`, `Why`, or `Done when`. Propose the change to the user; after the user confirms it, a worker applies it.
 - After each verdict, Main has a worker update `Now` and `Needs you`.
+- Write cards and review packets in plain English per `## 5. Report to the user` in `docs/orchestrator.md`.
 
 ## Session start
 
