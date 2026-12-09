@@ -3,6 +3,19 @@
 ## Defaults taken
 - context-audit: the root repository enables its pre-commit hook with `git config core.hooksPath .githooks`, so `python checks/run.py` runs before every root commit. Undo: `git config --unset core.hooksPath`.
 
+## Dashboard decisions (2026-12-09)
+
+1. The page does not change cards. It prepares a message; Main decides; a worker writes.
+2. Open asks live under `## Waiting for you` in each product decision file. Workspace-wide asks live in `decisions/workspace-setup.md`.
+3. A worker writes that section, batched once per Main turn. Main still edits no files.
+4. Four states — Working on it, Waiting for you, Resting, Finished — replace active and parked only after the mocks are judged. "Waiting for you" does not count toward the limit of 3. Not implemented now.
+5. The home screen is chosen from the mocks; the creative guess is D.
+6. The page has a few lines of script only for the copy button.
+7. The page does not run all the time. Main starts it when it sends the link.
+8. No direct "Send to Main" button for now. Revisit if paste is too clumsy.
+9. A view of the work PC comes later, read-only and opt-in.
+10. The workspace does not adopt Backlog.md or a similar tool.
+
 ## Status notes
 - context-audit (closed 2026-12-08): pre-registered three blinded conditions — full agent text, domain docs only, and a minimal root — each run three times on two card tasks with one cheap executor.
 - Scorecard out of 20: full 12, domain-only 12, minimal root 12; both prune layers failed (protocol A−B = 0, domain B−C = 0), so neither text layer earned its context in that experiment.

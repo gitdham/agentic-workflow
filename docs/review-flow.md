@@ -18,10 +18,10 @@ Split mixed deliverables. A new input control is `machine` for its mapping math 
 
 A decision is held, not taken as a default, when it is irreversible, costs money, installs software, pushes or publishes, changes a spec or the user's stated intent, or has no defensible default. Everything else is `optimistic`.
 
-- An active project's card carries one held question at a time on its `Needs you` line; the rest wait in the product's decision file.
-- A parked project keeps its held questions in the product's decision file.
+- An active project's card carries one held question at a time on its `Needs you` line. The other held questions wait in the product's decision file, under `## Waiting for you`.
+- A parked project keeps all its held questions there.
 
-Where decision files live: see `## Decision files` in `docs/projects.md`.
+The line format, and who writes it: see `## Decision files` in `docs/projects.md`.
 
 ## Review in chat
 

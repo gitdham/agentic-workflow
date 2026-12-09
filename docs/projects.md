@@ -40,7 +40,7 @@ A new product folder or repository still needs the user's agreement before creat
 
 ## Active limit
 
-At most three project cards are active across the whole workspace, not three active products. For a fourth idea, Main asks the user which active project to park before any work starts. A parked card stays in `PROJECTS.md`; it gets no agent work, and its open questions live in the product's decision file.
+At most three project cards are active across the whole workspace, not three active products. For a fourth idea, Main asks the user which active project to park before any work starts. A parked card stays in `PROJECTS.md`; it gets no agent work, and its open questions live in `## Waiting for you` in the product's decision file.
 
 ## Editing cards
 
@@ -63,6 +63,8 @@ A folder that must stay longer needs a non-empty `keep.md` in it saying why. `py
 
 ## Decision files
 
-Decision files stay per product: `docs/decisions.md` in the product's repository, or `decisions/<product>.md` in this root repository when the product has no repository or its repository may not hold one (for example `decisions/workspace-setup.md`). A product's decision file holds its open questions, defaults taken, and reviews not yet answered. Use these sections as needed: `## Open questions`, `## Defaults taken`, `## Waiting for review`, `## Status notes`.
+Decision files stay per product: `docs/decisions.md` in the product's repository, or `decisions/<product>.md` in this root repository when the product has no repository or its repository may not hold one (for example `decisions/workspace-setup.md`). A product's decision file holds its open asks, defaults taken, and reviews not yet answered. Use these sections as needed: `## Waiting for you`, `## Defaults taken`, `## Status notes`.
 
-When an item belongs to one project, prefix it with the project name. For an active project, one held question at a time moves to that project's card `Needs you` line; the rest wait here. Parked projects keep every question here.
+Every product's decision file keeps a `## Waiting for you` section. Write one line per ask: the date, the project, the question in plain English, the answers (a/b/c), and the picture path if there is one. A worker writes asks that exist only in chat there, batched once per Main turn; Main still edits no files. The worker that updates the card after each result removes answered lines. An ask older than about two weeks gets the question "This question is old. Ask again or drop?". An ask put on hold on purpose is marked `(on hold)`, so the page can tell it from an open ask. Workspace-wide asks go to `decisions/workspace-setup.md`.
+
+When an item belongs to one project, prefix it with the project name. For an active project, one held question at a time moves to that project's card `Needs you` line; the rest wait in `## Waiting for you`. Parked projects keep every question there.
