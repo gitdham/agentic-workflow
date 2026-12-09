@@ -11,3 +11,4 @@
 - The user set the active-project limit to 3 on 2026-12-08 (was 2).
 - The user approved the WSL ban bullet in .omp/RULES.md on 2026-12-08 after agents started WSL (CardKeeper ran `rtk proxy bash -c`); the user will switch off the `bash.exe` app execution alias himself.
 - The user discontinued led-installation on 2026-12-08 and approved deleting plans/led-installation without promoting its held decisions; no copy exists elsewhere, so they are not recoverable. The products/led-installation repository stays untouched.
+- 2026-12-09: the user accepted the Sounding basics rewrite; the Sounding-bound plan folders were promoted into products/sounding docs/decisions.md (2c67ee4) and deleted; branch rewrite/basics was pushed to origin without a pull request or merge; the temp folders plans/echocraft-verify and plans/sounding-eq-mock were deleted.
