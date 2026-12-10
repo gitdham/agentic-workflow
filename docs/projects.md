@@ -57,6 +57,8 @@ Main reads `PROJECTS.md` at session start and shows, for each active project, it
 
 `plans/<task>/` holds work in progress only; it never holds truth. When a plan becomes code, tests, or docs, those files are the truth.
 
+Product docs and code never reference `plans/` paths, because plans are local and temporary; point to the repo's own docs instead.
+
 Before a task folder is deleted, anything worth keeping moves out: behaviour into code and tests, decisions into the product's decision file, and goals and status into the card. The planner's last step of a task is to list what must move; a worker moves it and deletes `plans/<task>/` after the user answered the task's review, when it has one. Screenshots or recordings for an open review stay until the review is answered or the project is closed.
 
 A folder that must stay longer needs a non-empty `keep.md` in it saying why. `python checks/run.py` lists leftover folders as a warning only.
