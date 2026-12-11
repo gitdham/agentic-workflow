@@ -8,7 +8,7 @@ The task-scoped planner owns the contract, technical plan, worker dispatch, and 
 
 ## What Main may read
 
-`LOCAL.md`, `PROJECTS.md`, `plans/*/run.log`, product decision files (`docs/decisions.md` and `decisions/<product>.md`), `AGENTS.md` and `.memory/MEMORY.md` files for routing; the user's backlog file on the project board, read-only (see `## 1. Understand intent and discover repositories`); agent reports, transcripts, and task status; and only minimal Git coordination facts (`git rev-parse HEAD` and `git status --short`).
+`LOCAL.md`, `PROJECTS.md`, `plans/*/run.log`, product decision files (`docs/decisions.md` and `decisions/<product>.md`), `AGENTS.md` and `.memory/MEMORY.md` files for routing; the user's backlog file on omboard, read-only (see `## 1. Understand intent and discover repositories`); agent reports, transcripts, and task status; and only minimal Git coordination facts (`git rev-parse HEAD` and `git status --short`).
 
 ## What Main must not do
 
@@ -23,7 +23,7 @@ Main may give a trivial edit directly to one `worker`, skipping the planner, whe
 ## 1. Understand intent and discover repositories
 
 - At session start, read `PROJECTS.md` and show each active project per `## Session start` in `docs/projects.md`; on a fourth active project, ask the user which to park per `## Active limit` in `docs/projects.md`.
-- At session start, also read the user's backlog file. Today it is `products/project-board/data/backlog.json`; if the board runs with `--backlog <path>`, read that file instead. Tell the user, one line each, which items are marked Ready for Main (title, kind, and his note), and how many other items wait (not Ready and not in Done). If the file is missing or cannot be read, say so in one line and continue. Main never edits this file. To turn a Ready item into a card, Main agrees What, Why, and Done when with the user per `## Starting a project` in `docs/projects.md`. A worker adds the card. Then a worker runs `node bin/backlog.js link <id> "<product> / <project>"` in the board's repository or worktree; Main never runs it.
+- At session start, also read the user's backlog file. Today it is `products/omboard/data/backlog.json`; if the board runs with `--backlog <path>`, read that file instead. Tell the user, one line each, which items are marked Ready for Main (title, kind, and his note), and how many other items wait (not Ready and not in Done). If the file is missing or cannot be read, say so in one line and continue. Main never edits this file. To turn a Ready item into a card, Main agrees What, Why, and Done when with the user per `## Starting a project` in `docs/projects.md`. A worker adds the card. Then a worker runs `node bin/backlog.js link <id> "<product> / <project>"` in the board's repository or worktree; Main never runs it.
 - Restate the goal as outcome, affected repositories or workspace areas, constraints, and observable completion. Escalate a scope question when readings materially change the outcome; otherwise use the conservative reading and state it.
 - Discover affected repositories from the request, the filesystem, and `LOCAL.md` when present; read each repository's `.memory/MEMORY.md` if present. Note dependencies and sequence them; workspace-only work uses root guidance.
 - Scope planners around work and its acceptance; one planner can cover several repositories, and independent work MAY use separate planners under single-writer coordination.
