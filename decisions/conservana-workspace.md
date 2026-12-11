@@ -2,6 +2,8 @@
 
 The product repo has no `docs/decisions.md` and its AGENTS.md forbids unrequested doc files, so defaults for this project are kept here.
 
+## Waiting for you
+
 ## Defaults taken
 - Stale-session chooser (End now / earlier time / skip) stays in the card; only its "End it now" path opens the End modal. Reason: it is a choice about an old session, not one of the three registering actions; cheap to move later.
 - Modal is a centered dialog on md+ and a full-width bottom-anchored sheet on small screens, reusing `x-modals.backdrop` + `x-trap.noscroll`.

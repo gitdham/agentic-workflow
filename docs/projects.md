@@ -51,6 +51,19 @@ At most three project cards are active across the whole workspace, not three act
 - After each verdict, Main has a worker update `Now` and `Needs you`.
 - Write cards and review packets in plain English per `## 5. Report to the user` in `docs/orchestrator.md`.
 
+## How omboard sorts cards
+
+omboard, the workspace board in `products/omboard`, puts each card in one column. It reads the card's status, `Now`, and `Needs you`, and the open asks in the product's decision file. The first rule that matches wins:
+
+1. `Needs you` is not `nothing` (an empty value also counts as nothing): Needs review.
+2. The decision file has an open ask for the project: Needs review. An open ask is an item under `## Waiting for you` (or the old name `## Waiting for review`) that starts with the project name and is not marked `(on hold)`. omboard does not read `## Open questions`. An ask that does not start with a project name becomes its own question card in Needs review.
+3. `Now` contains one of these phrases, in any letter case: `waiting for you`, `waits for you`, `waiting for the user`, `waits for the user`, `ready for you`, `in review`, `unreviewed`, `not yet confirmed`, `still to try`, `ready to review`: Needs review.
+4. The card is `[active]`: In progress.
+5. The first clause of `Now`, the text before the first `;`, `:`, or `(`, contains one of these whole words: `done`, `accepted`, `closed`, `retired`, `frozen`, `dropped`: Done.
+6. Anything else: Resting, folded in the Backlog column.
+
+Workers use these words on purpose when they write a `Now` line. Use a waiting phrase only when the user must act. Put a done word in the first clause only when the project is finished; "not done" there still counts as done. omboard links a live agent to a card only through the card name on the first line of its planner's brief; see `## 2. Record base SHAs and hand off` in `docs/orchestrator.md`.
+
 ## Session start
 
 Main reads `PROJECTS.md` at session start and shows, for each active project, its product, goal, status, and what needs the user, at most five lines each.

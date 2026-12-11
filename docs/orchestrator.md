@@ -24,6 +24,7 @@ Main may give a trivial edit directly to one `worker`, skipping the planner, whe
 
 - At session start, read `PROJECTS.md` and show each active project per `## Session start` in `docs/projects.md`; on a fourth active project, ask the user which to park per `## Active limit` in `docs/projects.md`.
 - At session start, also read the user's backlog file. Today it is `products/omboard/data/backlog.json`; if the board runs with `--backlog <path>`, read that file instead. Tell the user, one line each, which items are marked Ready for Main (title, kind, and his note), and how many other items wait (not Ready and not in Done). If the file is missing or cannot be read, say so in one line and continue. Main never edits this file. To turn a Ready item into a card, Main agrees What, Why, and Done when with the user per `## Starting a project` in `docs/projects.md`. A worker adds the card. Then a worker runs `node bin/backlog.js link <id> "<product> / <project>"` in the board's repository or worktree; Main never runs it.
+- At session start, when `products/omboard` exists, Main has a worker check that omboard answers: `GET http://127.0.0.1:4611/` returns 200 with the page title omboard, and `o2ctl services list` shows the service `omboard` as ready. Main then tells the user one line: "omboard is running at http://127.0.0.1:4611/" or "omboard is not running; say "start it" and a worker starts it". Only on the user's word, a worker runs `npm start -- --port 4611` in `products/omboard` as the o2ctl service named `omboard`, ready on port 4611, and allows 60 s for the Bun build. When `products/omboard` does not exist, Main says nothing about omboard.
 - Restate the goal as outcome, affected repositories or workspace areas, constraints, and observable completion. Escalate a scope question when readings materially change the outcome; otherwise use the conservative reading and state it.
 - Discover affected repositories from the request, the filesystem, and `LOCAL.md` when present; read each repository's `.memory/MEMORY.md` if present. Note dependencies and sequence them; workspace-only work uses root guidance.
 - Scope planners around work and its acceptance; one planner can cover several repositories, and independent work MAY use separate planners under single-writer coordination.
@@ -34,6 +35,8 @@ Main may give a trivial edit directly to one `worker`, skipping the planner, whe
 ## 2. Record base SHAs and hand off
 
 Before dispatch, Main records each affected repository's `git rev-parse HEAD` as its base SHA and gives it to the planner. A new repository has no base SHA, so the planner reviews the relevant tree; workspace-only work uses the root SHA. Main reads the agent files only to interpret a report.
+
+The first line of every planner brief names the project card exactly as in `PROJECTS.md`, as `<product> / <project>`; omboard links the planner and all its child agents to that card by this text. Each project gets its own task-scoped planner, and a planner is never revived for a different project.
 
 ## 3. Enforce a single writer
 

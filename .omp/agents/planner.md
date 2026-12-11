@@ -59,6 +59,7 @@ Each brief has these sections, and a worker must be able to act on it without an
 The worker contract and `SIGNAL` values are built into the `worker` agent; do not restate them.
 
 - If a task's slices stack pull requests, follow `docs/stacked-prs.md` for the stack limit, registration, and force-push rules.
+- A child brief needs no card name: omboard links each child agent to the card named in its planner's brief.
 
 ## Acceptance
 

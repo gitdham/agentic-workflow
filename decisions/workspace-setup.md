@@ -1,5 +1,7 @@
 # workspace-setup decisions
 
+## Waiting for you
+
 ## Defaults taken
 - context-audit: the root repository enables its pre-commit hook with `git config core.hooksPath .githooks`, so `python checks/run.py` runs before every root commit. Undo: `git config --unset core.hooksPath`.
 
@@ -31,3 +33,4 @@
 - 2026-12-11: the user decided that Main reads his project-board backlog at every session start and tells him which items are Ready for Main; the rule is in `docs/orchestrator.md`. No check script was added, because the backlog is his own optional data.
 - 2026-12-12: the user renamed the product project-board to omboard (folder products/omboard, package, service, cards, and the backlog path in docs/orchestrator.md) because he chose omboard as the board's name before its first GitHub push; no remote was added.
 - 2026-12-12: omboard has a GitHub backup at git@github.com:gitdham/omboard.git (main only, private by the user's choice); the root repo is not pushed.
+- 2026-12-12: the user asked to close four gaps between the rules and omboard: planner briefs name their card on the first line, `docs/projects.md` lists the words omboard reads, real asks moved under `## Waiting for you` in the product decision files, and Main has a worker check at session start whether omboard runs and tells the user.
