@@ -36,6 +36,8 @@
 3. The user says ok or corrects them.
 4. A worker adds a project card under that product, and a planner starts.
 
+A project idea can also come from the user's backlog on the project board: an item he marks Ready for Main. Main reports it at session start per `## 1. Understand intent and discover repositories` in `docs/orchestrator.md`, then follows the steps above. A backlog item is not a card, and the board never writes `PROJECTS.md`.
+
 A new product folder or repository still needs the user's agreement before creation.
 
 ## Active limit
