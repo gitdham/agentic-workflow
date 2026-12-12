@@ -1,3 +1,4 @@
+import datetime
 import os
 import subprocess
 import sys
@@ -36,6 +37,17 @@ class CheckFixtureTests(unittest.TestCase):
             capture_output=True,
         )
 
+    def write_card(self, root, body, status="active", project="one"):
+        (root / "products" / "alpha").mkdir(parents=True, exist_ok=True)
+        (root / "PROJECTS.md").write_text(
+            "# Projects\n\n"
+            "## alpha\n"
+            "Product: Alpha product.\n\n"
+            f"### alpha / {project}   [{status}]\n" + body,
+            encoding="utf-8",
+            newline="\n",
+        )
+
     def assert_check_fails(self, name, root, reason):
         check = dict(run.CHECKS)[name]
         with self.assertRaises(run.CheckFailure) as caught:
@@ -53,7 +65,8 @@ class CheckFixtureTests(unittest.TestCase):
             "Goal: g\n"
             "Why: w\n"
             "Done when: d\n"
-            "Now: n · Needs you: Should this stay?\n",
+            "Now: n · Needs you: Should this stay?\n"
+            "Updated: 2020-01-01\n",
             encoding="utf-8",
             newline="\n",
         )
@@ -70,7 +83,8 @@ class CheckFixtureTests(unittest.TestCase):
             "Goal: g\n"
             "Why: w\n"
             "Done when: d\n"
-            "Now: n · Needs you: Try saving with a real photo later\n",
+            "Now: n · Needs you: Try saving with a real photo later\n"
+            "Updated: 2020-01-01\n",
             encoding="utf-8",
             newline="\n",
         )
@@ -87,7 +101,8 @@ class CheckFixtureTests(unittest.TestCase):
             "Goal: g\n"
             "Why: w\n"
             "Done when: d\n"
-            "Now: n · Needs you: nothing\n",
+            "Now: n · Needs you: nothing\n"
+            "Updated: 2020-01-01\n",
             encoding="utf-8",
             newline="\n",
         )
@@ -109,7 +124,8 @@ class CheckFixtureTests(unittest.TestCase):
             "Goal: g\n"
             "Why: w\n"
             "Done when: d\n"
-            "Now: n · Needs you: nothing\n",
+            "Now: n · Needs you: nothing\n"
+            "Updated: 2020-01-01\n",
             encoding="utf-8",
             newline="\n",
         )
@@ -123,7 +139,8 @@ class CheckFixtureTests(unittest.TestCase):
             "Goal: g\n"
             "Why: w\n"
             "Done when: d\n"
-            "Now: n · Needs you: nothing\n\n"
+            "Now: n · Needs you: nothing\n"
+            "Updated: 2020-01-01\n\n"
             for name in ("one", "two", "three")
         )
         (root / "PROJECTS.md").write_text(
@@ -141,7 +158,8 @@ class CheckFixtureTests(unittest.TestCase):
             "Goal: g\n"
             "Why: w\n"
             "Done when: d\n"
-            "Now: n · Needs you: nothing\n\n"
+            "Now: n · Needs you: nothing\n"
+            "Updated: 2020-01-01\n\n"
             for name in ("one", "two", "three", "four")
         )
         (root / "PROJECTS.md").write_text(
@@ -173,6 +191,107 @@ class CheckFixtureTests(unittest.TestCase):
         )
         self.assert_check_fails(
             "cards", root, "### <product> / <kebab-project>   [active|parked]"
+        )
+
+    def test_cards_accepts_updated_line(self):
+        root = self.temp_root()
+        self.write_card(
+            root,
+            "Goal: g\n"
+            "Why: w\n"
+            "Done when: d\n"
+            "Now: n · Needs you: nothing\n"
+            "Updated: 2026-12-13\n",
+        )
+        self.assertIsNone(
+            run.check_cards(root, today=datetime.date(2026, 12, 13))
+        )
+
+    def test_cards_rejects_missing_updated_line(self):
+        root = self.temp_root()
+        self.write_card(
+            root,
+            "Goal: g\n"
+            "Why: w\n"
+            "Done when: d\n"
+            "Now: n · Needs you: nothing\n",
+        )
+        with self.assertRaises(run.CheckFailure) as caught:
+            run.check_cards(root, today=datetime.date(2026, 12, 13))
+        self.assertIn(
+            "card `alpha / one` must have one `Updated: YYYY-MM-DD` line "
+            "directly after its `Now:` line; add `Updated: 2026-12-13`",
+            str(caught.exception),
+        )
+
+    def test_cards_rejects_bad_updated_date(self):
+        for value in ("2026-02-30", "13/12/2026"):
+            with self.subTest(value=value):
+                root = self.temp_root()
+                self.write_card(
+                    root,
+                    "Goal: g\n"
+                    "Why: w\n"
+                    "Done when: d\n"
+                    "Now: n · Needs you: nothing\n"
+                    f"Updated: {value}\n",
+                )
+                self.assert_check_fails(
+                    "cards", root, "`Updated` must be a real ISO date as "
+                    "`Updated: YYYY-MM-DD`"
+                )
+
+    def test_cards_rejects_future_updated_date(self):
+        root = self.temp_root()
+        self.write_card(
+            root,
+            "Goal: g\n"
+            "Why: w\n"
+            "Done when: d\n"
+            "Now: n · Needs you: nothing\n"
+            "Updated: 2999-01-01\n",
+        )
+        with self.assertRaises(run.CheckFailure) as caught:
+            run.check_cards(root, today=datetime.date(2026, 12, 13))
+        self.assertIn(
+            "`Updated` date `2999-01-01` is later than today (`2026-12-13`)",
+            str(caught.exception),
+        )
+
+    def test_cards_rejects_duplicate_updated_line(self):
+        root = self.temp_root()
+        self.write_card(
+            root,
+            "Goal: g\n"
+            "Why: w\n"
+            "Done when: d\n"
+            "Now: n · Needs you: nothing\n"
+            "Updated: 2026-12-13\n"
+            "Updated: 2026-12-12\n",
+        )
+        with self.assertRaises(run.CheckFailure) as caught:
+            run.check_cards(root, today=datetime.date(2026, 12, 13))
+        self.assertIn(
+            "`Updated` appears more than once; keep exactly one",
+            str(caught.exception),
+        )
+
+    def test_cards_rejects_updated_before_now(self):
+        root = self.temp_root()
+        self.write_card(
+            root,
+            "Goal: g\n"
+            "Why: w\n"
+            "Done when: d\n"
+            "Updated: 2026-12-13\n"
+            "Now: n · Needs you: nothing\n",
+        )
+        with self.assertRaises(run.CheckFailure) as caught:
+            run.check_cards(root, today=datetime.date(2026, 12, 13))
+        self.assertIn(
+            "the `Updated: YYYY-MM-DD` line must come directly after `Now:`, "
+            "not elsewhere in the card",
+            str(caught.exception),
         )
 
     def test_agents_budget_broken_fixture_rejects_iso_date(self):
@@ -315,7 +434,8 @@ class CheckFixtureTests(unittest.TestCase):
             "Goal: g\n"
             "Why: w\n"
             "Done when: d\n"
-            "Now: n · Needs you: nothing\n",
+            "Now: n · Needs you: nothing\n"
+            "Updated: 2020-01-01\n",
             encoding="utf-8",
             newline="\n",
         )
@@ -358,7 +478,8 @@ class CheckFixtureTests(unittest.TestCase):
             "Goal: g\n"
             "Why: w\n"
             "Done when: d\n"
-            "Now: n · Needs you: nothing\n",
+            "Now: n · Needs you: nothing\n"
+            "Updated: 2020-01-01\n",
             encoding="utf-8",
             newline="\n",
         )

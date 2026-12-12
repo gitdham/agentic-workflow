@@ -10,6 +10,7 @@ says how to fix the file, because these checks replace prose rules.
 from __future__ import annotations
 
 import argparse
+import datetime
 import os
 import re
 import stat
@@ -26,6 +27,7 @@ class CheckFailure(Exception):
 DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 SHA_RE = re.compile(r"\b[0-9a-f]{7,40}\b")
 CARD_RE = re.compile(r"^### (\S+) / (\S+)   \[(active|parked)\]$")
+UPDATED_RE = re.compile(r"^Updated: (\d{4}-\d{2}-\d{2})$")
 CARD_TEMPLATE = (
     "## <product>\n"
     "Product: <one line>\n"
@@ -34,7 +36,8 @@ CARD_TEMPLATE = (
     "Goal: <user's words, verbatim>\n"
     "Why: <1 line>\n"
     "Done when: <1 checkable line>\n"
-    "Now: <status> · Needs you: <nothing | one question>"
+    "Now: <status> · Needs you: <nothing | one question>\n"
+    "Updated: <YYYY-MM-DD>"
 )
 PROJECT_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 INLINE_RE = re.compile(r"`([^`\n]+)`")
@@ -245,10 +248,11 @@ def agent_markdown(root: Path):
 # Checks
 
 
-def check_cards(root: Path):
+def check_cards(root: Path, today: datetime.date | None = None):
     path = root / "PROJECTS.md"
     if not path.is_file():
         return "absent"
+    today_date = today if today is not None else datetime.date.today()
 
     text = read_text(path)
     lines = text.split("\n")
@@ -274,15 +278,24 @@ def check_cards(root: Path):
             f"PROJECTS.md:{card['line']}: card "
             f"`{card['product']} / {card['project']}`"
         )
-        expected = ["Goal: ", "Why: ", "Done when: ", "Now: "]
-        if len(body) != 4:
+        expected = ["Goal: ", "Why: ", "Done when: ", "Now: ", "Updated: "]
+        if len(body) != len(expected):
             labels = ", ".join(f"`{prefix.strip()}`" for prefix in expected)
             errors.append(
-                f"{where} must have exactly four non-empty body lines ({labels}); "
+                f"{where} must have exactly five non-empty body lines ({labels}); "
                 f"found {len(body)}"
             )
-        for index in range(min(len(body), len(expected))):
+        updated_lines = [
+            (index, lineno, line)
+            for index, (lineno, line) in enumerate(body)
+            if line.startswith("Updated:")
+        ]
+        slot = next((item for item in updated_lines if item[0] == 4), None)
+        misplaced = [item for item in updated_lines if item[0] != 4]
+        for index in range(min(len(body), 4)):
             lineno, line = body[index]
+            if line.startswith("Updated:"):
+                continue
             if not line.startswith(expected[index]):
                 errors.append(
                     f"PROJECTS.md:{lineno}: line must start with "
@@ -320,6 +333,59 @@ def check_cards(root: Path):
                             f"PROJECTS.md:{lineno}: `Needs you` must not contain "
                             "another ` · ` separator"
                         )
+        card_label = f"`{card['product']} / {card['project']}`"
+        example = f"`Updated: {today_date.isoformat()}`"
+        if not updated_lines:
+            errors.append(
+                f"{where} must have one `Updated: YYYY-MM-DD` line directly "
+                f"after its `Now:` line; add {example}"
+            )
+        elif slot is None:
+            for _, lineno, _ in misplaced:
+                errors.append(
+                    f"PROJECTS.md:{lineno}: card {card_label}: the "
+                    "`Updated: YYYY-MM-DD` line must come directly after "
+                    f"`Now:`, not elsewhere in the card; move it to directly "
+                    f"after `Now:` as {example}"
+                )
+            if len(misplaced) > 1:
+                lineno = misplaced[1][1]
+                errors.append(
+                    f"PROJECTS.md:{lineno}: card {card_label}: `Updated` "
+                    "appears more than once; keep exactly one "
+                    f"`Updated: YYYY-MM-DD` line directly after `Now:`, for "
+                    f"example {example}"
+                )
+        else:
+            if len(updated_lines) > 1:
+                lineno = misplaced[0][1]
+                errors.append(
+                    f"PROJECTS.md:{lineno}: card {card_label}: `Updated` "
+                    "appears more than once; keep exactly one "
+                    f"`Updated: YYYY-MM-DD` line directly after `Now:`, for "
+                    f"example {example}"
+                )
+            lineno, line = slot[1], slot[2]
+            match = UPDATED_RE.fullmatch(line)
+            updated_date = None
+            if match is not None:
+                try:
+                    updated_date = datetime.date.fromisoformat(match.group(1))
+                except ValueError:
+                    updated_date = None
+            if updated_date is None:
+                errors.append(
+                    f"PROJECTS.md:{lineno}: card {card_label}: `Updated` must "
+                    "be a real ISO date as `Updated: YYYY-MM-DD`, for example "
+                    f"{example}"
+                )
+            elif updated_date > today_date:
+                errors.append(
+                    f"PROJECTS.md:{lineno}: card {card_label}: `Updated` date "
+                    f"`{updated_date.isoformat()}` is later than today "
+                    f"(`{today_date.isoformat()}`); set {example} or an "
+                    "earlier date"
+                )
         card = None
 
     for lineno, line in enumerate(lines, 1):
