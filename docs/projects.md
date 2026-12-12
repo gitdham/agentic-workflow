@@ -21,11 +21,15 @@
     Why: <1 line>
     Done when: <1 checkable line>
     Now: <where it is> · Needs you: <nothing | one question>
+    Updated: <YYYY-MM-DD>
 
 - `Product:` says what the product is; mark it `[unconfirmed]` when inferred rather than quoted from a user-written brief.
 - `Goal` uses the user's words; do not paraphrase them.
 - `Done when` is one checkable line.
 - `Now` states where the project is.
+- `Updated` is the local date of the last card edit, as one ISO date with no time.
+
+omboard ignores `Updated` for now; the board does not sort by it.
 
 `python checks/run.py` validates this format.
 
@@ -49,6 +53,7 @@ At most three project cards are active across the whole workspace, not three act
 - Only an assigned worker edits `PROJECTS.md`; Main decides the content; keep one writer at a time.
 - Agents never rewrite `Goal`, `Why`, or `Done when`. Propose the change to the user; after the user confirms it, a worker applies it.
 - After each verdict, Main has a worker update `Now` and `Needs you`.
+- The worker that edits a card's `Goal`, `Why`, `Done when`, `Now`, or status sets its `Updated` line to today's local date, as one ISO date with no time, for example `Updated: 2026-12-13`.
 - Write cards and review packets in plain English per `## 5. Report to the user` in `docs/orchestrator.md`.
 
 ## How omboard sorts cards

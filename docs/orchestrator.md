@@ -46,7 +46,7 @@ Only one implementation writer may own an affected repository or working tree at
 
 - Main decides, per `docs/projects.md`, when a project card is created, parked, or updated, and enforces its rules; a worker writes cards.
 - Before a card is parked as done, Main checks that no agent still works on it: read `proc://`, the list of running agents and jobs, for agents whose task names the card as `<product> / <project>`, and wait for a running one or stop it first. Park the card, delete its plan folder, and stop its agents in the same step.
-- Use a fresh worker for each card edit; do not reuse one worker for many cards, because omboard links an agent to a card by the card name in its first task.
+- Use a fresh worker for each card edit; do not reuse one worker for many cards, because omboard links an agent to a card by the card name in its first task. The worker that edits a card sets its `Updated` date to today.
 - After planner acceptance, Main decides any memory or project-card update per `## Repository memory` in the workspace `AGENTS.md`, and assigns the edit to an authorized worker; the planner validates meaningful changes. Main never edits memory itself.
 - When the user answers a review or a held question, Main forwards the feedback to the planner as a correction and has a worker clear the `Needs you` line.
 - Create dedicated acceptance-evidence artifacts only when repository policy or an explicit request requires them; otherwise put observed results in the final report. Main authorizes and scopes any required artifact; a worker creates or updates it. Do not alter unrelated or pre-existing artifacts.
