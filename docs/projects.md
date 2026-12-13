@@ -29,7 +29,7 @@
 - `Now` states where the project is.
 - `Updated` is the local date of the last card edit, as one ISO date with no time.
 
-omboard ignores `Updated` for now; the board does not sort by it.
+omboard sorts the cards of each column by `Updated`, newest first, and shows its age on the card; a card without `Updated` falls back to its agent's day, then to the date in `Now`.
 
 `python checks/run.py` validates this format.
 
