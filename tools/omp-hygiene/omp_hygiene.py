@@ -14,9 +14,15 @@ Subcommands
   archive   zip sessions whose whole tree is older than --min-days into monthly
             archives outside the agent dir; dry run unless --apply
   restore   put one archived session (and its missing blobs) back; dry run unless --apply
+  monthly   one monthly run: blob-sweep preview/apply, then the 90-day archive;
+            dry run unless --apply
 
 Safety
   * `archive` and `restore` default to a dry run.
+  * `monthly` defaults to a dry run. It runs the blob phase and the archive flow
+    only: never compress, strip, stale or an archive gc phase, and it never
+    deletes an archive. When a session .jsonl changed within the quiet window,
+    it skips the blob sweep and still runs the archive step.
   * `archive` never deletes a session until its zip passed testzip and an
     entry/size comparison against the sources, and it never deletes blobs.
   * `restore` refuses to overwrite any existing file.
@@ -320,6 +326,14 @@ def default_log_path() -> str:
         return os.path.join(base, "omp-hygiene", "gc-maintain.log")
     base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
     return os.path.join(base, "omp-hygiene", "gc-maintain.log")
+
+
+def default_archive_log_path() -> str:
+    return os.path.join(os.path.dirname(default_log_path()), "archive.log")
+
+
+def default_monthly_log_path() -> str:
+    return os.path.join(os.path.dirname(default_log_path()), "monthly.log")
 
 
 def sensitive_name(path: str) -> bool:
@@ -880,61 +894,59 @@ def is_inside(path: str, parent: str) -> bool:
         return False
 
 
-def cmd_archive(args: argparse.Namespace) -> int:
-    agent_dir = os.path.abspath(os.path.expanduser(args.agent_dir))
-    archive_root = os.path.abspath(os.path.expanduser(args.archive_root))
-    min_days = int(args.min_days)
+def perform_archive(
+    agent_dir: str,
+    archive_root: str,
+    min_days: int,
+    log_path: str,
+    apply: bool,
+    omp: str | None,
+) -> tuple:
+    """Zip sessions older than min_days; return (exit code, log record).
+
+    `cmd_archive` and `monthly` share this. Callers resolve the paths.
+    """
     if min_days < MIN_MIN_DAYS:
         print(
             f"error: --min-days must be at least {MIN_MIN_DAYS} (got {min_days})",
             file=sys.stderr,
         )
-        return 2
+        return 2, None
     if not os.path.isdir(agent_dir):
         print(f"error: agent dir not found: {agent_dir}", file=sys.stderr)
-        return 2
+        return 2, None
     sessions_root = os.path.join(agent_dir, "sessions")
     if not os.path.isdir(sessions_root):
         print(f"error: sessions dir not found: {sessions_root}", file=sys.stderr)
-        return 2
+        return 2, None
     if is_inside(archive_root, agent_dir):
         print(
             "error: archive root must be outside the agent dir: "
             f"{tilde(archive_root)}",
             file=sys.stderr,
         )
-        return 2
-
-    log_path = (
-        os.path.abspath(os.path.expanduser(args.log))
-        if args.log
-        else default_log_path().replace("gc-maintain.log", "archive.log")
-    )
+        return 2, None
     if sensitive_name(log_path):
         print(
             f"error: refusing log path that looks like a credential store: {tilde(log_path)}",
             file=sys.stderr,
         )
-        return 2
+        return 2, None
     if os.path.isdir(log_path):
         print(f"error: log path is a directory: {tilde(log_path)}", file=sys.stderr)
-        return 2
-
-    omp = None
-    if LEASE_CHECKER is None:
-        omp = find_omp(args.omp)
-        if not omp:
-            print(
-                "error: omp binary not found; pass --omp or set OMP_BIN "
-                "(needed for `omp session lease`)",
-                file=sys.stderr,
-            )
-            return 2
+        return 2, None
+    if LEASE_CHECKER is None and not omp:
+        print(
+            "error: omp binary not found; pass --omp or set OMP_BIN "
+            "(needed for `omp session lease`)",
+            file=sys.stderr,
+        )
+        return 2, None
 
     record = {
         "time": now_iso(),
         "command": "archive",
-        "mode": "apply" if args.apply else "dry-run",
+        "mode": "apply" if apply else "dry-run",
         "agent_dir": agent_dir,
         "archive_root": archive_root,
         "min_days": min_days,
@@ -996,7 +1008,7 @@ def cmd_archive(args: argparse.Namespace) -> int:
         groups.setdefault(month_key(session.newest_ns), []).append(session)
 
     plans = []
-    if args.apply:
+    if apply:
         for month in sorted(groups):
             archive_path = next_archive_path(archive_root, month)
             month_entries: dict = {}
@@ -1039,7 +1051,7 @@ def cmd_archive(args: argparse.Namespace) -> int:
 
     print(f"agent dir: {tilde(agent_dir)}")
     print(f"archive root: {tilde(archive_root)}")
-    print(f"mode: {'APPLY' if args.apply else 'DRY RUN (nothing will change)'}")
+    print(f"mode: {'APPLY' if apply else 'DRY RUN (nothing will change)'}")
     print(
         f"min age: {min_days} days; sessions scanned: {len(sessions)}; "
         f"older: {len(age_candidates)}"
@@ -1061,7 +1073,7 @@ def cmd_archive(args: argparse.Namespace) -> int:
         print("skipped: 0")
     print(f"eligible: {len(selected)}")
 
-    if not args.apply:
+    if not apply:
         record["plans"] = [
             {
                 "archive": os.path.basename(path),
@@ -1076,8 +1088,8 @@ def cmd_archive(args: argparse.Namespace) -> int:
             append_log(log_path, record)
         except OSError as exc:
             print(f"error: cannot write log {tilde(log_path)}: {exc}", file=sys.stderr)
-            return 1
-        return 0
+            return 1, record
+        return 0, record
 
     if not plans:
         print(f"archived: 0 session(s)")
@@ -1086,8 +1098,8 @@ def cmd_archive(args: argparse.Namespace) -> int:
             append_log(log_path, record)
         except OSError as exc:
             print(f"error: cannot write log {tilde(log_path)}: {exc}", file=sys.stderr)
-            return 1
-        return 0 if not record["errors"] else 1
+            return 1, record
+        return 0 if not record["errors"] else 1, record
 
     try:
         os.makedirs(archive_root, exist_ok=True)
@@ -1098,7 +1110,7 @@ def cmd_archive(args: argparse.Namespace) -> int:
             append_log(log_path, record)
         except OSError:
             pass
-        return 1
+        return 1, record
 
     error_count = 0
     for archive_path, all_entries, session_plans in plans:
@@ -1166,8 +1178,30 @@ def cmd_archive(args: argparse.Namespace) -> int:
         append_log(log_path, record)
     except OSError as exc:
         print(f"error: cannot write log {tilde(log_path)}: {exc}", file=sys.stderr)
-        return 1
-    return 0 if error_count == 0 else 1
+        return 1, record
+    return 0 if error_count == 0 else 1, record
+
+
+def cmd_archive(args: argparse.Namespace) -> int:
+    agent_dir = os.path.abspath(os.path.expanduser(args.agent_dir))
+    archive_root = os.path.abspath(os.path.expanduser(args.archive_root))
+    log_path = (
+        os.path.abspath(os.path.expanduser(args.log))
+        if args.log
+        else default_archive_log_path()
+    )
+    omp = None
+    if LEASE_CHECKER is None:
+        omp = find_omp(args.omp)
+    code, _record = perform_archive(
+        agent_dir,
+        archive_root,
+        int(args.min_days),
+        log_path,
+        bool(args.apply),
+        omp,
+    )
+    return code
 
 
 def safe_zip_name(name: str) -> bool:
@@ -1378,6 +1412,173 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def perform_maintain(
+    agent_dir: str,
+    omp: str,
+    phases_raw: str,
+    archive_after_days: int,
+    compress_after_days: int,
+    quiet_minutes: int,
+    allow_active: bool,
+    log_path: str,
+    apply: bool,
+) -> tuple:
+    """Run the maintain flow; return (exit code, log record).
+
+    `cmd_maintain` and `monthly` share this. Callers validate the agent dir,
+    the log path and the omp binary first.
+    """
+    record = {
+        "time": now_iso(),
+        "mode": "apply" if apply else "dry-run",
+        "phases": [],
+        "options": {
+            "agent_dir": agent_dir,
+            "archive_after_days": archive_after_days,
+            "compress_after_days": compress_after_days,
+            "quiet_minutes": quiet_minutes,
+            "allow_active": bool(allow_active),
+        },
+        "omp": omp,
+        "omp_exit_code": None,
+        "summary": None,
+    }
+
+    for label, value in (
+        ("archive-after-days", archive_after_days),
+        ("compress-after-days", compress_after_days),
+        ("quiet-minutes", quiet_minutes),
+    ):
+        if value < 0:
+            record["error"] = f"--{label} must be >= 0"
+            print(f"error: --{label} must be >= 0", file=sys.stderr)
+            return finish(log_path, record, 2), record
+
+    try:
+        phases = parse_phases(phases_raw)
+    except ValueError as exc:
+        record["phases"] = [part.strip().lower() for part in phases_raw.split(",") if part.strip()]
+        record["error"] = str(exc)
+        print(f"error: {exc}", file=sys.stderr)
+        return finish(log_path, record, 2), record
+    record["phases"] = phases
+
+    if apply:
+        hits = recent_jsonl(os.path.join(agent_dir, "sessions"), quiet_minutes)
+        if hits and not allow_active:
+            record["refused"] = "session .jsonl modified within the quiet window"
+            record["recent_jsonl"] = hits[:10]
+            print(
+                f"refused: {len(hits)} session .jsonl file(s) changed within "
+                f"{quiet_minutes} minutes; use --allow-active to override",
+                file=sys.stderr,
+            )
+            for hit in hits[:5]:
+                print(f"  {tilde(hit['path'])}  {hit['mtime']}", file=sys.stderr)
+            return finish(log_path, record, 3), record
+        if hits:
+            print(
+                f"warning: {len(hits)} session .jsonl file(s) changed within "
+                f"{quiet_minutes} minutes; continuing because --allow-active is set",
+                file=sys.stderr,
+            )
+
+    preview_cmd = build_command(
+        omp,
+        agent_dir,
+        phases,
+        archive_after_days,
+        compress_after_days,
+        apply=False,
+    )
+    proc, error = run_gc(preview_cmd)
+    if error:
+        record["error"] = error
+        print(f"error: {error}", file=sys.stderr)
+        return finish(log_path, record, 1), record
+    assert proc is not None
+    record["omp_exit_code"] = proc.returncode
+    data = parse_json_output(proc)
+    if proc.returncode != 0 or data is None:
+        record["error"] = "preview failed or did not return JSON"
+        record["stdout_tail"] = (proc.stdout or "")[-2000:]
+        record["stderr_tail"] = (proc.stderr or "")[-2000:]
+        print(
+            f"error: preview failed (exit {proc.returncode}); JSON output was not parseable",
+            file=sys.stderr,
+        )
+        if proc.stderr:
+            print(proc.stderr.rstrip(), file=sys.stderr)
+        return finish(log_path, record, 1), record
+    if data.get("apply") is not False:
+        record["error"] = "preview did not report apply=false"
+        print("error: preview JSON did not report apply=false; refusing", file=sys.stderr)
+        return finish(log_path, record, 1), record
+    outside = paths_outside(data, agent_dir)
+    if outside:
+        record["refused"] = "preview reported paths outside the agent dir"
+        record["outside_paths"] = outside[:10]
+        print(
+            "refused: preview JSON contains paths outside the agent dir:",
+            file=sys.stderr,
+        )
+        for item in outside[:5]:
+            print(f"  {item}", file=sys.stderr)
+        return finish(log_path, record, 3), record
+
+    preview_summary = extract_summary(data)
+    record["preview_summary"] = preview_summary
+
+    if not apply:
+        record["summary"] = preview_summary
+        print(f"dry run ok (omp exit 0); agent dir {tilde(agent_dir)}")
+        print_summary(preview_summary, phases)
+        print(f"apply command: {render_command(preview_cmd + ['--apply'])}")
+        print(f"log: {tilde(log_path)}")
+        return finish(log_path, record, 0), record
+
+    apply_cmd = preview_cmd + ["--apply"]
+    proc, error = run_gc(apply_cmd)
+    if error:
+        record["error"] = error
+        record["apply_command"] = render_command(apply_cmd)
+        print(f"error: {error}", file=sys.stderr)
+        return finish(log_path, record, 1), record
+    assert proc is not None
+    record["omp_exit_code"] = proc.returncode
+    record["apply_command"] = render_command(apply_cmd)
+    data = parse_json_output(proc)
+    if proc.returncode != 0 or data is None:
+        record["error"] = "apply failed or did not return JSON"
+        record["stdout_tail"] = (proc.stdout or "")[-2000:]
+        record["stderr_tail"] = (proc.stderr or "")[-2000:]
+        print(
+            f"error: apply failed (exit {proc.returncode}); JSON output was not parseable",
+            file=sys.stderr,
+        )
+        if proc.stderr:
+            print(proc.stderr.rstrip(), file=sys.stderr)
+        return finish(log_path, record, 1), record
+    if data.get("apply") is not True:
+        record["error"] = "apply did not report apply=true"
+        print("error: apply JSON did not report apply=true", file=sys.stderr)
+        return finish(log_path, record, 1), record
+    outside = paths_outside(data, agent_dir)
+    if outside:
+        record["refused"] = "apply reported paths outside the agent dir"
+        record["outside_paths"] = outside[:10]
+        print("refused: apply JSON contains paths outside the agent dir", file=sys.stderr)
+        return finish(log_path, record, 3), record
+
+    summary = extract_summary(data)
+    record["summary"] = summary
+    print(f"apply ok (omp exit {proc.returncode}); agent dir {tilde(agent_dir)}")
+    print_summary(summary, phases)
+    print(f"applied command: {render_command(apply_cmd)}")
+    print(f"log: {tilde(log_path)}")
+    return finish(log_path, record, 0 if proc.returncode == 0 else 1), record
+
+
 def cmd_maintain(args: argparse.Namespace) -> int:
     agent_dir = os.path.abspath(os.path.expanduser(args.agent_dir))
     if not os.path.isdir(agent_dir):
@@ -1403,155 +1604,147 @@ def cmd_maintain(args: argparse.Namespace) -> int:
         )
         return 2
 
-    record = {
-        "time": now_iso(),
-        "mode": "apply" if args.apply else "dry-run",
-        "phases": [],
-        "options": {
-            "agent_dir": agent_dir,
-            "archive_after_days": args.archive_after_days,
-            "compress_after_days": args.compress_after_days,
-            "quiet_minutes": args.quiet_minutes,
-            "allow_active": bool(args.allow_active),
-        },
-        "omp": omp,
-        "omp_exit_code": None,
-        "summary": None,
-    }
-
-    for label, value in (
-        ("archive-after-days", args.archive_after_days),
-        ("compress-after-days", args.compress_after_days),
-        ("quiet-minutes", args.quiet_minutes),
-    ):
-        if value < 0:
-            record["error"] = f"--{label} must be >= 0"
-            print(f"error: --{label} must be >= 0", file=sys.stderr)
-            return finish(log_path, record, 2)
-
-    try:
-        phases = parse_phases(args.phases)
-    except ValueError as exc:
-        record["phases"] = [part.strip().lower() for part in args.phases.split(",") if part.strip()]
-        record["error"] = str(exc)
-        print(f"error: {exc}", file=sys.stderr)
-        return finish(log_path, record, 2)
-    record["phases"] = phases
-
-    if args.apply:
-        hits = recent_jsonl(os.path.join(agent_dir, "sessions"), args.quiet_minutes)
-        if hits and not args.allow_active:
-            record["refused"] = "session .jsonl modified within the quiet window"
-            record["recent_jsonl"] = hits[:10]
-            print(
-                f"refused: {len(hits)} session .jsonl file(s) changed within "
-                f"{args.quiet_minutes} minutes; use --allow-active to override",
-                file=sys.stderr,
-            )
-            for hit in hits[:5]:
-                print(f"  {tilde(hit['path'])}  {hit['mtime']}", file=sys.stderr)
-            return finish(log_path, record, 3)
-        if hits:
-            print(
-                f"warning: {len(hits)} session .jsonl file(s) changed within "
-                f"{args.quiet_minutes} minutes; continuing because --allow-active is set",
-                file=sys.stderr,
-            )
-
-    preview_cmd = build_command(
-        omp,
+    code, _record = perform_maintain(
         agent_dir,
-        phases,
+        omp,
+        args.phases,
         args.archive_after_days,
         args.compress_after_days,
-        apply=False,
+        args.quiet_minutes,
+        bool(args.allow_active),
+        log_path,
+        bool(args.apply),
     )
-    proc, error = run_gc(preview_cmd)
-    if error:
-        record["error"] = error
-        print(f"error: {error}", file=sys.stderr)
-        return finish(log_path, record, 1)
-    assert proc is not None
-    record["omp_exit_code"] = proc.returncode
-    data = parse_json_output(proc)
-    if proc.returncode != 0 or data is None:
-        record["error"] = "preview failed or did not return JSON"
-        record["stdout_tail"] = (proc.stdout or "")[-2000:]
-        record["stderr_tail"] = (proc.stderr or "")[-2000:]
+    return code
+
+
+def cmd_monthly(args: argparse.Namespace) -> int:
+    agent_dir = os.path.abspath(os.path.expanduser(args.agent_dir))
+    archive_root = os.path.abspath(os.path.expanduser(args.archive_root))
+    min_days = int(args.min_days)
+    quiet_minutes = int(args.quiet_minutes)
+    log_path = (
+        os.path.abspath(os.path.expanduser(args.log))
+        if args.log
+        else default_monthly_log_path()
+    )
+    if sensitive_name(log_path):
         print(
-            f"error: preview failed (exit {proc.returncode}); JSON output was not parseable",
+            f"error: refusing log path that looks like a credential store: {tilde(log_path)}",
             file=sys.stderr,
         )
-        if proc.stderr:
-            print(proc.stderr.rstrip(), file=sys.stderr)
-        return finish(log_path, record, 1)
-    if data.get("apply") is not False:
-        record["error"] = "preview did not report apply=false"
-        print("error: preview JSON did not report apply=false; refusing", file=sys.stderr)
-        return finish(log_path, record, 1)
-    outside = paths_outside(data, agent_dir)
-    if outside:
-        record["refused"] = "preview reported paths outside the agent dir"
-        record["outside_paths"] = outside[:10]
+        return 2
+    if os.path.isdir(log_path):
+        print(f"error: log path is a directory: {tilde(log_path)}", file=sys.stderr)
+        return 2
+    if not os.path.isdir(agent_dir):
+        print(f"error: agent dir not found: {agent_dir}", file=sys.stderr)
+        return 2
+    if min_days < MIN_MIN_DAYS:
         print(
-            "refused: preview JSON contains paths outside the agent dir:",
+            f"error: --min-days must be at least {MIN_MIN_DAYS} (got {min_days})",
             file=sys.stderr,
         )
-        for item in outside[:5]:
-            print(f"  {item}", file=sys.stderr)
-        return finish(log_path, record, 3)
-
-    preview_summary = extract_summary(data)
-    record["preview_summary"] = preview_summary
-
-    if not args.apply:
-        record["summary"] = preview_summary
-        print(f"dry run ok (omp exit 0); agent dir {tilde(agent_dir)}")
-        print_summary(preview_summary, phases)
-        print(f"apply command: {render_command(preview_cmd + ['--apply'])}")
-        print(f"log: {tilde(log_path)}")
-        return finish(log_path, record, 0)
-
-    apply_cmd = preview_cmd + ["--apply"]
-    proc, error = run_gc(apply_cmd)
-    if error:
-        record["error"] = error
-        record["apply_command"] = render_command(apply_cmd)
-        print(f"error: {error}", file=sys.stderr)
-        return finish(log_path, record, 1)
-    assert proc is not None
-    record["omp_exit_code"] = proc.returncode
-    record["apply_command"] = render_command(apply_cmd)
-    data = parse_json_output(proc)
-    if proc.returncode != 0 or data is None:
-        record["error"] = "apply failed or did not return JSON"
-        record["stdout_tail"] = (proc.stdout or "")[-2000:]
-        record["stderr_tail"] = (proc.stderr or "")[-2000:]
+        return 2
+    omp = find_omp(args.omp)
+    if not omp:
         print(
-            f"error: apply failed (exit {proc.returncode}); JSON output was not parseable",
+            "error: omp binary not found; pass --omp or set OMP_BIN",
             file=sys.stderr,
         )
-        if proc.stderr:
-            print(proc.stderr.rstrip(), file=sys.stderr)
-        return finish(log_path, record, 1)
-    if data.get("apply") is not True:
-        record["error"] = "apply did not report apply=true"
-        print("error: apply JSON did not report apply=true", file=sys.stderr)
-        return finish(log_path, record, 1)
-    outside = paths_outside(data, agent_dir)
-    if outside:
-        record["refused"] = "apply reported paths outside the agent dir"
-        record["outside_paths"] = outside[:10]
-        print("refused: apply JSON contains paths outside the agent dir", file=sys.stderr)
-        return finish(log_path, record, 3)
+        return 2
 
-    summary = extract_summary(data)
-    record["summary"] = summary
-    print(f"apply ok (omp exit {proc.returncode}); agent dir {tilde(agent_dir)}")
-    print_summary(summary, phases)
-    print(f"applied command: {render_command(apply_cmd)}")
-    print(f"log: {tilde(log_path)}")
-    return finish(log_path, record, 0 if proc.returncode == 0 else 1)
+    record = {
+        "time": now_iso(),
+        "command": "monthly",
+        "mode": "apply" if args.apply else "dry-run",
+        "agent_dir": agent_dir,
+        "archive_root": archive_root,
+        "min_days": min_days,
+        "quiet_minutes": quiet_minutes,
+        "steps": {},
+        "errors": [],
+    }
+
+    print("== step A: blob sweep ==")
+    blobs = None
+    if args.apply:
+        hits = recent_jsonl(os.path.join(agent_dir, "sessions"), quiet_minutes)
+        if hits:
+            blobs = {"status": "skipped: agents active", "recent_jsonl": len(hits)}
+            print(
+                f"skipped: agents active ({len(hits)} session .jsonl changed "
+                f"within {quiet_minutes} minutes)"
+            )
+    if blobs is None:
+        code, maintain_record = perform_maintain(
+            agent_dir,
+            omp,
+            "blobs",
+            90,
+            7,
+            quiet_minutes,
+            False,
+            default_log_path(),
+            bool(args.apply),
+        )
+        summary = maintain_record.get("summary") or {}
+        error = maintain_record.get("error")
+        if (
+            args.apply
+            and code == 3
+            and maintain_record.get("refused")
+            == "session .jsonl modified within the quiet window"
+        ):
+            blobs = {"status": "skipped: agents active"}
+            print("skipped: agents active")
+        elif code == 0:
+            blobs = {
+                "status": "applied" if args.apply else "preview",
+                "summary": summary,
+            }
+        else:
+            blobs = {"status": "error", "exit": code}
+            if error:
+                blobs["error"] = str(error)
+                record["errors"].append(f"blob sweep: {error}")
+            else:
+                record["errors"].append("blob sweep failed")
+    record["steps"]["blobs"] = blobs
+
+    print("== step B: archive sessions older than 90 days ==")
+    archive_code, archive_record = perform_archive(
+        agent_dir,
+        archive_root,
+        min_days,
+        default_archive_log_path(),
+        bool(args.apply),
+        omp,
+    )
+    if archive_code == 0 and archive_record is not None:
+        archive = {
+            "status": "applied" if args.apply else "preview",
+            "eligible": archive_record["eligible"],
+            "archived": archive_record["archived"],
+            "skipped": len(archive_record["skipped"]),
+        }
+    else:
+        archive = {"status": "error", "exit": archive_code}
+        if archive_record is not None and archive_record.get("errors"):
+            archive["errors"] = archive_record["errors"][:5]
+            record["errors"].append(f"archive: {archive_record['errors'][0]}")
+        else:
+            record["errors"].append("archive failed")
+    record["steps"]["archive"] = archive
+
+    print(f"mode: {'APPLY' if args.apply else 'DRY RUN (nothing will change)'}")
+    print(f"monthly log: {tilde(log_path)}")
+    try:
+        append_log(log_path, record)
+    except OSError as exc:
+        print(f"error: cannot write log {tilde(log_path)}: {exc}", file=sys.stderr)
+        return 1
+    return 0 if not record["errors"] else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1675,6 +1868,45 @@ def build_parser() -> argparse.ArgumentParser:
         help="extract the session and any missing blobs; never overwrites",
     )
     restore.set_defaults(func=cmd_restore)
+
+    monthly = subparsers.add_parser(
+        "monthly",
+        help="blob sweep then 90-day archive (dry run by default; for the scheduled task)",
+    )
+    monthly.add_argument(
+        "--agent-dir",
+        default=DEFAULT_AGENT_DIR,
+        help="omp agent dir (default: ~/.omp/agent)",
+    )
+    monthly.add_argument(
+        "--archive-root",
+        default=DEFAULT_ARCHIVE_ROOT,
+        help="archive root outside the agent dir (default: ~/omp-session-archive)",
+    )
+    monthly.add_argument(
+        "--min-days",
+        type=int,
+        default=90,
+        help=f"archive age in days; values below {MIN_MIN_DAYS} are refused (default: 90)",
+    )
+    monthly.add_argument(
+        "--quiet-minutes",
+        type=int,
+        default=15,
+        help="skip the blob sweep when a session .jsonl changed this recently (default: 15)",
+    )
+    monthly.add_argument(
+        "--log",
+        default=None,
+        help="monthly summary JSONL (default: %%LOCALAPPDATA%%\\omp-hygiene\\monthly.log)",
+    )
+    monthly.add_argument(
+        "--apply",
+        action="store_true",
+        help="apply the blob sweep after its preview and write the archive",
+    )
+    monthly.add_argument("--omp", default=None, help="omp binary path (default: OMP_BIN or PATH)")
+    monthly.set_defaults(func=cmd_monthly)
 
     return parser
 

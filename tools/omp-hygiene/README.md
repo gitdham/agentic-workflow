@@ -1,12 +1,14 @@
 # omp session hygiene
 
-This tool keeps the omp session folder small. It has four commands:
+This tool keeps the omp session folder small. It has five commands:
 
 - `report` shows sizes and counts. It reads only file metadata.
 - `maintain` runs the safe parts of `omp gc`: compression, blob sweep, and a
   database WAL checkpoint.
 - `archive` zips sessions older than 90 days into monthly archives.
 - `restore` puts one archived session back.
+- `monthly` runs the scheduled monthly pass: a blob sweep, then the 90-day
+  archive.
 
 Every command is a dry run by default. Only `--apply` changes files. Always do
 the dry run first and read its output.
@@ -44,6 +46,11 @@ python omp_hygiene.py archive --min-days 90 --apply
 :: Put one archived session back. See "How to restore a session" below.
 python omp_hygiene.py restore --session <id>
 python omp_hygiene.py restore --session <id> --apply
+
+:: One monthly run: blob-sweep preview, then the archive. Add --apply to change
+:: files. This is what the scheduled task runs.
+python omp_hygiene.py monthly
+python omp_hygiene.py monthly --apply
 ```
 
 ## Defaults
@@ -56,19 +63,52 @@ python omp_hygiene.py restore --session <id> --apply
 - Archive root: `~/omp-session-archive`. It must be outside the agent dir.
 - `archive --min-days 90`. Values below 30 are refused.
 - Archive log: `%LOCALAPPDATA%\omp-hygiene\archive.log`.
+- Monthly summary log: `%LOCALAPPDATA%\omp-hygiene\monthly.log`.
 - Archive index: `<archive-root>/index.jsonl`.
 - omp binary: `OMP_BIN`, then `omp` on `PATH`, then
   `%LOCALAPPDATA%\omp\omp.exe`.
 
-## Monthly routine, done by hand
+## Scheduled task
 
-No scheduled task is installed. The monthly runs are by hand:
+A Windows scheduled task runs the monthly routine. Its name is
+`omp-hygiene-monthly`. It runs on day 1 of every month at 04:00 and catches up
+after a missed start. It runs as the current user, without admin rights, and
+only while that user is logged on.
 
-1. `python omp_hygiene.py report` to see the current sizes.
-2. `python omp_hygiene.py maintain --phases compress,blobs` and read the
-   preview. Then repeat with `--apply`.
-3. `python omp_hygiene.py archive` and read the list. Then repeat with
-   `--apply`.
+The task runs `pythonw.exe` with the full path to `omp_hygiene.py` and
+`monthly --apply`, in this folder. `pythonw.exe` means no window appears.
+
+`monthly` does two steps:
+
+1. Blob sweep: it runs the `omp gc --blobs` preview, then applies only after
+   that preview passes. If a session `.jsonl` changed in the last 15 minutes, it
+   skips the sweep and writes `skipped: agents active` to its log. It never runs
+   `compress`, `strip`, `stale`, or an archive gc phase.
+2. Archive: it zips sessions older than 90 days, after the lease check.
+
+Step B runs even when step A is skipped. The run is a dry run without
+`--apply`: it changes no session or archive file.
+
+Logs are in `%LOCALAPPDATA%\omp-hygiene\`:
+
+- `gc-maintain.log` for the blob step.
+- `archive.log` for the archive step.
+- `monthly.log`: one summary JSON line per monthly run, with the time, the
+  mode, and each step's outcome.
+
+See the task:
+
+```bat
+schtasks /query /tn omp-hygiene-monthly
+```
+
+Remove it:
+
+```bat
+schtasks /delete /tn omp-hygiene-monthly /f
+```
+
+`strip` is never used. The user decided that on 2026-12-13.
 
 ## How to restore a session
 
@@ -144,7 +184,8 @@ changed or removed.
 
 - `report` uses only `stat` and `scandir` metadata: name, size, mtime, and disk
   allocation.
-- `maintain`, `archive`, and `restore` are dry runs unless `--apply` is given.
+- `maintain`, `archive`, `monthly`, and `restore` are dry runs unless `--apply`
+  is given.
 - No credential file (`auth*`, `agent.db*`, `*.key`, `token*`, `credential*`,
   `cookie*`, `secret*`) is read, written, or passed to omp. A log path with such
   a name is refused.

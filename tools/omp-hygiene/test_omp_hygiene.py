@@ -12,10 +12,12 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import time
 import unittest
 import zipfile
+from unittest import mock
 
 import omp_hygiene
 
@@ -317,6 +319,146 @@ class ArchiveRestoreTest(unittest.TestCase):
         )
         self.assertEqual(code, 2)
         self.assertIn("session not found", err)
+
+
+class MonthlyTest(unittest.TestCase):
+    """Tests for the `monthly` flow: blob sweep then 90-day archive."""
+
+    def setUp(self) -> None:
+        self.temp = tempfile.mkdtemp(prefix="omp-hygiene-monthly-")
+        self.addCleanup(shutil.rmtree, self.temp, True)
+        self.agent = os.path.join(self.temp, "agent")
+        self.archive = os.path.join(self.temp, "archive")
+        self.logs = os.path.join(self.temp, "logs")
+        self.monthly_log = os.path.join(self.logs, "monthly.log")
+        self.sessions = os.path.join(self.agent, "sessions")
+        self.slug_dir = os.path.join(self.sessions, SLUG)
+        self.old_main = os.path.join(self.slug_dir, OLD_STEM + ".jsonl")
+        self.recent_main = os.path.join(self.slug_dir, NEW_STEM + ".jsonl")
+        os.makedirs(self.slug_dir, exist_ok=True)
+        os.makedirs(self.logs, exist_ok=True)
+        write_file(self.old_main, b'{"type":"session_init","sessionId":"old"}\n')
+        set_mtime_ns(self.old_main, time.time_ns() - 200 * 86400 * 10**9)
+
+        self._lease = omp_hygiene.LEASE_CHECKER
+        omp_hygiene.LEASE_CHECKER = lambda session_id: False
+        self.addCleanup(self.restore_lease)
+
+        patcher = mock.patch.object(
+            omp_hygiene,
+            "default_log_path",
+            lambda: os.path.join(self.logs, "gc-maintain.log"),
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def restore_lease(self) -> None:
+        omp_hygiene.LEASE_CHECKER = self._lease
+
+    def add_recent_session(self) -> None:
+        write_file(self.recent_main, b'{"type":"session_init","sessionId":"recent"}\n')
+        set_mtime_ns(self.recent_main, time.time_ns())
+
+    def run_cli(self, *argv: str) -> tuple:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = omp_hygiene.main(list(argv))
+        return code, out.getvalue(), err.getvalue()
+
+    def monthly_args(self, *extra: str) -> tuple:
+        return (
+            "monthly",
+            "--agent-dir",
+            self.agent,
+            "--archive-root",
+            self.archive,
+            "--log",
+            self.monthly_log,
+            "--omp",
+            "fake-omp",
+            *extra,
+        )
+
+    def fake_gc(self, calls: list):
+        def run(cmd):
+            calls.append(list(cmd))
+            applying = "--apply" in cmd
+            data = {
+                "apply": applying,
+                "blobs": {
+                    "referenced": 2,
+                    "candidates": 1,
+                    "wouldDelete": 1,
+                    "deleted": 1 if applying else 0,
+                    "bytes": 64,
+                },
+            }
+            return subprocess.CompletedProcess(cmd, 0, json.dumps(data), ""), None
+
+        return run
+
+    def monthly_records(self) -> list:
+        with open(self.monthly_log, encoding="utf-8") as handle:
+            return [json.loads(line) for line in handle if line.strip()]
+
+    def archive_files(self) -> list:
+        if not os.path.isdir(self.archive):
+            return []
+        return sorted(
+            name for name in os.listdir(self.archive) if name.lower().endswith(".zip")
+        )
+
+    def test_dry_run_changes_nothing(self) -> None:
+        before = listing(self.agent)
+        calls = []
+        with mock.patch.object(omp_hygiene, "run_gc", self.fake_gc(calls)):
+            code, out, err = self.run_cli(*self.monthly_args())
+        self.assertEqual(code, 0, err)
+        self.assertEqual(listing(self.agent), before)
+        self.assertEqual(self.archive_files(), [])
+        self.assertEqual(len(calls), 1)
+        self.assertNotIn("--apply", calls[0])
+        self.assertIn("eligible: 1", out)
+        records = self.monthly_records()
+        self.assertEqual(len(records), 1)
+        record = records[0]
+        self.assertEqual(record["mode"], "dry-run")
+        self.assertEqual(record["steps"]["blobs"]["status"], "preview")
+        self.assertEqual(record["steps"]["archive"]["status"], "preview")
+        self.assertEqual(record["steps"]["archive"]["eligible"], 1)
+
+    def test_recent_session_skips_sweep_and_still_archives(self) -> None:
+        self.add_recent_session()
+        recent_mtime = os.stat(self.recent_main).st_mtime_ns
+        calls = []
+        with mock.patch.object(omp_hygiene, "run_gc", self.fake_gc(calls)):
+            code, out, err = self.run_cli(*self.monthly_args("--apply"))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(calls, [])
+        self.assertIn("skipped: agents active", out)
+        self.assertFalse(os.path.exists(self.old_main))
+        self.assertTrue(os.path.exists(self.recent_main))
+        self.assertEqual(os.stat(self.recent_main).st_mtime_ns, recent_mtime)
+        self.assertEqual(len(self.archive_files()), 1)
+        record = self.monthly_records()[0]
+        self.assertEqual(record["steps"]["blobs"]["status"], "skipped: agents active")
+        self.assertEqual(record["steps"]["archive"]["status"], "applied")
+        self.assertEqual(record["steps"]["archive"]["archived"], 1)
+
+    def test_apply_previews_blobs_before_applying(self) -> None:
+        calls = []
+        with mock.patch.object(omp_hygiene, "run_gc", self.fake_gc(calls)):
+            code, _out, err = self.run_cli(*self.monthly_args("--apply"))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(calls), 2)
+        self.assertIn("--blobs", calls[0])
+        self.assertNotIn("--apply", calls[0])
+        self.assertIn("--blobs", calls[1])
+        self.assertIn("--apply", calls[1])
+        record = self.monthly_records()[0]
+        self.assertEqual(record["mode"], "apply")
+        self.assertEqual(record["steps"]["blobs"]["status"], "applied")
+        self.assertEqual(record["steps"]["blobs"]["summary"]["blobs"]["deleted"], 1)
 
 
 if __name__ == "__main__":

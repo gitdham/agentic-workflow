@@ -33,8 +33,12 @@ The user approved this storage policy for omp session files on 2026-12-13.
    `tools/omp-hygiene/README.md`.
 4. Archives are deleted only with the user's explicit word. The tool has no
    delete command.
-5. Not decided yet (held with Main): a scheduled task for the monthly runs, and
-   the `strip` step.
+5. The user approved a scheduled task for the monthly runs on 2026-12-13. Its
+   name is `omp-hygiene-monthly`. It runs on day 1 of every month at 04:00 and
+   catches up after a missed start. It runs `monthly --apply` as the current
+   user without admin rights. Remove it with
+   `schtasks /delete /tn omp-hygiene-monthly /f`. The user also decided on
+   2026-12-13 that `strip` is never used.
 
 ## Status notes
 - context-audit (closed 2026-12-08): pre-registered three blinded conditions — full agent text, domain docs only, and a minimal root — each run three times on two card tasks with one cheap executor.
