@@ -18,6 +18,24 @@
 9. A view of the work PC comes later, read-only and opt-in.
 10. The workspace does not adopt Backlog.md or a similar tool.
 
+## omp session storage (2026-12-13)
+
+The user approved this storage policy for omp session files on 2026-12-13.
+
+1. Daily compression is on: `gc.autoCompress` is set in omp. This was done on
+   2026-12-13 and freed about 1.2 GB on disk. Undo it with
+   `omp config set gc.autoCompress false` and then `compact /u`.
+2. The blob sweep runs monthly, and its preview is read first. The first run
+   deleted 30 unused images (3 MB).
+3. Sessions stay unchanged for 90 days. After that they are zipped by month into
+   `~/omp-session-archive`, with an index at `~/omp-session-archive/index.jsonl`.
+   The tool is now in `tools/omp-hygiene/`; usage is in
+   `tools/omp-hygiene/README.md`.
+4. Archives are deleted only with the user's explicit word. The tool has no
+   delete command.
+5. Not decided yet (held with Main): a scheduled task for the monthly runs, and
+   the `strip` step.
+
 ## Status notes
 - context-audit (closed 2026-12-08): pre-registered three blinded conditions — full agent text, domain docs only, and a minimal root — each run three times on two card tasks with one cheap executor.
 - Scorecard out of 20: full 12, domain-only 12, minimal root 12; both prune layers failed (protocol A−B = 0, domain B−C = 0), so neither text layer earned its context in that experiment.
