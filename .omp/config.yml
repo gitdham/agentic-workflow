@@ -1,16 +1,16 @@
 modelPresets:
   memo:
     modelRoles:
-      advisor: anthropic/claude-opus-5-5:high
-      slow: anthropic/claude-opus-5-5:low
-      plan: anthropic/claude-opus-5-5:medium
-      commit: openai-codex/gpt-6-luna:low
+      advisor: anthropic/claude-opus-5-5:low
+      slow: anthropic/claude-sonnet-5-5:high
+      plan: anthropic/claude-opus-5-5:low
+      commit: opencode-go/deepseek-v4.1-flash:low
       vision: openai-codex/gpt-6.1-terra:medium
-      tiny: openai-codex/gpt-6-luna:low
+      tiny: opencode-go/deepseek-v4.1-flash:low
       memory: openai-codex/gpt-6.1-sol:auto
       smol: openai-codex/gpt-6-luna:low
       default: anthropic/claude-sonnet-5-5:medium
       task: opencode-go/deepseek-v4.1-flash:max
       reviewer: anthropic/claude-opus-5-5:medium
-      creative: anthropic/claude-opus-5-5:high
+      creative: openai-codex/gpt-6.2-sol:medium
     defaultThinkingLevel: auto
