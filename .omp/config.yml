@@ -14,30 +14,3 @@ modelPresets:
       reviewer: anthropic/claude-opus-5-5:medium
       creative: anthropic/claude-opus-5-5:high
     defaultThinkingLevel: auto
-retry:
-  fallbackChains:
-    smol:
-      - opencode-go/deepseek-v4.1-flash
-      - anthropic/claude-haiku-5-5
-    slow:
-      - openai-codex/gpt-6.1-sol
-    plan:
-      - openai-codex/gpt-6.1-sol
-    commit:
-      - opencode-go/deepseek-v4.1-flash
-    tiny:
-      - opencode-go/deepseek-v4.1-flash
-    task:
-      - openai-codex/gpt-6-luna
-      - anthropic/claude-haiku-5-5
-    advisor:
-      - openai-codex/gpt-6.2-sol:medium
-    reviewer:
-      - openai-codex/gpt-6.1-sol
-    default:
-      - openai-codex/gpt-6.1-terra
-    creative:
-      - openai-codex/gpt-6.2-sol:medium
-      - antigravity-cli/claude-opus-5-5
-    vision:
-      - anthropic/claude-sonnet-5-5
