@@ -88,6 +88,8 @@ Three read-only commands, nothing else:
 - Do not check out one branch in two worktrees; rebase, sync, and modify refuse to run.
 - Keep other worktrees clean and idle while a stack is rebased. The gh-stack lock coordinates gh-stack processes only, not other Git commands or editors.
 - Prefer rebase or squash over a merge commit when merging a stack.
+- `gh stack link <prs...>` defaults the stack base to `main` and retargets the bottom pull request unless `--base <branch>` is passed; always pass `--base <target-base>` when linking a stack on a non-`main` base branch.
+- GitHub rejects GraphQL `gh pr merge` on native stack members; sequential per-PR rebase merges of a registered stack must use REST `PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge-async` (`merge_method=rebase`, `merge_action=direct_merge`, `sha=<head_sha>`) and poll `GET .../merge-async/{uuid}` until merged, letting GitHub retarget and rebase upper PRs on the server with no force-push.
 
 ## Decision table
 
