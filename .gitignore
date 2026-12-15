@@ -3,3 +3,5 @@
 /LOCAL.md
 /.omp/mcp.json
 __pycache__/
+.astro/
+node_modules/
