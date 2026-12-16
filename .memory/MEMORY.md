@@ -37,20 +37,6 @@ Learnings about this workspace's own setup: roles, rules, and how the agent runt
 - **Evidence:** observed during the omboard OpenBot integration on 2026-12-16 and reported by Main; shell probes (git, netstat, GET) worked.
 - **Implication:** give file and metadata probes to `Worker`; use `sonic` for shell facts such as git, netstat, and HTTP GET.
 
-## A running Node server keeps its old code
-
-- **Finding:** a Node server started before a code change keeps serving the old code until it is restarted.
-- **Conditions:** the owner's long-running omboard server on port 4611 after new commits.
-- **Evidence:** the owner's server, started before commit `4a741e6`, showed an empty agents list for a card while a second instance of the same code on port 4612 showed all five agents.
-- **Implication:** after a code change, the owner restarts their server; verify on a second port and never stop or restart the owner's server.
-
-## omboard tests need the build first
-
-- **Finding:** the omboard tests fail unless the build has run: `npm run build`, then `npm test`; the blocked esbuild install script does not stop the build.
-- **Conditions:** `products/omboard` on a fresh checkout or after source changes.
-- **Evidence:** reported by Main from the omboard OpenBot integration on 2026-12-16 (248 of 248 tests pass after the build).
-- **Implication:** run the build before the tests and do not treat the blocked install script as a build failure.
-
 ## PowerShell `$variables` break through `rtk proxy`
 
 - **Finding:** a command string with PowerShell `$variables` is altered when passed through `rtk proxy`.

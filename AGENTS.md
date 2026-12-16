@@ -34,7 +34,7 @@ Root-repository mechanical rules are checked by `python checks/run.py`; the pre-
 
 ## Repository memory
 
-`.memory/MEMORY.md` holds learnings shared across agents, and each nested repository may keep its own committed `.memory/MEMORY.md` for repository-specific learnings; cross-repository and workflow learnings stay in the root.
+`.memory/MEMORY.md` holds learnings shared across agents. Product-specific learnings MUST go into that product's own committed `.memory/MEMORY.md`; the root keeps only cross-repository and workflow learnings.
 
 Save a learning only when it is verified by observed execution or reviewed evidence, non-obvious, and reusable in a future session: debugging discoveries, recurring pitfalls, failed approaches and why they failed, tooling quirks, hidden constraints, and integration gotchas. Never store task progress, status or check counts, obvious or searchable repository facts, Git history, speculation, rules already in `AGENTS.md`, or architecture documented elsewhere.
 

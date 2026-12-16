@@ -85,7 +85,7 @@ A folder that must stay longer needs a non-empty `keep.md` in it saying why. `py
 
 ## Decision files
 
-Decision files stay per product: `docs/decisions.md` in the product's repository, or `decisions/<product>.md` in this root repository when the product has no repository or its repository may not hold one (for example `decisions/workspace-setup.md`). A product's decision file holds its open asks, defaults taken, and reviews not yet answered. Use these sections as needed: `## Waiting for you`, `## Defaults taken`, `## Status notes`.
+A product's decisions live in `docs/decisions.md` in that product's own repository, and its repository-specific memory in `.memory/MEMORY.md` there. The root `decisions/` folder holds only workspace-wide files (for example `decisions/workspace-setup.md`) and files for a product that has no repository yet; when that product gets a repository, its file moves there. A product's decision file holds its open asks, defaults taken, and reviews not yet answered. Use these sections as needed: `## Waiting for you`, `## Defaults taken`, `## Status notes`.
 
 Every product's decision file keeps a `## Waiting for you` section. Write one line per ask: the date, the project, the question in plain English, the answers (a/b/c), and the picture path if there is one. A worker writes asks that exist only in chat there, batched once per Main turn; Main still edits no files. The worker that updates the card after each result removes answered lines. An ask older than about two weeks gets the question "This question is old. Ask again or drop?". An ask put on hold on purpose is marked `(on hold)`, so the page can tell it from an open ask. Workspace-wide asks go to `decisions/workspace-setup.md`.
 
