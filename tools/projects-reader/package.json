@@ -1,0 +1,7 @@
+{
+  "name": "projects-reader",
+  "version": 1,
+  "private": true,
+  "type": "module",
+  "description": "Read-only reader for PROJECTS.md, decision files and agent status lines. Prints JSON."
+}
