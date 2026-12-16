@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-import { readWorkspace } from './lib/reader.js';
-
 /**
  * Card output for OpenBot's Dashboard `refresh` command.
  * Usage: node tools/projects-reader/dashboard-cards.js <board|columns|needs|agents>
- *        [--root <dir>] [--now <ISO time>]
- * Everything is built from the reader's JSON; this file has no reading rules.
+ * Everything is built from the data server's JSON (GET /api/v1/board); this file
+ * reads no files and has no reading rules. PROJECTS_SERVER_URL overrides the address.
+ * When the server is down or answers badly, it prints one clear line and exits 0.
  */
+
+const DEFAULT_URL = 'http://127.0.0.1:4620';
+const TIMEOUT_MS = 3000;
+const NOT_RUNNING =
+  'Data server not running. Start it: node tools/projects-server/server.js (in C:\\Users\\xx\\workspace)';
 
 const MODES = ['board', 'columns', 'needs', 'agents'];
 const COLUMN_NAMES = [
@@ -18,7 +19,6 @@ const COLUMN_NAMES = [
   ['needs_review', 'Needs review'],
   ['done', 'Done'],
 ];
-const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 function oneLine(text) {
   return String(text ?? '').replace(/\s+/g, ' ').trim();
@@ -77,31 +77,34 @@ function agents(doc) {
 
 const RENDER = { board, columns, needs, agents };
 
-function parseFlags(argv) {
-  const options = {};
-  for (let index = 0; index < argv.length; index += 2) {
-    const flag = argv[index];
-    if (flag !== '--root' && flag !== '--now') throw new Error(`Unknown option: ${flag}`);
-    if (argv[index + 1] === undefined) throw new Error(`Missing value for ${flag}`);
-    options[flag.slice(2)] = argv[index + 1];
+async function fetchBoard() {
+  const base = (process.env.PROJECTS_SERVER_URL || DEFAULT_URL).replace(/\/+$/, '');
+  try {
+    const res = await fetch(`${base}/api/v1/board`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!res.ok) return null;
+    const doc = await res.json();
+    return doc && Array.isArray(doc.cards) && doc.columns ? doc : null;
+  } catch {
+    return null;
   }
-  return options;
 }
 
 async function main() {
-  const [mode, ...flags] = process.argv.slice(2);
+  const [mode, ...extra] = process.argv.slice(2);
   if (!MODES.includes(mode)) {
     console.error(`Usage: dashboard-cards.js <${MODES.join('|')}>`);
     process.exitCode = 2;
     return;
   }
 
-  const options = parseFlags(flags);
-  const now = options.now ? new Date(options.now) : new Date();
-  if (Number.isNaN(now.getTime())) throw new Error(`Invalid --now: ${options.now}`);
+  if (extra.length > 0) {
+    console.error(`Unknown option: ${extra[0]}`);
+    process.exitCode = 2;
+    return;
+  }
 
-  const doc = await readWorkspace(options.root ?? DEFAULT_ROOT, { now });
-  console.log(RENDER[mode](doc));
+  const doc = await fetchBoard();
+  console.log(doc ? RENDER[mode](doc) : NOT_RUNNING);
 }
 
 main().catch((error) => {

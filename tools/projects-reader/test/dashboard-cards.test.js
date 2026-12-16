@@ -1,14 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
+import { createServer } from '../../projects-server/server.js';
+
 const run = promisify(execFile);
 const SCRIPT = fileURLToPath(new URL('../dashboard-cards.js', import.meta.url));
+// Spare ports. Never 4611 or 4612 (owner's omboard), never 4620 (the real server).
+const PORT_SERVER = 4625;
+const PORT_DOWN = 4626;
+const NOT_RUNNING =
+  'Data server not running. Start it: node tools/projects-server/server.js (in C:\\Users\\xx\\workspace)';
 
 const PROJECTS = `# Projects
 
@@ -51,9 +58,21 @@ async function setup({ agents = true } = {}) {
   return root;
 }
 
+// Runs the cards script against a data server started on a spare port for this fixture.
 async function card(root, mode) {
-  const { stdout } = await run(process.execPath, [SCRIPT, mode, '--root', root]);
-  return stdout.trimEnd();
+  const server = createServer({ root, port: PORT_SERVER });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(PORT_SERVER, '127.0.0.1', resolve);
+  });
+  try {
+    const { stdout } = await run(process.execPath, [SCRIPT, mode], {
+      env: { ...process.env, PROJECTS_SERVER_URL: `http://127.0.0.1:${PORT_SERVER}` },
+    });
+    return stdout.trimEnd();
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 }
 
 test('board prints a bar chart with the four column counts', async () => {
@@ -110,4 +129,39 @@ test('agents groups live agents by card and leaves out Done cards', async () => 
 
 test('an unknown mode exits 2', async () => {
   await assert.rejects(run(process.execPath, [SCRIPT, 'nope']), (error) => error.code === 2);
+});
+
+async function cardAt(url, mode) {
+  const { stdout } = await run(process.execPath, [SCRIPT, mode], {
+    env: { ...process.env, PROJECTS_SERVER_URL: url },
+  });
+  return stdout.trimEnd();
+}
+
+test('with no server, every mode exits 0 and prints the "Data server not running" line', async () => {
+  for (const mode of ['board', 'columns', 'needs', 'agents']) {
+    assert.equal(await cardAt(`http://127.0.0.1:${PORT_DOWN}`, mode), NOT_RUNNING, mode);
+  }
+});
+
+test('a server that answers with an error gets the same line and exit 0', async () => {
+  const http = await import('node:http');
+  const broken = http.createServer((req, res) => {
+    res.writeHead(500, { 'Content-Type': 'application/json' });
+    res.end('{"error":"boom"}');
+  });
+  await new Promise((resolve) => broken.listen(PORT_DOWN, '127.0.0.1', resolve));
+  try {
+    for (const mode of ['board', 'columns', 'needs', 'agents']) {
+      assert.equal(await cardAt(`http://127.0.0.1:${PORT_DOWN}`, mode), NOT_RUNNING, mode);
+    }
+  } finally {
+    await new Promise((resolve) => broken.close(resolve));
+  }
+});
+
+test('dashboard-cards.js does not import the reader or read files', async () => {
+  const source = await readFile(SCRIPT, 'utf8');
+  assert.doesNotMatch(source, /lib\/reader/);
+  assert.doesNotMatch(source, /node:fs/);
 });
