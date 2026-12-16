@@ -874,9 +874,6 @@ def check_memory(root: Path):
             "move entries"
         )
     errors.extend(entry_errors(text, ".memory/MEMORY.md"))
-    local = root / "LOCAL.md"
-    if local.is_file():
-        errors.extend(entry_errors(read_text(local), "LOCAL.md"))
     if errors:
         raise CheckFailure("; ".join(errors))
 

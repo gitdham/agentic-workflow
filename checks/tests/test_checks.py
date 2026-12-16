@@ -401,6 +401,30 @@ class CheckFixtureTests(unittest.TestCase):
         )
         self.assert_check_fails("memory_format", root, "must have exactly four bullet lines in order")
 
+    def test_memory_format_ignores_free_form_local_notes(self):
+        root = self.temp_root()
+        memory = root / ".memory" / "MEMORY.md"
+        memory.parent.mkdir(parents=True)
+        memory.write_text(
+            "# Memory\n\n"
+            "## Example\n"
+            "- **Finding:** f\n"
+            "- **Conditions:** c\n"
+            "- **Evidence:** e\n"
+            "- **Implication:** i\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        (root / "LOCAL.md").write_text(
+            "# Local notes\n\n"
+            "## Shell\n"
+            "- `bash` is the WSL launcher here; use `cmd /c` instead.\n"
+            "- Python is at a fixed path outside PATH.\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.assertIsNone(run.check_memory(root))
+
     def test_plans_leftovers_lists_stale_entries(self):
         root = self.temp_root()
         plans = root / "plans"
