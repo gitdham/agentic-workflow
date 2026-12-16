@@ -10,7 +10,7 @@ node tools/projects-reader/cli.js [--root <dir>] [--now <ISO time>]
 - `--now` fixes "now" for the agent age rules (default: the current time). Tests use it.
 - Exit code 0 prints the JSON on stdout. A bad option or an unreadable `--now` exits 1 with a message on stderr.
 - It never writes. It reads `PROJECTS.md`, `decisions/<product>.md`, `products/<product>/docs/decisions.md` and `.omboard/agents.jsonl` under the root.
-- PROJECTS.md stays the single source and its format is unchanged. The column rules are the omboard rules: Needs you not exactly `nothing` or an open ask goes to `needs_review`, a waiting phrase in Now goes to `needs_review`, `[active]` goes to `in_progress`, a done word in the first clause of Now goes to `done`, everything else is `backlog`.
+- PROJECTS.md stays the single source and its format is unchanged. The column rules are the omboard rules, first match wins: a Needs you text that is not "nothing" goes to `needs_review`; here empty text, upper or lower case (`Nothing`) and `nothing.` with a final dot all count as nothing, and any other text (including `nothing yet`) is a question; then an open decision ask, then a waiting phrase in Now, goes to `needs_review`; `[active]` goes to `in_progress`; a done word in the first clause of Now goes to `done`; everything else is `backlog`.
 
 ## Top-level keys
 
@@ -18,7 +18,7 @@ The document has exactly these keys, in this order.
 
 | Key | Type | Meaning |
 |---|---|---|
-| `version` | number | Document format version. Now `1`. A change that removes or renames a field raises it. |
+| `version` | number | Document format version. Now `1`. Any incompatible change raises it: removing or renaming a field, changing a field's type or meaning, changing how an id is built, or changing a placement rule. Adding a new field does not. |
 | `projects` | array | One entry per `##` product section, in file order. |
 | `cards` | array | Every card, in board order (column by column). |
 | `columns` | object | Item ids per column. |
@@ -59,7 +59,7 @@ The document has exactly these keys, in this order.
 
 ## `columns`
 
-An object with the arrays `backlog`, `in_progress`, `needs_review` and `done`. Each holds item ids in board order. A card id is in `cards`. A question id (`q:<product>:<n>`) is a decision-file ask that matches no card; it is only in `needs`. Counts for a board are the array lengths.
+An object with the arrays `backlog`, `in_progress`, `needs_review` and `done`. Each holds item ids in board order. A card id is in `cards`. A question id (`q:<product>:<n>`) is a decision-file ask that matches no card; it is only in `needs`. Question ids are positional: `<n>` is the ask's place in its decision file, so adding or removing an earlier ask changes it. Consumers must not store a question id as a lasting identity (card ids are stable while the card title is). Counts for a board are the array lengths.
 
 ## `needs[]`
 
@@ -105,11 +105,11 @@ A warning marks a line the reader could not read exactly. The card still goes wh
 
 | Code | When |
 |---|---|
-| `needs_you_not_exact` | Needs you starts like "nothing" (nothing, none, no, n/a, nil, a dash) but is not exactly `nothing`, for example `nothing yet`. The card is in `needs_review`. |
+| `needs_you_not_exact` | Needs you starts like "nothing" (nothing, none, no, n/a, nil, or a lone dash `-` or `—`) but is not accepted as nothing (the accepted forms are empty text, `nothing` in any case, and `nothing.`), for example `nothing yet`. The card is in `needs_review`. |
 | `empty_needs_you` | `· Needs you:` with no text. Treated as nothing. |
 | `missing_needs_you` | The Now line has no `· Needs you:` part. Treated as nothing. |
 | `missing_now` | The card has no Now line. |
-| `unknown_status` | The heading has no `[active]` or `[parked]`, or a different word. Treated as resting. |
+| `unknown_status` | The heading has no `[active]` or `[parked]`, or a different word. The card does not count as active; the other placement rules (asks, waiting phrase, done word) still apply, and it is `backlog` only when none of them match. |
 | `card_title` | The heading is not `product / project`. |
 | `bad_updated` | `Updated:` is not a real `YYYY-MM-DD` date. |
 | `unknown_line` | A line inside a card or product that is not a known field. It is ignored. |
@@ -126,4 +126,4 @@ The tests build fixtures in temp folders. `checks/run.py` checks only the worksp
 
 ## Origin
 
-`lib/parse.js` (with line numbers added), `lib/mapping.js`, `lib/decisions.js` and the agent rules in `lib/agents.js` are copied from `products/omboard/src` in step 1 of the shared-reader change. A later step removes the omboard copies, so only one copy stays.
+`lib/parse.js` (with line numbers added), `lib/mapping.js`, `lib/decisions.js`, `lib/match.js` and the agent rules in `lib/agents.js` are the single copy of omboard's reading rules. omboard imports them from here (see omboard's README for how it finds this folder), and omboard's own copies were removed.

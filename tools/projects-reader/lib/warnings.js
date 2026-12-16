@@ -1,6 +1,6 @@
 import { isNothingNeedsYou, isValidDate } from './mapping.js';
 
-const NOTHING_LOOKALIKE = /^(?:nothing|none|no|n\/a|nil|-+|—)\b/i;
+const NOTHING_LOOKALIKE = /^(?:(?:nothing|none|no|n\/a|nil)\b|-+$|\u2014+$)/i;
 
 /**
  * Lines the reader cannot read exactly. Each warning is
@@ -27,8 +27,8 @@ export function collectWarnings(model, file) {
           card.line,
           heading,
           card.status
-            ? `The status "${card.status}" is not active or parked, so the card is treated as resting.`
-            : 'The card has no [active] or [parked] status, so it is treated as resting.',
+            ? `The status "${card.status}" does not count as active, so the other placement rules still apply.`
+            : 'The card has no [active] or [parked] status, so it does not count as active and the other placement rules still apply.',
         );
       }
 
@@ -40,7 +40,7 @@ export function collectWarnings(model, file) {
           'missing_needs_you',
           nowLine,
           `Now: ${card.now}`,
-          'The Now line has no "· Needs you:" part, so nothing is asked of you.',
+          'The Now line has no "Â· Needs you:" part, so nothing is asked of you.',
         );
       } else if (card.needsYouText === '') {
         add('empty_needs_you', nowLine, `Needs you:`, 'Needs you is empty, so it is treated as nothing.');

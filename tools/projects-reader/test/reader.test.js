@@ -101,6 +101,36 @@ test('"Needs you: nothing yet" gives a warning with file, line, text and reason'
   }
 });
 
+test('a lone dash after "Needs you:" gives a warning; the card stays in needs_review', async () => {
+  for (const dash of ['-', '\u2014']) {
+    const root = await workspace({
+      projects: PROJECTS.replace('Needs you: nothing\nUpdated: 2026-12-16', `Needs you: ${dash}\nUpdated: 2026-12-16`),
+    });
+    try {
+      const doc = await read(root);
+      const warning = doc.warnings.find((entry) => entry.code === 'needs_you_not_exact');
+      assert.ok(warning, `expected a warning for "${dash}"`);
+      assert.equal(warning.text, `Needs you: ${dash}`);
+      assert.ok(doc.columns.needs_review.includes('card:alpha/live-view'));
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('"Nothing" and "nothing." count as nothing and give no warning', async () => {
+  const root = await workspace({
+    projects: PROJECTS.replace('Needs you: nothing\nUpdated: 2026-12-16', 'Needs you: Nothing.\nUpdated: 2026-12-16'),
+  });
+  try {
+    const doc = await read(root);
+    assert.deepEqual(doc.warnings, []);
+    assert.ok(doc.columns.in_progress.includes('card:alpha/live-view'));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('other unreadable lines each give a warning', async () => {
   const root = await workspace({
     projects: `# Projects
