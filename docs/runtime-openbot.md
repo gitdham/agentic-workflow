@@ -36,6 +36,7 @@ Format: one JSON object per line, UTF-8, appended only:
   - A Worker appends `working` when it starts a brief, and `verdict` (its SIGNAL as `step`) when it reports.
   - Brief rule: when Main or Planner sends a brief, they add a `# Status lines` section with the `sent` line (for the brief being sent) and the `done` line (for the previous finished brief, ACCEPT or REJECT as `step`). The Worker that receives the brief appends those lines to `.omboard/agents.jsonl` together with its own `working` and `verdict` lines. Every line uses the format above (`ts`, `card`, `agent`, `state`, `step` of at most 100 characters) and holds no message text, secrets, or paths outside the workspace.
 - Cost: 0 extra Worker turns; the lines are written inside turns the Worker already runs.
+- At the end of each brief the Worker runs `rtk proxy node tools/warefac-reporter/report.js` (reports to the warefac monitor); a failure never blocks the brief.
 - One agent per (agent, card) is shown, and the newest line wins; a bad line is skipped.
 
 ## Other rules
