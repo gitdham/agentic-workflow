@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
+const SCRIPT = fileURLToPath(new URL('../dashboard-cards.js', import.meta.url));
+
+const PROJECTS = `# Projects
+
+## alpha-app
+Product: Alpha application.
+
+### alpha-app / live-view   [active]
+Goal: See every project.
+Why: One page.
+Done when: The page lists every card.
+Now: Page is built. · Needs you: nothing
+
+### alpha-app / ask-view   [active]
+Goal: Ask something.
+Why: Test.
+Done when: Answered.
+Now: Waiting. · Needs you: Pick a colour
+
+### alpha-app / old-view   [parked]
+Goal: Old.
+Why: Old.
+Done when: Done.
+Now: Done 2026-01-01. · Needs you: nothing
+`;
+
+function status(card, agent, state, step) {
+  return JSON.stringify({ ts: new Date(Date.now() - 30_000).toISOString(), card, agent, state, step });
+}
+
+async function setup({ agents = true } = {}) {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'reader-cards-'));
+  await writeFile(path.join(root, 'PROJECTS.md'), PROJECTS);
+  if (agents) {
+    await mkdir(path.join(root, '.omboard'), { recursive: true });
+    await writeFile(path.join(root, '.omboard', 'agents.jsonl'), `${[
+      status('alpha-app / live-view', 'Worker', 'working', 'building the page'),
+      status('alpha-app / old-view', 'Planner', 'working', 'stale line on a Done card'),
+    ].join('\n')}\n`);
+  }
+  return root;
+}
+
+async function card(root, mode) {
+  const { stdout } = await run(process.execPath, [SCRIPT, mode, '--root', root]);
+  return stdout.trimEnd();
+}
+
+test('board prints a bar chart with the four column counts', async () => {
+  const root = await setup();
+  try {
+    const lines = (await card(root, 'board')).split('\n');
+    assert.deepEqual(lines.slice(0, 4), ['type: bar', 'title: omboard board', 'unit: cards', 'column,count']);
+    assert.deepEqual(lines.slice(4), ['Backlog,0', 'In progress,1', 'Needs review,1', 'Done,1']);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('columns lists the card names per column', async () => {
+  const root = await setup();
+  try {
+    assert.equal(await card(root, 'columns'), [
+      'Backlog (0)', '- (none)', '',
+      'In progress (1)', '- alpha-app / live-view', '',
+      'Needs review (1)', '- alpha-app / ask-view', '',
+      'Done (1)', '- alpha-app / old-view',
+    ].join('\n'));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('needs lists the ask, or says nothing needs you', async () => {
+  const root = await setup();
+  try {
+    assert.equal(await card(root, 'needs'), '- alpha-app / ask-view: Pick a colour');
+    await writeFile(path.join(root, 'PROJECTS.md'), PROJECTS.replace('Pick a colour', 'nothing'));
+    assert.equal(await card(root, 'needs'), 'Nothing needs you');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('agents groups live agents by card and leaves out Done cards', async () => {
+  const root = await setup();
+  try {
+    assert.equal(await card(root, 'agents'), 'alpha-app / live-view\n- Worker: building the page');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+
+  const none = await setup({ agents: false });
+  try {
+    assert.equal(await card(none, 'agents'), 'No live agents');
+  } finally {
+    await rm(none, { recursive: true, force: true });
+  }
+});
+
+test('an unknown mode exits 2', async () => {
+  await assert.rejects(run(process.execPath, [SCRIPT, 'nope']), (error) => error.code === 2);
+});
