@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 /**
  * Card output for OpenBot's Dashboard `refresh` command.
- * Usage: node tools/projects-reader/dashboard-cards.js <server|board|needs|warnings|agents|cards|projects|columns>
+ * Usage: node tools/projects-reader/dashboard-cards.js <server|board|needs|warnings|agents|cards|projects|columns> [part] [parts]
  * Everything is built from the data server's JSON (GET /api/v1/board and /health); this file
  * reads no files and has no reading rules. PROJECTS_SERVER_URL overrides the address.
+ * A text card keeps about 2000 characters, so long output is split into parts: `cards 2 6`
+ * prints part 2 of the card details, one of 6 dashboard cards. Nothing is cut silently.
  * When the server is down or answers badly, it prints one clear line and exits 0.
  */
 
 const DEFAULT_URL = 'http://127.0.0.1:4620';
 const TIMEOUT_MS = 3000;
+const CARD_LIMIT = 2000;
+const PART_LIMIT = 1850; // leaves room for the part heading and the "not shown" note
 const NOT_RUNNING =
   'Data server not running. Start it: node tools/projects-server/server.js (in C:\\Users\\xx\\workspace)';
 // The Board card is a chart card and rejects plain text, so its down state is a valid
@@ -166,6 +170,44 @@ function projects(doc) {
 
 const RENDER = { server, board, needs, warnings, agents, cards, projects, columns };
 
+/** Split text into parts of at most PART_LIMIT, at blank lines, then lines, then anywhere. */
+function split(text) {
+  const parts = [];
+  let current = '';
+  const push = (piece, joiner) => {
+    if (current && current.length + joiner.length + piece.length > PART_LIMIT) {
+      parts.push(current);
+      current = '';
+    }
+    current = current ? `${current}${joiner}${piece}` : piece;
+  };
+  for (const block of text.split('\n\n')) {
+    if (block.length <= PART_LIMIT) {
+      push(block, '\n\n');
+      continue;
+    }
+    block.split('\n').forEach((line, index) => {
+      for (let at = 0; at < line.length; at += PART_LIMIT) {
+        push(line.slice(at, at + PART_LIMIT), index === 0 && at === 0 ? '\n\n' : '\n');
+      }
+    });
+  }
+  parts.push(current);
+  return parts;
+}
+
+function paginate(text, part, slots) {
+  if (part === 1 && text.length <= CARD_LIMIT) return text;
+  const parts = split(text);
+  if (part > parts.length) return `Nothing more to show (${parts.length} part(s) in total)`;
+  const hidden = part === slots ? parts.length - slots : 0;
+  return [
+    `(part ${part} of ${parts.length})`,
+    parts[part - 1],
+    ...(hidden > 0 ? [`... ${hidden} more part(s) not shown`] : []),
+  ].join('\n');
+}
+
 async function getJson(path) {
   const base = (process.env.PROJECTS_SERVER_URL || DEFAULT_URL).replace(/\/+$/, '');
   try {
@@ -189,7 +231,9 @@ async function main() {
     return;
   }
 
-  if (extra.length > 0) {
+  const [part = 1, slots = part] = extra.map(Number);
+  const badNumber = [part, slots].some((n) => !Number.isInteger(n) || n < 1);
+  if (extra.length > 2 || badNumber || (mode === 'board' && extra.length > 0)) {
     console.error(`Unknown option: ${extra[0]}`);
     process.exitCode = 2;
     return;
@@ -198,7 +242,8 @@ async function main() {
   const doc = await fetchBoard();
   const health = doc && mode === 'server' ? await getJson('/api/v1/health') : null;
   const up = doc && (mode !== 'server' || health);
-  console.log(up ? RENDER[mode](doc, health) : mode === 'board' ? BOARD_DOWN : NOT_RUNNING);
+  if (!up) console.log(mode === 'board' ? BOARD_DOWN : NOT_RUNNING);
+  else console.log(mode === 'board' ? board(doc) : paginate(RENDER[mode](doc, health), part, slots));
 }
 
 main().catch((error) => {

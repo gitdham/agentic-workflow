@@ -68,14 +68,14 @@ async function setup({ agents = true } = {}) {
 }
 
 // Runs the cards script against a data server started on a spare port for this fixture.
-async function card(root, mode) {
+async function card(root, mode, ...extra) {
   const server = createServer({ root, port: PORT_SERVER });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(PORT_SERVER, '127.0.0.1', resolve);
   });
   try {
-    const { stdout } = await run(process.execPath, [SCRIPT, mode], {
+    const { stdout } = await run(process.execPath, [SCRIPT, mode, ...extra], {
       env: { ...process.env, PROJECTS_SERVER_URL: `http://127.0.0.1:${PORT_SERVER}` },
     });
     return stdout.trimEnd();
@@ -224,6 +224,33 @@ Updated: 2026-01-02
     assert.deepEqual(missing, []);
     assert.match(shown, /Goal: Ask something\. \[unconfirmed\]/);
     assert.match(shown, /health ok: true/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('long output is split into parts that fit a card, with nothing lost or cut silently', async () => {
+  const root = await setup();
+  try {
+    const many = Array.from({ length: 12 }, (_, i) => `### alpha-app / bulk-${i}
+Goal: ${`goal ${i} `.repeat(30)}
+Why: Bulk.
+Done when: end-marker-${i}
+Now: Idle. · Needs you: nothing
+`).join('\n');
+    await writeFile(path.join(root, 'PROJECTS.md'), `${PROJECTS}\n${many}`);
+    const first = await card(root, 'cards', '1', '20');
+    const total = Number(first.match(/^\(part 1 of (\d+)\)/)[1]);
+    let all = '';
+    for (let part = 1; part <= total; part += 1) {
+      const text = await card(root, 'cards', String(part), '20');
+      assert.ok(text.length <= 2000, `part ${part} has ${text.length} characters`);
+      all += text;
+    }
+    for (let i = 0; i < 12; i += 1) assert.match(all, new RegExp(`end-marker-${i}\\b`));
+    assert.match(await card(root, 'cards', '2', '2'), /more part\(s\) not shown$/);
+    assert.match(await card(root, 'cards'), /more part\(s\) not shown$/);
+    assert.equal(await card(root, 'cards', String(total + 1), '20'), `Nothing more to show (${total} part(s) in total)`);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
