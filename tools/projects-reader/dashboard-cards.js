@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Card output for OpenBot's Dashboard `refresh` command.
- * Usage: node tools/projects-reader/dashboard-cards.js <board|columns|needs|agents>
- * Everything is built from the data server's JSON (GET /api/v1/board); this file
+ * Usage: node tools/projects-reader/dashboard-cards.js <server|board|needs|warnings|agents|cards|projects|columns>
+ * Everything is built from the data server's JSON (GET /api/v1/board and /health); this file
  * reads no files and has no reading rules. PROJECTS_SERVER_URL overrides the address.
  * When the server is down or answers badly, it prints one clear line and exits 0.
  */
@@ -15,13 +15,13 @@ const NOT_RUNNING =
 // one-row chart. Otherwise the card would keep showing old numbers as if they were current.
 const BOARD_DOWN = [
   'type: bar',
-  'title: Data server not running - start: node tools/projects-server/server.js',
+  `title: ${NOT_RUNNING}`,
   'unit: cards',
   'column,count',
   'Data server not running,0',
 ].join('\n');
 
-const MODES = ['board', 'columns', 'needs', 'agents'];
+const MODES = ['server', 'board', 'needs', 'warnings', 'agents', 'cards', 'projects', 'columns'];
 const COLUMN_NAMES = [
   ['backlog', 'Backlog'],
   ['in_progress', 'In progress'],
@@ -57,45 +57,128 @@ function columns(doc) {
   return blocks.join('\n').trimEnd();
 }
 
+const LABEL = Object.fromEntries(COLUMN_NAMES);
+
+function mark(unconfirmed) {
+  return unconfirmed ? ' [unconfirmed]' : '';
+}
+
+function server(doc, health) {
+  const count = (key) => `${LABEL[key]} ${doc.columns[key].length}`;
+  return [
+    `Data server: running (health ok: ${health.ok}, API version ${health.version})`,
+    `Board format version: ${doc.version}`,
+    `Fetched: ${new Date().toLocaleString('sv-SE')}`,
+    `Columns: ${COLUMN_NAMES.map(([key]) => count(key)).join(', ')}`,
+    `Needs you: ${doc.needs.length}`,
+    `Warnings: ${doc.warnings.length}`,
+    `Cards: ${doc.cards.length} · Projects: ${doc.projects.length} · Agents: ${doc.agents.length}`,
+  ].join('\n');
+}
+
 function needs(doc) {
   if (doc.needs.length === 0) return 'Nothing needs you';
-  return doc.needs.map((item) => `- ${oneLine(item.title)}: ${oneLine(item.ask)}`).join('\n');
+  return doc.needs.map((item) => [
+    `- ${oneLine(item.title)}: ${oneLine(item.ask)}`,
+    ...(item.body ? [`  ${oneLine(item.body)}`] : []),
+    `  ${item.type} · from ${item.source} · product ${item.product ?? 'none'} · changed ${item.updatedAt ?? 'unknown'} (${item.updatedFrom})`,
+  ].join('\n')).join('\n');
+}
+
+function warnings(doc) {
+  if (doc.warnings.length === 0) return 'No warnings (0)';
+  return [
+    `Warnings: ${doc.warnings.length}`,
+    ...doc.warnings.map((w) => `- ${w.file} line ${w.line} (${w.code}): ${oneLine(w.reason)}\n  Text: ${oneLine(w.text)}`),
+  ].join('\n');
 }
 
 function agents(doc) {
-  const live = doc.agents.filter((agent) => agent.state === 'running' || agent.state === 'quiet');
+  if (doc.agents.length === 0) return 'No live agents';
   const byCard = new Map();
-  for (const agent of live) {
-    const list = byCard.get(agent.cardId) ?? [];
+  for (const agent of doc.agents) {
+    const list = byCard.get(agent.card) ?? [];
     list.push(agent);
-    byCard.set(agent.cardId, list);
+    byCard.set(agent.card, list);
   }
-
-  const groups = [];
-  for (const card of doc.cards) {
-    const list = byCard.get(card.id);
-    if (!list) continue;
-    groups.push(
-      oneLine(card.title),
-      ...list.map((agent) => `- ${oneLine(agent.agent)}${agent.step ? `: ${oneLine(agent.step)}` : ''}`),
-      '',
-    );
-  }
-  return groups.length === 0 ? 'No live agents' : groups.join('\n').trimEnd();
+  return [...byCard].map(([card, list]) => [
+    `${oneLine(card)} (${LABEL[list[0].column] ?? list[0].column})`,
+    ...list.map((a) => `- ${oneLine(a.agent)} [${a.state}]${a.step ? `: ${oneLine(a.step)}` : ''} · ${a.lastEventAt}`),
+  ].join('\n')).join('\n\n');
 }
 
-const RENDER = { board, columns, needs, agents };
+function reviewLines(review) {
+  if (!review) return [];
+  const lines = [];
+  const shown = new Set();
+  const add = (label, text) => {
+    lines.push(`  ${label}: ${oneLine(text)}`);
+    shown.add(oneLine(text));
+  };
+  if (review.needsYou) add('Review needs you', review.needsYou);
+  for (const body of review.needsYouBodies) add('Detail', body);
+  for (const ask of review.asks) {
+    add('Decision ask', ask.heading);
+    for (const body of ask.bodies) add('Detail', body);
+  }
+  if (review.preview) {
+    const text = oneLine(review.preview.text);
+    lines.push(`  Preview (${review.preview.kind}): ${shown.has(text) ? 'shown above' : text}`);
+  }
+  lines.push(`  More asks: ${review.moreAsks}`);
+  return lines;
+}
 
-async function fetchBoard() {
+function cardBlock(card) {
+  const u = card.unconfirmed;
+  return [
+    `${oneLine(card.title)} [${card.status ?? 'no status'}] · PROJECTS.md line ${card.line ?? 'unknown'}`,
+    `  Why here: ${oneLine(card.reason)}`,
+    `  Goal: ${oneLine(card.goal)}${mark(u.goal)}`,
+    `  Why: ${oneLine(card.why)}${mark(u.why)}`,
+    `  Done when: ${oneLine(card.doneWhen)}${mark(u.doneWhen)}`,
+    `  Now: ${oneLine(card.now)}${mark(u.now)}`,
+    `  Needs you: ${oneLine(card.needsYou)}${mark(u.needsYou)}`,
+    `  Updated: ${card.updated ?? 'not written'} · changed ${card.updatedAt ?? 'unknown'} (${card.updatedFrom}) · ${card.machine}`,
+    ...reviewLines(card.review),
+  ].join('\n');
+}
+
+function cards(doc) {
+  const byId = new Map(doc.cards.map((card) => [card.id, card]));
+  const questions = new Map(doc.needs.map((need) => [need.id, need.title]));
+  return COLUMN_NAMES.map(([key, label]) => {
+    const ids = doc.columns[key];
+    const blocks = ids.map((id) => (byId.has(id) ? cardBlock(byId.get(id)) : `Question: ${oneLine(questions.get(id) ?? id)}`));
+    return [`== ${label} (${ids.length}) ==`, ...(blocks.length > 0 ? blocks : ['(none)'])].join('\n\n');
+  }).join('\n\n');
+}
+
+function projects(doc) {
+  if (doc.projects.length === 0) return 'No projects';
+  const titles = new Map(doc.cards.map((card) => [card.id, card.title]));
+  return doc.projects.map((p) => [
+    `${oneLine(p.name)} · PROJECTS.md line ${p.line}`,
+    `  ${oneLine(p.description) || 'No description'}${mark(p.descriptionUnconfirmed)}`,
+    `  Cards (${p.cardIds.length}): ${p.cardIds.map((id) => oneLine(titles.get(id) ?? id)).join(', ') || 'none'}`,
+  ].join('\n')).join('\n\n');
+}
+
+const RENDER = { server, board, needs, warnings, agents, cards, projects, columns };
+
+async function getJson(path) {
   const base = (process.env.PROJECTS_SERVER_URL || DEFAULT_URL).replace(/\/+$/, '');
   try {
-    const res = await fetch(`${base}/api/v1/board`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!res.ok) return null;
-    const doc = await res.json();
-    return doc && Array.isArray(doc.cards) && doc.columns ? doc : null;
+    const res = await fetch(`${base}${path}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    return res.ok ? await res.json() : null;
   } catch {
     return null;
   }
+}
+
+async function fetchBoard() {
+  const doc = await getJson('/api/v1/board');
+  return doc && Array.isArray(doc.cards) && doc.columns ? doc : null;
 }
 
 async function main() {
@@ -113,7 +196,9 @@ async function main() {
   }
 
   const doc = await fetchBoard();
-  console.log(doc ? RENDER[mode](doc) : mode === 'board' ? BOARD_DOWN : NOT_RUNNING);
+  const health = doc && mode === 'server' ? await getJson('/api/v1/health') : null;
+  const up = doc && (mode !== 'server' || health);
+  console.log(up ? RENDER[mode](doc, health) : mode === 'board' ? BOARD_DOWN : NOT_RUNNING);
 }
 
 main().catch((error) => {

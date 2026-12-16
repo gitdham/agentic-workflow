@@ -19,7 +19,7 @@ const NOT_RUNNING =
 // The Board card is a chart card, so its down state is a valid one-row chart.
 const BOARD_DOWN = [
   'type: bar',
-  'title: Data server not running - start: node tools/projects-server/server.js',
+  `title: ${NOT_RUNNING}`,
   'unit: cards',
   'column,count',
   'Data server not running,0',
@@ -112,7 +112,9 @@ test('columns lists the card names per column', async () => {
 test('needs lists the ask, or says nothing needs you', async () => {
   const root = await setup();
   try {
-    assert.equal(await card(root, 'needs'), '- alpha-app / ask-view: Pick a colour');
+    const [first, meta] = (await card(root, 'needs')).split('\n');
+    assert.equal(first, '- alpha-app / ask-view: Pick a colour');
+    assert.match(meta, /^  card · from needs_you · product alpha-app · changed .+ \(\w+\)$/);
     await writeFile(path.join(root, 'PROJECTS.md'), PROJECTS.replace('Pick a colour', 'nothing'));
     assert.equal(await card(root, 'needs'), 'Nothing needs you');
   } finally {
@@ -123,7 +125,10 @@ test('needs lists the ask, or says nothing needs you', async () => {
 test('agents groups live agents by card and leaves out Done cards', async () => {
   const root = await setup();
   try {
-    assert.equal(await card(root, 'agents'), 'alpha-app / live-view\n- Worker: building the page');
+    const [title, line, ...rest] = (await card(root, 'agents')).split('\n');
+    assert.equal(title, 'alpha-app / live-view (In progress)');
+    assert.match(line, /^- Worker \[running\]: building the page · \d{4}-\d\d-\d\dT/);
+    assert.deepEqual(rest, []);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -148,7 +153,7 @@ async function cardAt(url, mode) {
 }
 
 test('with no server, every mode exits 0 and prints its down state (a chart for board)', async () => {
-  for (const mode of ['board', 'columns', 'needs', 'agents']) {
+  for (const mode of ['server', 'board', 'needs', 'warnings', 'agents', 'cards', 'projects', 'columns']) {
     assert.equal(await cardAt(`http://127.0.0.1:${PORT_DOWN}`, mode), downText(mode), mode);
   }
 });
@@ -161,7 +166,7 @@ test('a server that answers with an error gets the same line and exit 0', async 
   });
   await new Promise((resolve) => broken.listen(PORT_DOWN, '127.0.0.1', resolve));
   try {
-    for (const mode of ['board', 'columns', 'needs', 'agents']) {
+    for (const mode of ['server', 'board', 'needs', 'warnings', 'agents', 'cards', 'projects', 'columns']) {
       assert.equal(await cardAt(`http://127.0.0.1:${PORT_DOWN}`, mode), downText(mode), mode);
     }
   } finally {
@@ -173,4 +178,53 @@ test('dashboard-cards.js does not import the reader or read files', async () => 
   const source = await readFile(SCRIPT, 'utf8');
   assert.doesNotMatch(source, /lib\/reader/);
   assert.doesNotMatch(source, /node:fs/);
+});
+
+// Keys that are not printed: internal ids, shown by name instead (and product/project, part of the title).
+const NOT_PRINTED = new Set(['id', 'cardId', 'cardIds', 'project', 'columns']);
+const COLUMN_LABELS = { backlog: 'Backlog', in_progress: 'In progress', needs_review: 'Needs review', done: 'Done' };
+
+test('every value the server returns appears on some card', async () => {
+  const root = await setup();
+  try {
+    await writeFile(path.join(root, 'PROJECTS.md'), `${PROJECTS.replace('Goal: Ask something.', 'Goal: Ask something. [unconfirmed]')}
+### alpha-app / odd-view
+Goal: Odd.
+Why: Odd.
+Done when: Odd.
+Now: Idle.
+Mystery: line the reader cannot read
+Updated: 2026-01-02
+`);
+    const server = createServer({ root, port: PORT_SERVER });
+    await new Promise((resolve) => server.listen(PORT_SERVER, '127.0.0.1', resolve));
+    let doc;
+    try {
+      doc = await (await fetch(`http://127.0.0.1:${PORT_SERVER}/api/v1/board`)).json();
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+    assert.ok(doc.warnings.length > 0 && doc.agents.length > 0 && doc.needs.length > 0);
+
+    let shown = '';
+    for (const mode of ['server', 'board', 'needs', 'warnings', 'agents', 'cards', 'projects']) {
+      shown += `${await card(root, mode)}\n`;
+    }
+    const missing = [];
+    const walk = (value, key, where) => {
+      if (NOT_PRINTED.has(key) || value === null || value === '' || typeof value === 'boolean') return;
+      if (Array.isArray(value)) return value.forEach((item) => walk(item, key, where));
+      if (typeof value === 'object') {
+        return Object.entries(value).forEach(([k, v]) => walk(v, k, `${where}.${k}`));
+      }
+      const text = key === 'column' ? COLUMN_LABELS[value] : String(value).replace(/\s+/g, ' ').trim();
+      if (!shown.includes(text)) missing.push(`${where}=${text}`);
+    };
+    walk(doc, '', 'doc');
+    assert.deepEqual(missing, []);
+    assert.match(shown, /Goal: Ask something\. \[unconfirmed\]/);
+    assert.match(shown, /health ok: true/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
