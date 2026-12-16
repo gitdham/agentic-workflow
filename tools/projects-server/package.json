@@ -1,0 +1,11 @@
+{
+  "name": "projects-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only local HTTP server that serves PROJECTS.md board data (uses tools/projects-reader).",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/"
+  }
+}
