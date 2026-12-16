@@ -11,6 +11,15 @@ const DEFAULT_URL = 'http://127.0.0.1:4620';
 const TIMEOUT_MS = 3000;
 const NOT_RUNNING =
   'Data server not running. Start it: node tools/projects-server/server.js (in C:\\Users\\xx\\workspace)';
+// The Board card is a chart card and rejects plain text, so its down state is a valid
+// one-row chart. Otherwise the card would keep showing old numbers as if they were current.
+const BOARD_DOWN = [
+  'type: bar',
+  'title: Data server not running - start: node tools/projects-server/server.js',
+  'unit: cards',
+  'column,count',
+  'Data server not running,0',
+].join('\n');
 
 const MODES = ['board', 'columns', 'needs', 'agents'];
 const COLUMN_NAMES = [
@@ -104,7 +113,7 @@ async function main() {
   }
 
   const doc = await fetchBoard();
-  console.log(doc ? RENDER[mode](doc) : NOT_RUNNING);
+  console.log(doc ? RENDER[mode](doc) : mode === 'board' ? BOARD_DOWN : NOT_RUNNING);
 }
 
 main().catch((error) => {

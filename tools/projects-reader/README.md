@@ -1,6 +1,6 @@
 # projects-reader
 
-A read-only command that reads the workspace's project data and prints one JSON document. No server, no dependencies, plain Node ESM (Node 22 or newer). Any tool can call it: omboard, the OpenBot dashboard cards, later tools.
+A read-only command that reads the workspace's project data and prints one JSON document. No server, no dependencies, plain Node ESM (Node 22 or newer). The project data server (`tools/projects-server`) serves this same document over HTTP; omboard and the OpenBot dashboard cards get it from there.
 
 ```
 node tools/projects-reader/cli.js [--root <dir>] [--now <ISO time>]
@@ -54,6 +54,7 @@ The document has exactly these keys, in this order.
 | `updatedAt` | string or null | Change day `YYYY-MM-DD`: the Updated line, else the newest agent day, else the newest date in Now. |
 | `updatedFrom` | string | `updated`, `agent`, `now` or `file`: where `updatedAt` came from. |
 | `machine` | string | `Work PC` when Now names work-pc, else `Laptop`. |
+| `review` | object or null | For a card in `needs_review`: `needsYou` (string or null), `needsYouBodies` (string[]), `asks` (`{heading, bodies[]}`), `preview` (`{kind, text}` or null) and `moreAsks` (number), for a frontend that shows the ask. null for other cards. |
 | `line` | number or null | 1-based line of the card heading. |
 | `unconfirmed` | object | Booleans `goal`, `why`, `doneWhen`, `now`, `needsYou`: the line ended with `[unconfirmed]`. |
 
@@ -74,6 +75,8 @@ One entry per `needs_review` item.
 | `ask` | string | The card's Needs you text, else its first open decision ask, else the reason. For a question, its heading. |
 | `body` | string or null | Detail text under the ask when the decision file has some. |
 | `source` | string | `needs_you` (the card line), `decision` (a decision file ask) or `status` (a waiting phrase in Now). |
+| `updatedAt` | string or null | Change day `YYYY-MM-DD` of the card, or of the question (the first valid date in its ask). |
+| `updatedFrom` | string | `updated`, `agent`, `now` or `file` for a card; `ask` or `file` for a question. |
 
 ## `agents[]`
 
@@ -126,4 +129,4 @@ The tests build fixtures in temp folders. `checks/run.py` checks only the worksp
 
 ## Origin
 
-`lib/parse.js` (with line numbers added), `lib/mapping.js`, `lib/decisions.js`, `lib/match.js` and the agent rules in `lib/agents.js` are the single copy of omboard's reading rules. omboard imports them from here (see omboard's README for how it finds this folder), and omboard's own copies were removed.
+`lib/parse.js` (with line numbers added), `lib/mapping.js`, `lib/decisions.js`, `lib/match.js` and the agent rules in `lib/agents.js` are the single copy of the reading rules, and their tests are in `test/`. The data server imports them from here. omboard keeps only a small card-name matcher of its own to link omp sessions to cards; it does not load this folder.

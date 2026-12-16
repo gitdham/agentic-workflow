@@ -56,10 +56,19 @@ Example:
 curl http://127.0.0.1:4620/api/v1/health
 ```
 
+## Frontends and start order
+
+The server only serves data; apps that show it are frontends. Start the data server first, then a frontend:
+
+| Frontend | How it uses the server |
+|---|---|
+| OpenBot dashboard cards (`tools/projects-reader/dashboard-cards.js`) | fetch `/api/v1/board` every 60 seconds; `PROJECTS_SERVER_URL` overrides the address. While the server is down each card says `Data server not running. Start it: node tools/projects-server/server.js (in C:\Users\xx\workspace)` (the Board chart card shows a one-row chart with that title) |
+| omboard (`products/omboard`) | its own server fetches the board on every page request; `OMBOARD_DATA_URL` or `--data-url` overrides the address. While the server is down its page shows `Project data server is not running...` and keeps running |
+
 ## Tests
 
 ```
 node --test tools/projects-server/test/
 ```
 
-They use ports 4621 to 4624 and stop everything they start. `python checks/run.py` does not run them. They never touch 4611 or 4612.
+They use ports 4621 to 4624 and stop everything they start. `python checks/run.py` does not run them. They never touch 4611 or 4612. The cards tests use 4625 and 4626.

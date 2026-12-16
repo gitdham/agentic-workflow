@@ -211,3 +211,29 @@ test('a decision-file ask becomes a needs entry and a missing PROJECTS.md warns'
 test('an unknown option exits non-zero', async () => {
   await assert.rejects(run(process.execPath, [CLI, '--nope']), (error) => error.code === 1);
 });
+
+test('needs_review cards carry review details and every needs entry carries its change day', async () => {
+  const root = await workspace({
+    decisions: '# Decisions\n\n## Waiting for you\n\n### alpha-extra: 2026-12-05 a product-wide ask\nBody text.\n',
+  });
+  try {
+    const doc = await read(root);
+    const ask = doc.cards.find((card) => card.id === 'card:alpha/ask-view');
+    assert.equal(ask.review.needsYou, 'Pick a colour');
+    assert.deepEqual(ask.review.preview, { kind: 'needs-you', text: 'Pick a colour' });
+    assert.deepEqual(ask.review.asks, []);
+    assert.equal(ask.review.moreAsks, 0);
+    assert.equal(doc.cards.find((card) => card.id === 'card:alpha/live-view').review, null);
+
+    const card = doc.needs.find((item) => item.id === 'card:alpha/ask-view');
+    assert.equal(card.updatedAt, '2026-12-16');
+    assert.equal(card.updatedFrom, 'updated');
+
+    const question = doc.needs.find((item) => item.type === 'question');
+    assert.equal(question.updatedAt, '2026-12-05');
+    assert.equal(question.updatedFrom, 'ask');
+    assert.equal(question.body, 'Body text.');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

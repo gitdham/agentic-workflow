@@ -16,8 +16,14 @@ function askFor(item) {
   return details.needsYou || details.asks?.[0]?.heading || item.reason;
 }
 
+function reviewFor(item) {
+  const { goal, now, ...review } = item.details ?? {};
+  return Object.keys(review).length > 0 ? review : null;
+}
+
 function needsEntry(item) {
   const details = item.details ?? {};
+  const when = { updatedAt: item.updatedAt, updatedFrom: item.updatedFrom };
   if (item.type === 'question') {
     return {
       id: item.id,
@@ -27,6 +33,7 @@ function needsEntry(item) {
       ask: askFor(item),
       body: details.body || null,
       source: 'decision',
+      ...when,
     };
   }
   let source = 'status';
@@ -40,6 +47,7 @@ function needsEntry(item) {
     ask: askFor(item),
     body: details.needsYouBodies?.[0] ?? details.asks?.[0]?.bodies?.[0] ?? null,
     source,
+    ...when,
   };
 }
 
@@ -133,6 +141,7 @@ export async function readWorkspace(root, { now = new Date() } = {}) {
         updatedAt: item.updatedAt,
         updatedFrom: item.updatedFrom,
         machine: item.machine,
+        review: reviewFor(item),
         line: raw?.line ?? null,
         unconfirmed: raw ? { ...raw.unconfirmed } : {},
       });

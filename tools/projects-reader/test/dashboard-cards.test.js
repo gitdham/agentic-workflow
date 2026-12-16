@@ -16,6 +16,15 @@ const PORT_SERVER = 4625;
 const PORT_DOWN = 4626;
 const NOT_RUNNING =
   'Data server not running. Start it: node tools/projects-server/server.js (in C:\\Users\\xx\\workspace)';
+// The Board card is a chart card, so its down state is a valid one-row chart.
+const BOARD_DOWN = [
+  'type: bar',
+  'title: Data server not running - start: node tools/projects-server/server.js',
+  'unit: cards',
+  'column,count',
+  'Data server not running,0',
+].join('\n');
+const downText = (mode) => (mode === 'board' ? BOARD_DOWN : NOT_RUNNING);
 
 const PROJECTS = `# Projects
 
@@ -138,9 +147,9 @@ async function cardAt(url, mode) {
   return stdout.trimEnd();
 }
 
-test('with no server, every mode exits 0 and prints the "Data server not running" line', async () => {
+test('with no server, every mode exits 0 and prints its down state (a chart for board)', async () => {
   for (const mode of ['board', 'columns', 'needs', 'agents']) {
-    assert.equal(await cardAt(`http://127.0.0.1:${PORT_DOWN}`, mode), NOT_RUNNING, mode);
+    assert.equal(await cardAt(`http://127.0.0.1:${PORT_DOWN}`, mode), downText(mode), mode);
   }
 });
 
@@ -153,7 +162,7 @@ test('a server that answers with an error gets the same line and exit 0', async 
   await new Promise((resolve) => broken.listen(PORT_DOWN, '127.0.0.1', resolve));
   try {
     for (const mode of ['board', 'columns', 'needs', 'agents']) {
-      assert.equal(await cardAt(`http://127.0.0.1:${PORT_DOWN}`, mode), NOT_RUNNING, mode);
+      assert.equal(await cardAt(`http://127.0.0.1:${PORT_DOWN}`, mode), downText(mode), mode);
     }
   } finally {
     await new Promise((resolve) => broken.close(resolve));
