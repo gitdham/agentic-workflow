@@ -250,7 +250,112 @@ Now: Idle. · Needs you: nothing
     for (let i = 0; i < 12; i += 1) assert.match(all, new RegExp(`end-marker-${i}\\b`));
     assert.match(await card(root, 'cards', '2', '2'), /more part\(s\) not shown$/);
     assert.match(await card(root, 'cards'), /more part\(s\) not shown$/);
-    assert.equal(await card(root, 'cards', String(total + 1), '20'), `Nothing more to show (${total} part(s) in total)`);
+    assert.equal(await card(root, 'cards', String(total + 1), '20'), 'No more card details');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+// Splitting is tested through the `projects` mode of a fake server, which gives exact text lengths.
+const project = (name, description) => ({ name, description, descriptionUnconfirmed: false, line: 1, cardIds: [] });
+const projectText = (p) => `${p.name} · PROJECTS.md line 1\n  ${p.description}\n  Cards (0): none`;
+const words = (length, tag) => Array.from({ length }, (_, i) => `${tag}${i}`).join(' ').slice(0, length - 1) + 'x';
+
+/** Projects whose rendered text is exactly `length` characters and never repeats a line. */
+function projectsOfLength(length) {
+  const list = [];
+  let left = length;
+  while (left > 700) {
+    const p = project(`p${list.length}`, words(300, `w${list.length}-`));
+    list.push(p);
+    left -= projectText(p).length + 2;
+  }
+  const last = project('last', '');
+  last.description = words(left - projectText(last).length, 'z');
+  list.push(last);
+  return list;
+}
+
+async function withProjects(list, work) {
+  const http = await import('node:http');
+  const doc = { version: 1, projects: list, cards: [], columns: {}, needs: [], agents: [], warnings: [] };
+  const fake = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(doc));
+  });
+  await new Promise((resolve) => fake.listen(PORT_DOWN, '127.0.0.1', resolve));
+  // Exact output: only the newline that console.log adds is removed.
+  const print = async (part) => (await run(process.execPath, [SCRIPT, 'projects', String(part), '20'], {
+    env: { ...process.env, PROJECTS_SERVER_URL: `http://127.0.0.1:${PORT_DOWN}` },
+  })).stdout.slice(0, -1);
+  try {
+    return await work(print);
+  } finally {
+    await new Promise((resolve) => fake.close(resolve));
+  }
+}
+
+async function allParts(print) {
+  const first = await print(1);
+  const total = Number(first.match(/^\(part 1 of (\d+)\)\n/)?.[1] ?? 1);
+  const outputs = [first];
+  for (let part = 2; part <= total; part += 1) outputs.push(await print(part));
+  return outputs;
+}
+
+const withoutHeading = (output) => output.replace(/^\(part \d+ of \d+\)\n/, '');
+
+const CASES = [500, 1850, 1900, 2000, 5000].map((length) => [`${length} characters`, projectsOfLength(length)]);
+CASES.push(['one line over 1850', [project('long', words(4000, 'y'))]]);
+
+test('parts join back into the original text, packed full, at every length', async () => {
+  for (const [name, list] of CASES) {
+    const original = list.map(projectText).join('\n\n');
+    await withProjects(list, async (print) => {
+      const outputs = await allParts(print);
+      assert.equal(outputs.map(withoutHeading).join(''), original, name);
+      assert.equal(outputs.length > 1, original.length > 1850, `${name}: one limit decides whether to split`);
+      for (const [index, output] of outputs.entries()) {
+        assert.ok(output.length <= 2000, name);
+        if (outputs.length > 1) assert.match(output, new RegExp(`^\\(part ${index + 1} of ${outputs.length}\\)\\n`), name);
+        if (index < outputs.length - 1) assert.ok(withoutHeading(output).length >= 1480, `${name}: part is not packed`);
+      }
+    });
+  }
+});
+
+test('1,900 characters give two correct headings and no repeated text', async () => {
+  const list = projectsOfLength(1900);
+  await withProjects(list, async (print) => {
+    const [one, two] = [await print(1), await print(2)];
+    assert.match(one, /^\(part 1 of 2\)\n/);
+    assert.match(two, /^\(part 2 of 2\)\n/);
+    assert.equal(withoutHeading(one).length + withoutHeading(two).length, 1900);
+  });
+});
+
+// The dashboard has 12 card-detail cards. Live data today: 8 cards of roughly 1,000 characters.
+const SLOTS = 12;
+const liveCard = (i) => `### alpha-app / live-${i}
+Goal: ${'goal words '.repeat(25)}
+Why: ${'why words '.repeat(20)}
+Done when: ${'done words '.repeat(20)}end-${i}
+Now: ${'now words '.repeat(15)}· Needs you: nothing
+`;
+
+test('live-sized data uses at most half the card slots, and 4 more cards still fit', async () => {
+  const root = await setup({ agents: false });
+  const write = (count) => writeFile(path.join(root, 'PROJECTS.md'),
+    `# Projects\n\n## alpha-app\nProduct: Alpha.\n\n${Array.from({ length: count }, (_, i) => liveCard(i)).join('\n')}`);
+  try {
+    await write(8);
+    assert.equal(await card(root, 'cards', String(SLOTS / 2 + 1), String(SLOTS)), 'No more card details');
+
+    await write(12);
+    let all = '';
+    for (let part = 1; part <= SLOTS; part += 1) all += await card(root, 'cards', String(part), String(SLOTS));
+    assert.doesNotMatch(all, /not shown/);
+    for (let i = 0; i < 12; i += 1) assert.match(all, new RegExp(`end-${i}\\b`));
   } finally {
     await rm(root, { recursive: true, force: true });
   }

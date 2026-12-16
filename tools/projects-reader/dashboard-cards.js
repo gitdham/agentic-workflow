@@ -5,14 +5,16 @@
  * Everything is built from the data server's JSON (GET /api/v1/board and /health); this file
  * reads no files and has no reading rules. PROJECTS_SERVER_URL overrides the address.
  * A text card keeps about 2000 characters, so long output is split into parts: `cards 2 6`
- * prints part 2 of the card details, one of 6 dashboard cards. Nothing is cut silently.
+ * prints part 2 of the card details, one of 6 dashboard cards (the second number is how many
+ * such cards exist). Parts are packed full, so one may end mid-card. Nothing is cut silently.
  * When the server is down or answers badly, it prints one clear line and exits 0.
  */
 
 const DEFAULT_URL = 'http://127.0.0.1:4620';
 const TIMEOUT_MS = 3000;
-const CARD_LIMIT = 2000;
 const PART_LIMIT = 1850; // leaves room for the part heading and the "not shown" note
+const MIN_PART = Math.floor(PART_LIMIT * 0.8); // an earlier line break or space wastes too much
+const NO_MORE_CARDS = 'No more card details';
 const NOT_RUNNING =
   'Data server not running. Start it: node tools/projects-server/server.js (in C:\\Users\\xx\\workspace)';
 // The Board card is a chart card and rejects plain text, so its down state is a valid
@@ -170,36 +172,33 @@ function projects(doc) {
 
 const RENDER = { server, board, needs, warnings, agents, cards, projects, columns };
 
-/** Split text into parts of at most PART_LIMIT, at blank lines, then lines, then anywhere. */
+/** Where to end a part: after a line break, else a space, near the limit; else exactly at it. */
+function cutAt(text) {
+  for (const separator of ['\n', ' ']) {
+    const at = text.lastIndexOf(separator, PART_LIMIT - 1) + 1;
+    if (at >= MIN_PART) return at;
+  }
+  // Never cut a two-unit character (an emoji) in half.
+  return /[\uD800-\uDBFF]/.test(text[PART_LIMIT - 1]) ? PART_LIMIT - 1 : PART_LIMIT;
+}
+
+/** Split text into tightly packed parts of at most PART_LIMIT. Joined, they are the text again. */
 function split(text) {
   const parts = [];
-  let current = '';
-  const push = (piece, joiner) => {
-    if (current && current.length + joiner.length + piece.length > PART_LIMIT) {
-      parts.push(current);
-      current = '';
-    }
-    current = current ? `${current}${joiner}${piece}` : piece;
-  };
-  for (const block of text.split('\n\n')) {
-    if (block.length <= PART_LIMIT) {
-      push(block, '\n\n');
-      continue;
-    }
-    block.split('\n').forEach((line, index) => {
-      for (let at = 0; at < line.length; at += PART_LIMIT) {
-        push(line.slice(at, at + PART_LIMIT), index === 0 && at === 0 ? '\n\n' : '\n');
-      }
-    });
+  let rest = text;
+  while (rest.length > PART_LIMIT) {
+    const at = cutAt(rest);
+    parts.push(rest.slice(0, at));
+    rest = rest.slice(at);
   }
-  parts.push(current);
+  parts.push(rest);
   return parts;
 }
 
-function paginate(text, part, slots) {
-  if (part === 1 && text.length <= CARD_LIMIT) return text;
+function paginate(text, part, slots, emptyText) {
   const parts = split(text);
-  if (part > parts.length) return `Nothing more to show (${parts.length} part(s) in total)`;
+  if (part === 1 && parts.length === 1) return text;
+  if (part > parts.length) return emptyText ?? `Nothing more to show (${parts.length} part(s) in total)`;
   const hidden = part === slots ? parts.length - slots : 0;
   return [
     `(part ${part} of ${parts.length})`,
@@ -243,7 +242,8 @@ async function main() {
   const health = doc && mode === 'server' ? await getJson('/api/v1/health') : null;
   const up = doc && (mode !== 'server' || health);
   if (!up) console.log(mode === 'board' ? BOARD_DOWN : NOT_RUNNING);
-  else console.log(mode === 'board' ? board(doc) : paginate(RENDER[mode](doc, health), part, slots));
+  else if (mode === 'board') console.log(board(doc));
+  else console.log(paginate(RENDER[mode](doc, health), part, slots, mode === 'cards' ? NO_MORE_CARDS : undefined));
 }
 
 main().catch((error) => {
