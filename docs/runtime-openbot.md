@@ -33,7 +33,7 @@ Format: one JSON object per line, UTF-8, appended only:
 - Forbidden in a line: message or brief text, secrets, session ids, and paths outside the workspace.
 - Who writes: only a Worker, never Main or Planner (only a Worker edits files).
   - A Worker appends `working` when it starts a brief, and `verdict` (its SIGNAL as `step`) when it reports.
-  - The sender puts a `# Status lines` section in the next brief it sends. It holds the `sent` line for the brief and the `done` line (ACCEPT or REJECT) for the previous one. The Worker appends them at the start of that brief.
+  - Brief rule: when Main or Planner sends a brief, they add a `# Status lines` section with the `sent` line (for the brief being sent) and the `done` line (for the previous finished brief, ACCEPT or REJECT as `step`). The Worker that receives the brief appends those lines to `.omboard/agents.jsonl` together with its own `working` and `verdict` lines. Every line uses the format above (`ts`, `card`, `agent`, `state`, `step` of at most 100 characters) and holds no message text, secrets, or paths outside the workspace.
 - Cost: 0 extra Worker turns; the lines are written inside turns the Worker already runs.
 - One agent per (agent, card) is shown, and the newest line wins; a bad line is skipped.
 
