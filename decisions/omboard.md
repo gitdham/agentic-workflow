@@ -21,4 +21,4 @@ Options considered for the Live agents panel (Q1):
 
 ## Status notes
 - 2026-12-16: project started on the user's word.
-- 2026-12-16: research accepted (omboard core reads PROJECTS.md and decisions files and works with OpenBot; Live agents, Usage and Storage panels need omp; page build needs Bun). Full finding kept in plans/omboard-openbot-research/finding.md until the user answers.
+- 2026-12-16: research accepted (omboard core reads PROJECTS.md and decisions files and works with OpenBot; Live agents, Usage and Storage panels need omp; page build needs Bun). The finding was kept in plans/omboard-openbot-research/finding.md; that folder is deleted, and this file holds the outcome.
