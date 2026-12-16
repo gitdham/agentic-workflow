@@ -3,7 +3,6 @@
 The product folder products/omboard does not exist yet, and the project is research only.
 
 ## Waiting for you
-None.
 - openbot-integration: Q1 - how can a local program read OpenBot agent status and message text (an API, a file or the database)? The Live agents panel stays hidden until we know. Answers: a) research it as a new step, b) leave the panel hidden.
 
 ## Defaults taken
