@@ -4,7 +4,7 @@
 
 ## Products and projects
 
-- A **product** is one folder under `products/`; it is a self-contained application, installation, or repository, for example `conservana-workspace`, a large Laravel application. A product is not a project: it holds zero or more projects.
+- A **product** is one folder under `products/`; it is a self-contained application, installation, or repository, for example `orchid-workspace`, a large Laravel application. A product is not a project: it holds zero or more projects.
 - A **project** is one change inside a product, such as a feature, a bug fix, or an improvement, with its own goal. Each project has one card. A small single-purpose product gets one project card for its current work.
 
 `PROJECTS.md` groups project cards under products.

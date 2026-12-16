@@ -6,7 +6,7 @@ We merge with "Rebase and merge", which rewrites commit SHAs, so an unregistered
 
 ## Scope
 
-The policy applies to work started after it was adopted. Chains already open at adoption are exempt: they stay under the old manual handling until they merge. In `dev-sentry/conservana-workspace` those are the stacks containing #330-#337, #339, #340 and the chain #343-#349 including #346. Never retro-register, re-register or restack them, and make no push, rebase or pull request change on them for policy reasons.
+The policy applies to work started after it was adopted. Chains already open at adoption are exempt: they stay under the old manual handling until they merge. In `dev-sentry/orchid-workspace` those are the stacks containing #330-#337, #339, #340 and the chain #343-#349 including #346. Never retro-register, re-register or restack them, and make no push, rebase or pull request change on them for policy reasons.
 
 ## Default: do not stack
 
