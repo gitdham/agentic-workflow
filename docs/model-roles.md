@@ -1,5 +1,7 @@
 # Model roles
 
+This page is omp-only setup; OpenBot agents can skip it.
+
 The workspace ships the `memo` model-role preset in `.omp/config.yml`; omp loads project settings only from the process working directory's `.omp/` folder and does not search parent directories, so start every session at the workspace root. Read this when setting up a machine or changing role models.
 
 - Apply the preset with `/modelpreset switch memo`. Switching writes the roles into the scope chosen by `modelRoleStorage` (default `global`), so it updates `~/.omp/agent/config.yml` on the new machine and replaces the session's `--model`/`--smol` overrides.

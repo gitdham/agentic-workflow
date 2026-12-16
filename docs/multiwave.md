@@ -10,13 +10,13 @@ The idea: research, design, review, and implementation are separate waves. Each 
 
 | Profile | Use when | Waves |
 |---|---|---|
-| `light` | default: no named `medium` or `full` reason | contract, implementation, close (the protocol in `.omp/agents/planner.md`) |
+| `light` | default: no named `medium` or `full` reason | contract, implementation, close (the planner protocol) |
 | `medium` | a real unknown that can change the design and that repository docs, code, and memory do not answer; or a change to a shared or public interface (protocol, API, file format, contract between repositories or products) | W4 → W5 → W6 → W7 |
 | `full` | new product, new subsystem, or many unknowns | W1 → W7 |
 
 ## Waves
 
-All artifacts go to `plans/<task>/` unless stated, in a folder the task creates under a name not already in use; never write into an existing `plans/` folder. The planner spawns every wave agent itself, collects each wave with one barrier per `## Turn economy` in `.omp/agents/planner.md`, and appends that wave's `run.log` lines in the same step; wave agents do not spawn agents.
+All artifacts go to `plans/<task>/` unless stated, in a folder the task creates under a name not already in use; never write into an existing `plans/` folder. The planner spawns every wave agent itself, collects each wave with one barrier per `## Turn economy` in the planner protocol, and appends that wave's `run.log` lines in the same step; wave agents do not spawn agents.
 
 The planner names the target repository in each brief. W2 and W5 reviewers get only their input file as task material, so the information boundary holds.
 
@@ -36,7 +36,7 @@ Each scout gets one question and reports what is known (with source), unknown, a
 
 ### W2 Cross-examine
 
-The `reviewer` agent (`.omp/agents/reviewer.md`) labels every factual claim `VERIFIED` (primary source), `UNVERIFIED`, or `DISPUTED` (with the correction and source), lists coverage gaps, and gives `PASS` or `FAIL`. Only a conclusion-changing `DISPUTED` claim or a design-changing gap fails; `UNVERIFIED` claims and minor gaps go into `research.md` as open questions without a re-run. On `FAIL` the planner re-runs that scout once with the failing items only; a second `FAIL` carries them into `research.md` as open questions.
+The `reviewer` agent (the reviewer role) labels every factual claim `VERIFIED` (primary source), `UNVERIFIED`, or `DISPUTED` (with the correction and source), lists coverage gaps, and gives `PASS` or `FAIL`. Only a conclusion-changing `DISPUTED` claim or a design-changing gap fails; `UNVERIFIED` claims and minor gaps go into `research.md` as open questions without a re-run. On `FAIL` the planner re-runs that scout once with the failing items only; a second `FAIL` carries them into `research.md` as open questions.
 
 ### W3 Research synthesis
 
@@ -44,7 +44,7 @@ The `reviewer` agent (`.omp/agents/reviewer.md`) labels every factual claim `VER
 
 ### W4 Design
 
-The contract from `.omp/agents/planner.md` (six questions), plus:
+The contract from the planner protocol (six questions), plus:
 
 - **Laws**: invariants stated as "for every X, if P then Q", each mapped to a machine check. Prefer the product's own language (property-based test or equivalent). Use a Bend law and proof only when `bend` is on `PATH` and the invariant can be stated over a Bend model of the logic; a Bend proof covers that model, not the product code, so say so in the contract.
 - **Surfaces**: for a product a person looks at or listens to, name each surface, the successful flow, its void states (empty, loading, partial, error, denied), and what it needs to exist.
@@ -65,7 +65,7 @@ After W5 passes, the design planner ends its run: it appends `W5 done handoff` t
 
 ### W6 Implementation
 
-Slices run in contract order through the normal brief, worker, and acceptance loop of `.omp/agents/planner.md`, including its two-round correction limit. Law checks are part of each slice's acceptance. Each accepted slice is committed locally in the product repository; never pushed.
+Slices run in contract order through the normal brief, worker, and acceptance loop of the planner protocol, including its two-round correction limit. Law checks are part of each slice's acceptance. Each accepted slice is committed locally in the product repository; never pushed.
 
 ### W7 Close
 

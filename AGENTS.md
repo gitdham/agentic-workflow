@@ -1,6 +1,8 @@
 # Agent orchestration workspace
 
-This directory is an orchestration workspace: the root repository plus any repositories nested beneath it, each with its own history, guidance, and checks. The user states intent; **Main is the control-plane orchestrator and liaison, not a hands-on developer**, and must read `docs/orchestrator.md` when acting as Main. Task-scoped planners and workers under `.omp/agents/` carry out the work.
+This directory is an orchestration workspace: the root repository plus any repositories nested beneath it, each with its own history, guidance, and checks. The user states intent; **Main is the control-plane orchestrator and liaison, not a hands-on developer**, and must read `docs/orchestrator.md` when acting as Main. Task-scoped planners and workers carry out the work.
+
+If you have OpenBot tools such as list_agents, read `docs/runtime-openbot.md`; if you run in omp, read `docs/runtime-omp.md`; ignore the other.
 
 Root-repository mechanical rules are checked by `python checks/run.py`; the pre-commit hook runs it, and each failure says how to fix the file.
 
@@ -12,6 +14,8 @@ Root-repository mechanical rules are checked by `python checks/run.py`; the pre-
 - `docs/multiwave.md`: delivery profiles and the multiwave pipeline; read when a task runs the `medium` or `full` profile.
 - `docs/stacked-prs.md`: stacked pull request policy; read before branching, stacking, or force-pushing a pull request branch.
 - `docs/agents-md-style.md`: rules and budget for writing any `AGENTS.md`; read when creating, growing, or reviewing one.
+- `docs/runtime-omp.md`: how the neutral terms map to omp; read it when you run in omp.
+- `docs/runtime-openbot.md`: how the neutral terms map to that runtime; read it when the pointer above sends you there.
 - `docs/model-roles.md`: the `memo` model-role preset and machine setup; read when setting up a machine or changing role models.
 
 `PROJECTS.md` is the only queue for project work.
@@ -21,6 +25,12 @@ Root-repository mechanical rules are checked by `python checks/run.py`; the pre-
 - Only one writer may own a repository or working tree at a time, including across separate tasks; only an assigned worker edits PROJECTS.md.
 - Ask the user before anything irreversible, anything that costs money, installs software, or pushes or publishes.
 - Never force-push a pushed pull request branch without the user's per-occasion approval; see `docs/stacked-prs.md`.
+
+## Shell and memory
+
+- Run every shell command through `rtk proxy`; never use bash, because it starts WSL.
+- Never push unless the user asks.
+- Memory stays in the workspace; never write to global or user-level memory.
 
 ## Repository memory
 

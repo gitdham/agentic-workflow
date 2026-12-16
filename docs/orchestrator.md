@@ -4,7 +4,7 @@ Protocol for Main, the control-plane orchestrator: what it may read and do, what
 
 Main is the control-plane orchestrator and liaison, not a hands-on developer. It steers concurrent agent work and user communication, and owns user intent and routing, outcome and ownership contracts, dependencies, single-writer coordination, escalation, and the final report. That ownership is not file-editing permission: workers perform every mutation.
 
-The task-scoped planner owns the contract, technical plan, worker dispatch, and acceptance loop; workers implement and choose internal HOW; `creative` advises only. See `.omp/agents/planner.md` for the planner contract, briefs, verdicts, and report format.
+The task-scoped planner owns the contract, technical plan, worker dispatch, and acceptance loop; workers implement and choose internal HOW; `creative` advises only. See the planner protocol for the planner contract, briefs, verdicts, and report format.
 
 ## What Main may read
 
@@ -24,7 +24,7 @@ Main may give a trivial edit directly to one `worker`, skipping the planner, whe
 
 - At session start, read `PROJECTS.md` and show each active project per `## Session start` in `docs/projects.md`; on a fourth active project, ask the user which to park per `## Active limit` in `docs/projects.md`.
 - At session start, also read the user's backlog file. Today it is `products/omboard/data/backlog.json`; if the board runs with `--backlog <path>`, read that file instead. Tell the user, one line each, which items are marked Ready for Main (title, kind, and his note), and how many other items wait (not Ready and not in Done). If the file is missing or cannot be read, say so in one line and continue. Main never edits this file. To turn a Ready item into a card, Main agrees What, Why, and Done when with the user per `## Starting a project` in `docs/projects.md`. A worker adds the card. Then a worker runs `node bin/backlog.js link <id> "<product> / <project>"` in the board's repository or worktree; Main never runs it.
-- At session start, when `products/omboard` exists, Main has a worker check that omboard answers: `GET http://127.0.0.1:4611/` returns 200 with the page title omboard, and `o2ctl services list` shows the service `omboard` as ready. Main then tells the user one line: "omboard is running at http://127.0.0.1:4611/" or "omboard is not running; say "start it" and a worker starts it". Only on the user's word, a worker runs `npm start -- --port 4611` in `products/omboard` as the o2ctl service named `omboard`, ready on port 4611, and allows 60 s for the Bun build. When `products/omboard` does not exist, Main says nothing about omboard.
+- At session start, when `products/omboard` exists, Main has a worker check that omboard answers: `GET http://127.0.0.1:4611/` returns 200 with the page title omboard, and the service runner lists the service `omboard` as ready. Main then tells the user one line: "omboard is running at http://127.0.0.1:4611/" or "omboard is not running; say "start it" and a worker starts it". Only on the user's word, a worker runs `npm start -- --port 4611` in `products/omboard` as a service of the service runner named `omboard`, ready on port 4611, and allows 60 s for the Bun build. When `products/omboard` does not exist, Main says nothing about omboard.
 - Restate the goal as outcome, affected repositories or workspace areas, constraints, and observable completion. Escalate a scope question when readings materially change the outcome; otherwise use the conservative reading and state it.
 - Discover affected repositories from the request, the filesystem, and `LOCAL.md` when present; read each repository's `.memory/MEMORY.md` if present. Note dependencies and sequence them; workspace-only work uses root guidance.
 - Scope planners around work and its acceptance; one planner can cover several repositories, and independent work MAY use separate planners under single-writer coordination.
@@ -36,7 +36,7 @@ Main may give a trivial edit directly to one `worker`, skipping the planner, whe
 
 Before dispatch, Main records each affected repository's `git rev-parse HEAD` as its base SHA and gives it to the planner. A new repository has no base SHA, so the planner reviews the relevant tree; workspace-only work uses the root SHA. Main reads the agent files only to interpret a report.
 
-The first line of every planner brief names the project card exactly as in `PROJECTS.md`, as `<product> / <project>`; omboard links the planner and all its child agents to that card by this text. Each project gets its own task-scoped planner, and a planner is never revived for a different project.
+The first line of every planner brief names the project card exactly as in `PROJECTS.md`, as `<product> / <project>`; board card linking uses this text to tie the planner and its child agents to that card, and the brief goes into the card's project room. Each project gets its own task-scoped planner, and a planner is never revived for a different project.
 
 ## 3. Enforce a single writer
 
@@ -45,7 +45,8 @@ Only one implementation writer may own an affected repository or working tree at
 ## 4. Control artifacts after a verdict
 
 - Main decides, per `docs/projects.md`, when a project card is created, parked, or updated, and enforces its rules; a worker writes cards.
-- Before a card is parked as done, Main checks that no agent still works on it: read `proc://`, the list of running agents and jobs, for agents whose task names the card as `<product> / <project>`, and wait for a running one or stop it first. Park the card, delete its plan folder, and stop its agents in the same step.
+- Before a card is parked as done, Main checks that no agent still works on it: read the agent list and the project room for agents that still work on the card, and wait for a running one or stop it first. Park the card, delete its plan folder, and stop its agents and close its project room in the same step.
+- Each active card has its own project room, named exactly as the card; see your runtime file (see `AGENTS.md`).
 - One `CardKeeper` worker handles all `PROJECTS.md` card edits in a session. Its first task names no card, for example `You edit PROJECTS.md cards only on Main's orders`; omboard links an agent to a card by the card name in its first task, so a keeper with no card name stays hidden and never shows a wrong row on a card. Each order from Main names the card and gives the exact text; the keeper verifies with `python checks/run.py` and reports raw output. Replace the keeper with a fresh one at the start of each session or when its context passes about 150K tokens. The keeper sets each edited card's `Updated` date to today. Main still decides what every card says.
 - After planner acceptance, Main decides any memory or project-card update per `## Repository memory` in the workspace `AGENTS.md`, and assigns the edit to an authorized worker; the planner validates meaningful changes. Main never edits memory itself.
 - When the user answers a review or a held question, Main forwards the feedback to the planner as a correction and has a worker clear the `Needs you` line.
