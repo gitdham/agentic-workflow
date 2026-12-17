@@ -36,3 +36,10 @@ Learnings about this workspace's own setup: roles, rules, and how the agent runt
 - **Conditions:** OpenBot runs where a brief hands `sonic` a file or metadata probe.
 - **Evidence:** observed during the omboard OpenBot integration on 2026-12-16 and reported by Main; shell probes (git, netstat, GET) worked.
 - **Implication:** give file and metadata probes to `Worker`; use `sonic` for shell facts such as git, netstat, and HTTP GET.
+
+## `rtk proxy ssh` drops spaces inside `-H 'Host: ...'`
+
+- **Finding:** passing `-H 'Host: value'` with a space after the colon through `rtk proxy ssh` splits the argument and causes a false HTTP 400 from the remote server; writing `-H Host:value` with no space works.
+- **Conditions:** running remote `curl` probes over `rtk proxy ssh` that pass an HTTP header with a space.
+- **Evidence:** observed by Sonic during `warefac / v1-deploy` live checks on `dalang-vps` (2026-12-17); `-H Host:warefac.dammweb.com` returned 200 while the spaced form gave 400.
+- **Implication:** omit the space after the colon in HTTP header flags sent through `rtk proxy ssh`, or avoid space-containing remote quotes.
