@@ -36,9 +36,8 @@ omboard sorts the cards of each column by `Updated`, newest first, and shows its
 ## Starting a project
 
 1. The user tells Main the idea.
-2. If the idea is a change inside an existing product, Main replies with three lines for that change: What, Why, and Done when.
-3. The user says ok or corrects them.
-4. A worker adds a project card under that product, and a planner starts.
+2. If the idea is a clear change inside an existing product (and within the active limit), Main does not wait for "ok": a worker adds the project card under that product, Main starts the planner in the card's project room, and Main shows What, Why, and Done when in the reply so the user can still correct anything.
+3. Ask first only before creating a new product folder or repository, hitting the fourth active project limit, resolving an ambiguous scope, or taking an irreversible, paid, install, push, or publish action.
 
 A project idea can also come from the user's backlog on omboard: an item he marks Ready for Main. Main reports it at session start per `## 1. Understand intent and discover repositories` in `docs/orchestrator.md`, then follows the steps above. A backlog item is not a card, and the board never writes `PROJECTS.md`.
 

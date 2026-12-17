@@ -24,6 +24,7 @@ Root-repository mechanical rules are checked by `python checks/run.py`; the pre-
 
 - Only one writer may own a repository or working tree at a time, including across separate tasks; only an assigned worker edits PROJECTS.md.
 - Ask the user before anything irreversible, anything that costs money, installs software, or pushes or publishes.
+- Do not ask "ok" before starting a clear project inside an existing product; add the card and start the planner right away, and show What, Why, and Done when in the reply.
 - Never force-push a pushed pull request branch without the user's per-occasion approval; see `docs/stacked-prs.md`.
 
 ## Shell and memory
