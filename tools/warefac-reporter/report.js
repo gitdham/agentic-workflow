@@ -138,7 +138,7 @@ async function main() {
   const options = parseArgs(process.argv.slice(2));
   const root = path.resolve(options.root ?? path.join(HERE, '..', '..'));
   const data = path.resolve(options.data ?? path.join(HERE, 'data'));
-  const url = options.url ?? process.env.WAREFAC_URL ?? 'http://127.0.0.1:4630';
+  const url = options.url ?? process.env.WAREFAC_URL ?? 'https://warefac.dammweb.com';
   await mkdir(data, { recursive: true });
   const lockFile = path.join(data, 'lock');
   if (!await lock(lockFile)) return 'another run is active; nothing done';

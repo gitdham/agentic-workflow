@@ -12,7 +12,7 @@ To seed the preserved active card:
 
     rtk proxy node tools/warefac-reporter/report.js --seed projects-page-concept.json
 
-The seed is sent as a `project.created` event from `tools/warefac-reporter/seed/`. `--event` and `--seed` may be repeated. Options: `--url` or `WAREFAC_URL` (default `http://127.0.0.1:4630`), `--root`, and `--data`.
+The seed is sent as a `project.created` event from `tools/warefac-reporter/seed/`. `--event` and `--seed` may be repeated. Options: `--url` or `WAREFAC_URL` (default `https://warefac.dammweb.com`), `--root`, and `--data`. Set `WAREFAC_URL` to point at a local or isolated monitor during testing.
 
 The retired PROJECTS.md workflow is not read. `.omboard/agents.jsonl` is still read for unseen agent activity events. `data/` is git-ignored and holds the key and outbox state; never commit either file.
 

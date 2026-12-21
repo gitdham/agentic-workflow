@@ -12,6 +12,7 @@ import { promisify } from 'node:util';
 const run = promisify(execFile);
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const REPORT = fileURLToPath(new URL('../report.js', import.meta.url));
+const README = fileURLToPath(new URL('../README.md', import.meta.url));
 const MONITOR = path.resolve(process.env.WAREFAC_DIR ?? path.join(ROOT, 'products', 'warefac'));
 
 async function setup(t) {
@@ -37,10 +38,11 @@ async function setup(t) {
     running.push(async () => { child.kill(); await exited; });
     await once(child.stdout, 'data');
   };
-  const report = async (port, args = []) => {
+  const report = async (port, args = [], env = {}) => {
     const began = Date.now();
+    const urlArgs = env.WAREFAC_URL ? [] : ['--url', `http://127.0.0.1:${port}`];
     const { stdout, stderr } = await run(process.execPath,
-      [REPORT, '--root', root, '--data', data, '--url', `http://127.0.0.1:${port}`, ...args]);
+      [REPORT, '--root', root, '--data', data, ...urlArgs, ...args], { env: { ...process.env, ...env } });
     assert.ok(!`${stdout}${stderr}`.includes(key), 'the key was printed');
     return { text: stdout.trim(), ms: Date.now() - began };
   };
@@ -48,6 +50,22 @@ async function setup(t) {
   const state = async () => JSON.parse(await readFile(path.join(data, 'state.json'), 'utf8'));
   return { root, data, start, report, get, state };
 }
+
+test('the hosted board is the documented default monitor URL', async () => {
+  const source = await readFile(REPORT, 'utf8');
+  const readme = await readFile(README, 'utf8');
+  assert.match(source, /process\.env\.WAREFAC_URL \?\? 'https:\/\/warefac\.dammweb\.com'/);
+  assert.match(readme, /WAREFAC_URL` \(default `https:\/\/warefac\.dammweb\.com`\)/);
+});
+
+test('WAREFAC_URL override reaches its configured port', async (t) => {
+  const space = await setup(t);
+  await space.start(4635);
+  const event = JSON.stringify({ project: 'alpha / override', type: 'project.created', data: { goal: 'g' } });
+  assert.match((await space.report(4635, ['--event', event], { WAREFAC_URL: 'http://127.0.0.1:4635' })).text, /sent 1, waiting 0$/);
+  const board = await space.get(4635, '/api/v1/board');
+  assert.ok(board.cards.some((item) => item.title === 'alpha / override'));
+});
 
 test('the seed card and agent activity reach the Warefac board without a local card file', async (t) => {
   const space = await setup(t);
