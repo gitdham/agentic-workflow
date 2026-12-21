@@ -286,6 +286,11 @@ class CheckFixtureTests(unittest.TestCase):
         note = run.check_openbot_temp_leftovers(self.temp_root(), self.temp_root())
         self.assertIn("absent", note)
 
+    def test_warefac_cli_workflow_reports_missing_direct_commands(self):
+        with self.assertRaises(run.CheckFailure) as caught:
+            run.check_warefac_cli_workflow(self.temp_root())
+        self.assertIn("docs/projects.md: missing direct Warefac CLI workflow", str(caught.exception))
+
     def test_real_repository_has_no_docs_ref_failures(self):
         failures = []
         for name, check in run.CHECKS:
@@ -295,7 +300,7 @@ class CheckFixtureTests(unittest.TestCase):
                 failures.append(f"{name}: {exc}")
         ref_failures = [failure for failure in failures if failure.startswith("refs: ")]
         self.assertEqual([], ref_failures)
-        self.assertEqual(9, len(run.CHECKS))
+        self.assertEqual(10, len(run.CHECKS))
 
 
 if __name__ == "__main__":

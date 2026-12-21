@@ -40,13 +40,13 @@ Each card's briefs and reports go through its project channel, never by direct m
 ## Session start
 
 1. Read `warefac board`. Show each active card per `## Session start` in `docs/projects.md`. On a fourth active card, ask the user which to park.
-2. Read `products/omboard/data/backlog.json` read-only. List items marked Ready for Main, one line each (title, kind, note), plus a count of the rest. If missing, say so in one line.
+2. Read Warefac backlog cards from the board and report their current state. Do not use a separate local backlog file as another source of truth.
 3. If `products/omboard` exists, have Worker check `http://127.0.0.1:4611/` and tell the user one line. If it does not exist, say nothing about omboard.
 
 ## After a verdict
 
 - You decide card and memory updates per `docs/projects.md` and the workspace `AGENTS.md`; Worker writes them.
-- One CardKeeper worker handles all Warefac card updates (via `tools/warefac-reporter/report.js`) in a session, on your exact orders.
+- One assigned worker handles Warefac card changes in a session, on your exact orders. The worker authenticates with `warefac auth` and uses `warefac card create`, `warefac card update`, or `warefac card move` as approved. The new server version required for writes is not deployed yet.
 - Before parking a card as done, check that no agent still works on it.
 - Take Planner escalations and held decisions to the user. Forward the user's answers to Planner as corrections.
 

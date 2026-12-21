@@ -1,14 +1,14 @@
 # Products and project cards
 
-Warefac is the source of truth for project cards, their history, and live agent activity. Read the current board with `warefac board` or `GET /api/v1/board`. The workspace reporter sends events to Warefac and keeps unsent events in its local outbox when the monitor is unavailable.
+Warefac is the source of truth for project and backlog cards and their history. Read the current board with `warefac board` or `GET /api/v1/board`. Direct card writes require the new Warefac server version, which is committed locally but not deployed yet.
 
 ## Products and projects
 
 - A **product** is one folder under `products/`; it is a self-contained application, installation, or repository.
 - A **project** is one change inside a product, such as a feature, bug fix, or improvement. Each project has one card. A small single-purpose product gets one card for its current work.
-- Use the exact card name `<product> / <project>` in Warefac events and as the first line of each planner brief. omboard uses that name to link the card and its live agents.
+- Use the exact card title `<product> / <project>` and the same text as the first line of each planner brief. omboard uses that name to link the card.
 
-## Card fields and events
+## Card fields
 
 Cards keep these meanings:
 
@@ -19,34 +19,40 @@ Cards keep these meanings:
 - `Needs you`: `nothing` or one question or instruction for the user.
 - `status`: the card's active or parked state.
 
-Only Main decides or changes card content. A worker sends Main's approved card changes with the Warefac reporter. Never rewrite `Goal`, `Why`, or `Done when` without the owner's agreement. Agents report status, needs, decisions, results, and their own activity as explicit events.
+Only Main decides or changes card content. An assigned worker runs Main's approved direct CLI command. Never rewrite `Goal`, `Why`, or `Done when` without the owner's agreement.
 
-Run the reporter from the workspace root. Each `--event` value is JSON with `project`, `type`, and `data`; it may also include `id` and `at`:
+Authenticate before writing:
 
-    rtk proxy node tools/warefac-reporter/report.js --event '{"project":"alpha / one","type":"status.changed","data":{"status":"active"}}'
+    warefac auth
 
-Use `project.created` or `project.changed` for approved card fields, `status.changed` for status, `needs.changed` for `Needs you`, `decision.recorded` for a decision, and `result.recorded` for a result. Use `agent.activity` for live per-card agent status. Its `data` contains `agent`, `state` (`sent`, `working`, `verdict`, or `done`), and a short `step`.
+Use these supported commands from the workspace root:
 
-The reporter also accepts `--seed projects-page-concept.json`. It sends the preserved Echocraft active card as `project.created`. Use this to restore that card if needed; do not copy its fields into another store.
+    warefac card create <project|backlog> --title <title> [--source <name>] [--goal <text>] [--why <text>] [--done-when <text>] [--now <text>] [--needs-you <text>] [--status <text>]
+    warefac card update <card-id> [--goal <text>] [--why <text>] [--done-when <text>] [--now <text>] [--needs-you <text>] [--status <text>] [--updated <text>]
+    warefac card move <card-id> --column <backlog|in_progress|needs_review|done> [--needs-you <text>]
+
+Warefac returns IDs in the form `card@<source>/<title>`. Treat the `card@` prefix as reserved: do not start a title with it. Warefac rejects titles in the full-ID form. Cards cannot be renamed; `card update` has no title option. Use the exact returned ID for later updates and moves. Legacy numeric IDs remain supported.
+
+Moving a card to `needs_review` also requires `--needs-you <text>`.
 
 ## Starting a project
 
-1. The user tells Main the idea, or marks an omboard backlog item Ready for Main.
-2. Main agrees the card's `Goal`, `Why`, and `Done when` with the user. For a clear change in an existing product, Main does not wait for a separate “ok”; an assigned worker sends the approved `project.created` event and Main starts the planner.
+1. The user tells Main the idea, or a Warefac backlog card is ready for project work.
+2. Main and the user agree the card's `Goal`, `Why`, and `Done when` fields. For a clear change in an existing product, Main does not wait for a separate "ok"; an assigned worker runs the approved `warefac card create` command and Main starts the planner.
 3. Ask first before creating a new product folder or repository, starting a fourth active project, resolving an unclear scope, or taking an irreversible, paid, install, push, or publish action.
-4. A backlog item is not a card. Main reports Ready items at session start. After a card is created, a worker links the backlog item with `node bin/backlog.js link <id> "<product> / <project>"` in the board repository or worktree. The backlog remains omboard's own data.
+4. A backlog item is a Warefac card. Main reports backlog cards at session start. When project work begins, an assigned worker updates or moves the existing card with the exact approved CLI command.
 
 ## Active limit
 
-Keep at most three active cards across the workspace. Before a fourth starts, Main asks the user which active card to park. A parked card gets no agent work. Main records any held question through `needs.changed` and surfaces it when the card resumes.
+Keep at most three active cards across the workspace. Before a fourth starts, Main asks the user which active card to park. A parked card gets no agent work. Main records any held question in the card's `Needs you` field with an approved CLI update and surfaces it when the card resumes.
 
-After each verdict, Main decides the approved `Now`, `Needs you`, status, decision, or result updates. An assigned worker sends those events through the reporter. One writer owns each repository or working tree at a time.
+After each verdict, Main decides the approved `Now`, `Needs you`, or status updates. An assigned worker applies those card changes with the direct CLI. One writer owns each repository or working tree at a time.
 
 ## Session start
 
 At session start, Main reads `warefac board` and shows each active card's product, goal, status, and user need, up to five lines each. On a fourth active card, Main asks which one to park before more work starts.
 
-`plans/<task>/` holds work in progress only; it is not the source of truth. Before deleting a task folder, move lasting behavior into code and tests, decisions into an appropriate event, and approved status into Warefac. The planner lists what must move; the assigned worker sends the events and removes the task folder after the review is answered, when it has one. Keep review screenshots or recordings until the review is answered or the project closes.
+`plans/<task>/` holds work in progress only; it is not the source of truth. Before deleting a task folder, move lasting behavior into code and tests, decisions into the repository's decision record when one exists, and approved card state into Warefac. The planner lists what must move; the assigned worker applies approved card changes with the CLI and removes the task folder after the review is answered, when it has one. Keep review screenshots or recordings until the review is answered or the project closes.
 
 ## Plans are temporary
 
@@ -54,4 +60,4 @@ A folder that must stay longer needs a non-empty `keep.md` explaining why. `pyth
 
 ## Editing cards
 
-Only Main decides the card's content. An assigned worker sends Main's approved card changes through the reporter. Agents must not rewrite `Goal`, `Why`, or `Done when` without the owner's agreement.
+Only Main decides the card's content. An assigned worker uses the direct CLI only for Main-approved card changes. Agents must not rewrite `Goal`, `Why`, or `Done when` without the owner's agreement. The direct write commands require the new Warefac server version, which is not deployed yet.

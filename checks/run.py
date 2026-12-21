@@ -731,6 +731,42 @@ def check_retired_projects_references(root: Path):
         raise CheckFailure("; ".join(errors))
 
 
+def check_warefac_cli_workflow(root: Path):
+    required = {
+        "docs/projects.md": (
+            "warefac auth",
+            "warefac card create <project|backlog>",
+            "warefac card update <card-id>",
+            "warefac card move <card-id>",
+            "card@<source>/<title>",
+            "card@` prefix as reserved",
+            "cards cannot be renamed",
+            "not deployed yet",
+        ),
+        "openbot/agents/worker/AGENTS.md": (
+            "warefac auth",
+            "warefac card create",
+            "warefac card update",
+            "warefac card move",
+            "card@` prefix",
+            "cards cannot be renamed",
+            "not deployed yet",
+        ),
+    }
+    errors = []
+    for rel, phrases in required.items():
+        path = root / rel
+        if not path.is_file():
+            errors.append(f"{rel}: missing direct Warefac CLI workflow")
+            continue
+        text = read_text(path).lower()
+        for phrase in phrases:
+            if phrase.lower() not in text:
+                errors.append(f"{rel}: missing `{phrase}`")
+    if errors:
+        raise CheckFailure("; ".join(errors))
+
+
 CHECKS = [
     ("agents_budget", check_agents_budget),
     ("refs", check_refs),
@@ -739,6 +775,7 @@ CHECKS = [
     ("hygiene", check_hygiene),
     ("memory_format", check_memory),
     ("retired_projects_references", check_retired_projects_references),
+    ("warefac_cli_workflow", check_warefac_cli_workflow),
     ("plans_leftovers", check_plans_leftovers),
     ("openbot_temp_leftovers", check_openbot_temp_leftovers),
 ]

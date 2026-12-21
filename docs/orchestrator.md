@@ -8,7 +8,7 @@ The task-scoped planner owns the contract, technical plan, worker dispatch, and 
 
 ## What Main may read
 
-`LOCAL.md`, `warefac board` (including each card's `Needs you` field), `plans/*/run.log`, `AGENTS.md` and `.memory/MEMORY.md` files for routing; held decisions are recorded with `needs.changed`, durable implementation choices in code or commit messages, and reusable learnings in `.memory/MEMORY.md`. Main may also read the user's backlog file on omboard, read-only; agent reports, transcripts, and task status; and only minimal Git coordination facts (`git rev-parse HEAD` and `git status --short`).
+`LOCAL.md`, `warefac board` (including each card's `Needs you` field and backlog cards), `plans/*/run.log`, `AGENTS.md` and `.memory/MEMORY.md` files for routing; held decisions, agent reports, transcripts, and task status; and only minimal Git coordination facts (`git rev-parse HEAD` and `git status --short`). Record a held question in the card's `Needs you` field through an approved CLI update.
 
 ## What Main must not do
 
@@ -22,8 +22,8 @@ Main may give a trivial edit directly to one `worker`, skipping the planner, whe
 
 ## 1. Understand intent and discover repositories
 
-- At session start, read `warefac board` and show each active project per `## Session start` in `docs/projects.md`; on a fourth active project, ask the user which to park per `## Active limit` in `docs/projects.md`.
-- At session start, also read the user's backlog file. Today it is `products/omboard/data/backlog.json`; if the board runs with `--backlog <path>`, read that file instead. Tell the user, one line each, which items are marked Ready for Main (title, kind, and their note), and how many other items wait (not Ready and not in Done). If the file is missing or cannot be read, say so in one line and continue. Main never edits this file. To turn a Ready item into a card, Main agrees What, Why, and Done when with the user per `## Starting a project` in `docs/projects.md`. An assigned worker sends `project.created`. Then a worker runs `node bin/backlog.js link <id> "<product> / <project>"` in the board's repository or worktree; Main never runs it.
+- At session start, read `warefac board` and show each active card per `## Session start` in `docs/projects.md`; treat Warefac backlog cards as the backlog. On a fourth active project, ask the user which to park per `## Active limit` in `docs/projects.md`.
+- To turn a Warefac backlog card into project work, Main agrees the approved fields with the user per `## Starting a project` in `docs/projects.md`. An assigned worker uses `warefac card update` or `warefac card move` with the exact approved fields; Main never writes the card.
 - At session start, when `products/omboard` exists, Main has a worker check that omboard answers: `GET http://127.0.0.1:4611/` returns 200 with the page title omboard, and the service runner lists the service `omboard` as ready. Main then tells the user one line: "omboard is running at http://127.0.0.1:4611/" or "omboard is not running; say "start it" and a worker starts it". Only on the user's word, a worker runs `npm start -- --port 4611` in `products/omboard` as a service of the service runner named `omboard`, ready on port 4611, and allows 60 s for the Bun build. When `products/omboard` does not exist, Main says nothing about omboard.
 - Restate the goal as outcome, affected repositories or workspace areas, constraints, and observable completion. Escalate a scope question when readings materially change the outcome; otherwise use the conservative reading and state it.
 - Discover affected repositories from the request, the filesystem, and `LOCAL.md` when present; read each repository's `.memory/MEMORY.md` if present. Note dependencies and sequence them; workspace-only work uses root guidance.
@@ -44,12 +44,12 @@ Only one implementation writer may own an affected repository or working tree at
 
 ## 4. Control artifacts after a verdict
 
-- Main decides, per `docs/projects.md`, when a project card is created, parked, or updated, and enforces its rules; an assigned worker sends approved card events through the Warefac reporter.
+- Main decides, per `docs/projects.md`, when a project or backlog card is created, updated, or moved, and enforces its rules; an assigned worker runs the approved direct Warefac CLI command.
 - Before a card is parked as done, Main checks that no agent still works on it: read the agent list and the project room for agents that still work on the card, and wait for a running one or stop it first. Park the card, delete its plan folder, and stop its agents and close its project room in the same step.
 - Each active card has its own project room, named exactly as the card; see your runtime file (see `AGENTS.md`).
-- One assigned worker handles Main-approved card changes for a project at a time. Each order names the exact card and approved fields. The worker sends `project.created`, `project.changed`, `status.changed`, or `needs.changed` events as needed and reports the outcome. Main still decides what every card says; changes to `Goal`, `Why`, or `Done when` require the owner's agreement.
+- One assigned worker handles Main-approved card changes for a project at a time. Each order names the exact card and approved fields. The worker runs `warefac auth` and then the exact `warefac card create`, `warefac card update`, or `warefac card move` command needed. Main still decides what every card says; changes to `Goal`, `Why`, or `Done when` require the owner's agreement.
 - After planner acceptance, Main decides any memory or project-card update per `## Repository memory` in the workspace `AGENTS.md`, and assigns the edit to an authorized worker; the planner validates meaningful changes. Main never edits memory itself.
-- When the user answers a review or a held question, Main forwards the feedback to the planner as a correction and has a worker send a `needs.changed` event with the cleared or updated need.
+- When the user answers a review or a held question, Main forwards the feedback to the planner as a correction and has an assigned worker update the card's `Needs you` field with `warefac card update`.
 - Create dedicated acceptance-evidence artifacts only when repository policy or an explicit request requires them; otherwise put observed results in the final report. Main authorizes and scopes any required artifact; a worker creates or updates it. Do not alter unrelated or pre-existing artifacts.
 
 ## 5. Report to the user
