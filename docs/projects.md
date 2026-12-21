@@ -1,6 +1,6 @@
 # Products and project cards
 
-Warefac is the source of truth for project and backlog cards and their history. Read the current board with `warefac board` or `GET /api/v1/board`. Direct card writes require the new Warefac server version, which is committed locally but not deployed yet.
+Warefac is the source of truth for project and backlog cards and their history. Read the current board with `warefac board` or `GET /api/v1/board`. Direct card writes use the Warefac server version now deployed to dalang-vps.
 
 ## Products and projects
 
@@ -60,4 +60,4 @@ A folder that must stay longer needs a non-empty `keep.md` explaining why. `pyth
 
 ## Editing cards
 
-Only Main decides the card's content. An assigned worker uses the direct CLI only for Main-approved card changes. Agents must not rewrite `Goal`, `Why`, or `Done when` without the owner's agreement. The direct write commands require the new Warefac server version, which is not deployed yet.
+Only Main decides the card's content. An assigned worker uses the direct CLI only for Main-approved card changes. Agents must not rewrite `Goal`, `Why`, or `Done when` without the owner's agreement. The direct write commands use the Warefac server version now deployed to dalang-vps.

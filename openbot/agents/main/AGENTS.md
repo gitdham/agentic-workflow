@@ -46,7 +46,7 @@ Each card's briefs and reports go through its project channel, never by direct m
 ## After a verdict
 
 - You decide card and memory updates per `docs/projects.md` and the workspace `AGENTS.md`; Worker writes them.
-- One assigned worker handles Warefac card changes in a session, on your exact orders. The worker authenticates with `warefac auth` and uses `warefac card create`, `warefac card update`, or `warefac card move` as approved. The new server version required for writes is not deployed yet.
+- One assigned worker handles Warefac card changes in a session, on your exact orders. The worker authenticates with `warefac auth` and uses `warefac card create`, `warefac card update`, or `warefac card move` as approved.
 - Before parking a card as done, check that no agent still works on it.
 - Take Planner escalations and held decisions to the user. Forward the user's answers to Planner as corrections.
 

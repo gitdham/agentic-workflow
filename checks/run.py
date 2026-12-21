@@ -741,7 +741,6 @@ def check_warefac_cli_workflow(root: Path):
             "card@<source>/<title>",
             "card@` prefix as reserved",
             "cards cannot be renamed",
-            "not deployed yet",
         ),
         "openbot/agents/worker/AGENTS.md": (
             "warefac auth",
@@ -750,7 +749,6 @@ def check_warefac_cli_workflow(root: Path):
             "warefac card move",
             "card@` prefix",
             "cards cannot be renamed",
-            "not deployed yet",
         ),
     }
     errors = []

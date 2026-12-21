@@ -24,7 +24,7 @@ Read this when you have OpenBot tools. The core docs use neutral words; this pag
 
 ## Warefac cards
 
-Use the direct Warefac CLI for approved project and backlog card work, as described in `docs/projects.md`. An assigned worker runs `warefac auth`, then the exact approved `warefac card create`, `warefac card update`, or `warefac card move` command. The new server version required for writes is not deployed yet. Do not use local files as another card or backlog store.
+Use the direct Warefac CLI for approved project and backlog card work, as described in `docs/projects.md`. An assigned worker runs `warefac auth`, then the exact approved `warefac card create`, `warefac card update`, or `warefac card move` command. Do not use local files as another card or backlog store.
 
 ## Other rules
 
