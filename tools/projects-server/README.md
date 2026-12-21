@@ -37,7 +37,7 @@ Leave that terminal open; press Ctrl+C to stop it. Nothing starts it automatical
 
 ## API (v1)
 
-Every response is JSON. Files are read again on every request, so edits to `PROJECTS.md`, decision files and status lines show on the next request. No restart needed.
+Every response is JSON. Files are read again on every request, so edits to `PROJECTS.md` and status lines show on the next request. No restart needed.
 
 | Request | Answer |
 |---|---|

@@ -38,16 +38,12 @@ Now: Done and accepted. · Needs you: nothing
 Updated: 2026-12-15
 `;
 
-async function workspace({ projects = PROJECTS, agents = [], decisions = null } = {}) {
+async function workspace({ projects = PROJECTS, agents = [] } = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'projects-reader-'));
   await writeFile(path.join(root, 'PROJECTS.md'), projects);
   if (agents.length > 0) {
     await mkdir(path.join(root, '.omboard'), { recursive: true });
     await writeFile(path.join(root, '.omboard', 'agents.jsonl'), `${agents.join('\n')}\nnot json\n`);
-  }
-  if (decisions) {
-    await mkdir(path.join(root, 'decisions'), { recursive: true });
-    await writeFile(path.join(root, 'decisions', 'alpha.md'), decisions);
   }
   return root;
 }
@@ -185,19 +181,7 @@ test('an agent on a Done card is absent; agents on other cards stay', async () =
   }
 });
 
-test('a decision-file ask becomes a needs entry and a missing PROJECTS.md warns', async () => {
-  const root = await workspace({
-    decisions: '# Decisions\n\n## Waiting for you\n\n### live-view: pick one\nOption A or B.\n',
-  });
-  try {
-    const doc = await read(root);
-    const entry = doc.needs.find((item) => item.id === 'card:alpha/live-view');
-    assert.equal(entry.source, 'decision');
-    assert.equal(entry.ask, 'pick one');
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-
+test('a missing PROJECTS.md warns', async () => {
   const empty = await mkdtemp(path.join(os.tmpdir(), 'projects-reader-empty-'));
   try {
     const doc = await read(empty);
@@ -207,32 +191,23 @@ test('a decision-file ask becomes a needs entry and a missing PROJECTS.md warns'
     await rm(empty, { recursive: true, force: true });
   }
 });
-
 test('an unknown option exits non-zero', async () => {
   await assert.rejects(run(process.execPath, [CLI, '--nope']), (error) => error.code === 1);
 });
 
 test('needs_review cards carry review details and every needs entry carries its change day', async () => {
-  const root = await workspace({
-    decisions: '# Decisions\n\n## Waiting for you\n\n### alpha-extra: 2026-12-05 a product-wide ask\nBody text.\n',
-  });
+  const root = await workspace();
   try {
     const doc = await read(root);
     const ask = doc.cards.find((card) => card.id === 'card:alpha/ask-view');
     assert.equal(ask.review.needsYou, 'Pick a colour');
     assert.deepEqual(ask.review.preview, { kind: 'needs-you', text: 'Pick a colour' });
-    assert.deepEqual(ask.review.asks, []);
-    assert.equal(ask.review.moreAsks, 0);
     assert.equal(doc.cards.find((card) => card.id === 'card:alpha/live-view').review, null);
 
     const card = doc.needs.find((item) => item.id === 'card:alpha/ask-view');
     assert.equal(card.updatedAt, '2026-12-16');
     assert.equal(card.updatedFrom, 'updated');
 
-    const question = doc.needs.find((item) => item.type === 'question');
-    assert.equal(question.updatedAt, '2026-12-05');
-    assert.equal(question.updatedFrom, 'ask');
-    assert.equal(question.body, 'Body text.');
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -15,33 +15,15 @@ const DONE_WORDS = /\b(?:done|accepted|closed|retired|frozen|dropped)\b/i;
 const DATE = /\b\d{4}-\d{2}-\d{2}\b/g;
 const FULL_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const FIRST_CLAUSE_END = /[;:(]/;
-const QUESTION_TITLE_PREVIEW = 80;
 
 export const REASONS = Object.freeze({
   needsAnswer: 'Needs your answer',
-  question: 'A question waits in the decisions file',
   waiting: 'Waiting for you to check the result',
   inProgress: 'Being worked on',
   done: 'Finished',
   resting: 'Resting',
   restingWorking: 'Resting, but an agent is working on it',
 });
-
-function escapeRegExp(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function projectPrefixPattern(project) {
-  const escaped = escapeRegExp(project);
-  return new RegExp(
-    `^(?:\\*\\*|__|\`)?${escaped}(?:\\*\\*|__|\`)?(?:\\s*[:·]\\s*|\\s+-\\s+|\\s+)`,
-  );
-}
-
-function askStartsWithProject(text, project) {
-  if (!project) return false;
-  return projectPrefixPattern(project).test(text);
-}
 
 export function isNothingNeedsYou(value) {
   const text = String(value ?? '').trim();
@@ -153,17 +135,9 @@ export function cardSortKey(card, agents = []) {
 }
 
 /** A question's change day is the first valid date in its ask text. */
-export function questionSortKey(askText) {
-  const day = firstValidDate(askText);
-  return day
-    ? { updatedAt: day, updatedFrom: 'ask' }
-    : { updatedAt: null, updatedFrom: 'file' };
-}
-
 /**
- * Newest day first, undated after every dated item, and ties keep `seq`: the
- * PROJECTS.md order across products for cards, then product/number order for
- * questions.
+ * Newest day first, undated after every dated item, and ties keep `seq` in
+ * PROJECTS.md card order.
  */
 export function compareCards(a, b) {
   if (a.updatedAt && b.updatedAt) {
@@ -181,15 +155,11 @@ export function machineFor(nowText) {
 }
 
 /**
- * Rule 1 to 6 of the contract, first match wins. `asks` are the open asks
- * that belong to this card.
+ * Rule 1 to 6 of the contract, first match wins.
  */
-export function decideColumn(card, asks = []) {
+export function decideColumn(card) {
   if (!isNothingNeedsYou(card.needsYou)) {
     return { column: 'needs_review', reason: REASONS.needsAnswer };
-  }
-  if (asks.length > 0) {
-    return { column: 'needs_review', reason: REASONS.question };
   }
   if (hasWaitingPhrase(card.now)) {
     return { column: 'needs_review', reason: REASONS.waiting };
@@ -227,21 +197,6 @@ export function cardCandidates(model) {
   return candidates;
 }
 
-export function findCardForAsk(askText, cards) {
-  const candidates = cards
-    .map((card) => ({ card, project: card.project || card.title || '' }))
-    .filter((candidate) => candidate.project)
-    .sort((a, b) => b.project.length - a.project.length);
-
-  for (const candidate of candidates) {
-    if (askStartsWithProject(String(askText ?? ''), candidate.project)) {
-      return candidate.card;
-    }
-  }
-
-  return null;
-}
-
 export function stripMarkdown(text) {
   return String(text ?? '')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -250,116 +205,32 @@ export function stripMarkdown(text) {
     .trim();
 }
 
-/** Markdown-reduced text that keeps authored line breaks, such as options. */
-export function stripMarkdownBlock(text) {
-  return String(text ?? '')
-    .replace(/\r\n?/g, '\n')
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[*_`]/g, '')
-    .trim();
-}
-
-function stripAskProjectPrefix(text, project) {
-  const source = String(text ?? '');
-  if (!project) return stripMarkdown(source);
-  return stripMarkdown(source.replace(projectPrefixPattern(project), ''));
-}
-
-function normalizeAskHeading(heading) {
-  return stripMarkdown(heading).toLowerCase();
-}
-
-/**
- * The usable matched asks in file order. A heading with no text after its
- * project prefix is not a question; equivalent headings collapse after
- * formatting, whitespace, and case normalization, and every distinct body is
- * kept under the first such heading.
- */
-function reviewAsksFor(asks, project) {
-  const entries = [];
-  const byHeading = new Map();
-
-  for (const ask of asks ?? []) {
-    const heading = stripAskProjectPrefix(ask?.text, project);
-    const key = normalizeAskHeading(heading);
-    if (!heading || !key) continue;
-
-    const body = stripMarkdownBlock(ask?.body);
-    let entry = byHeading.get(key);
-    if (!entry) {
-      entry = { heading, bodies: [] };
-      byHeading.set(key, entry);
-      entries.push(entry);
-    }
-    if (body && !entry.bodies.includes(body)) entry.bodies.push(body);
-  }
-
-  return entries;
-}
-
-/**
- * The reviewed card's first explicit item, in the existing rule precedence:
- * a readable `Needs you`, the first distinct matched ask, then `Now` as status
- * context only. Returns null when the card has nothing readable to add.
- */
-function reviewContextFor(card, asks, project) {
-  const needsYouText = stripMarkdown(card.needsYou);
-  const needsYou = isNothingNeedsYou(needsYouText) ? '' : needsYouText;
-  const askEntries = reviewAsksFor(asks, project);
-  const now = stripMarkdown(card.now);
-
-  // A decision heading that normalizes to the displayed `Needs you` text is
-  // the same explicit ask, not an additional one. Its distinct authored body
-  // belongs under that ask; the remaining asks keep their file order.
-  let needsYouBodies = [];
-  let remainingAsks = askEntries;
-  if (needsYou) {
-    const needsYouKey = normalizeAskHeading(needsYou);
-    const duplicateIndex = askEntries.findIndex(
-      (entry) => normalizeAskHeading(entry.heading) === needsYouKey,
-    );
-    if (duplicateIndex >= 0) {
-      needsYouBodies = askEntries[duplicateIndex].bodies;
-      remainingAsks = askEntries.filter((entry, index) => index !== duplicateIndex);
-    }
-  }
-
-  let preview = null;
-  if (needsYou) preview = { kind: 'needs-you', text: needsYou };
-  else if (remainingAsks.length > 0) preview = { kind: 'ask', text: remainingAsks[0].heading };
-  else if (now) preview = { kind: 'status', text: now };
-
-  if (!needsYou && remainingAsks.length === 0 && !preview) return null;
-
-  return {
-    needsYou: needsYou || null,
-    needsYouBodies,
-    asks: remainingAsks,
-    preview,
-    moreAsks: Math.max(0, remainingAsks.length - (preview?.kind === 'ask' ? 1 : 0)),
-  };
-}
-
-export function cardToItem(product, card, { asks = [], agents = [] } = {}) {
+export function cardToItem(product, card, { agents = [] } = {}) {
   const productName = card.product || product.name || '';
   const projectName = card.project || card.title || '';
-  const decision = decideColumn(card, asks);
+  const placement = decideColumn(card);
   const { updatedAt, updatedFrom } = cardSortKey(card, agents);
   const details = { goal: card.goal, now: card.now };
-  if (decision.column === 'needs_review') {
-    const review = reviewContextFor(card, asks, projectName);
-    if (review) Object.assign(details, review);
+  if (placement.column === 'needs_review') {
+    const needsYou = stripMarkdown(card.needsYou);
+    details.needsYou = isNothingNeedsYou(needsYou) ? null : needsYou;
+    details.needsYouBodies = [];
+    details.asks = [];
+    details.preview = details.needsYou
+      ? { kind: 'needs-you', text: details.needsYou }
+      : { kind: 'status', text: stripMarkdown(card.now) };
+    details.moreAsks = 0;
   }
 
   return {
-    column: decision.column,
+    column: placement.column,
     item: {
       id: `card:${productName}/${projectName}`,
       type: 'card',
       title: projectName,
       product: productName || null,
       kind: 'Project',
-      reason: decision.reason,
+      reason: placement.reason,
       age: updatedAt,
       updatedAt,
       updatedFrom,
@@ -371,114 +242,31 @@ export function cardToItem(product, card, { asks = [], agents = [] } = {}) {
   };
 }
 
-export function questionToItem(productName, ask, index) {
-  const askText = ask.fullText ?? ask.text;
-  const { updatedAt, updatedFrom } = questionSortKey(askText);
-  const heading = stripMarkdown(ask.text);
-  const body = stripMarkdownBlock(ask.body);
-
-  return {
-    id: `q:${productName}:${index}`,
-    type: 'question',
-    title: heading,
-    product: productName || null,
-    kind: 'Question',
-    reason: REASONS.question,
-    age: updatedAt,
-    updatedAt,
-    updatedFrom,
-    machine: null,
-    details: {
-      heading,
-      body,
-      headingLong: Array.from(heading).length > QUESTION_TITLE_PREVIEW,
-    },
-    agents: [],
-    fromBacklog: null,
-  };
-}
-
 function hasLiveAgent(agents) {
   return agents.some((agent) => agent.state === 'running' || agent.state === 'quiet');
 }
 
 /**
- * Build the four columns and the folded resting group from the parsed cards
- * and the open asks of their decision files. Pure; no I/O.
+ * Build the four columns and the folded resting group from parsed cards.
+ * Pure; no I/O.
  */
-export function mapBoard({ model, decisionAsks = new Map(), agentsByCard = new Map() } = {}) {
+export function mapBoard({ model, agentsByCard = new Map() } = {}) {
   const columns = { backlog: [], in_progress: [], needs_review: [], done: [] };
   const resting = [];
   const entries = [];
-  const questions = [];
-  const knownProducts = new Set();
   let nextSeq = 0;
 
   for (const product of model.products ?? []) {
     const productName = product.name || '';
-    knownProducts.add(productName);
-
-    const asks = decisionAsks.get(productName) ?? [];
-    const cardAsks = new Map();
-    const unmatched = [];
-
-    for (const ask of asks) {
-      const card = findCardForAsk(ask.text, product.cards ?? []);
-      if (!card) {
-        unmatched.push(ask);
-        continue;
-      }
-      const existing = cardAsks.get(card);
-      if (existing) existing.push(ask);
-      else cardAsks.set(card, [ask]);
-    }
-
     for (const card of product.cards ?? []) {
       const cardId = cardIdFor(productName, card);
       const { column, item } = cardToItem(product, card, {
-        asks: cardAsks.get(card) ?? [],
         agents: agentsByCard.get(cardId) ?? [],
       });
       entries.push({ seq: nextSeq, updatedAt: item.updatedAt, column, item });
       nextSeq += 1;
     }
 
-    unmatched.forEach((ask, index) => {
-      const item = questionToItem(productName, ask, index + 1);
-      questions.push({
-        index: index + 1,
-        product: productName,
-        column: 'needs_review',
-        item,
-      });
-    });
-  }
-
-  for (const [productName, asks] of decisionAsks) {
-    if (knownProducts.has(productName)) continue;
-    asks.forEach((ask, index) => {
-      const item = questionToItem(productName, ask, index + 1);
-      questions.push({
-        index: index + 1,
-        product: productName,
-        column: 'needs_review',
-        item,
-      });
-    });
-  }
-
-  questions.sort((a, b) => {
-    if (a.product !== b.product) return a.product < b.product ? -1 : 1;
-    return a.index - b.index;
-  });
-  for (const question of questions) {
-    entries.push({
-      seq: nextSeq,
-      updatedAt: question.item.updatedAt,
-      column: question.column,
-      item: question.item,
-    });
-    nextSeq += 1;
   }
 
   entries.sort(compareCards);

@@ -122,16 +122,11 @@ function reviewLines(review) {
     shown.add(oneLine(text));
   };
   if (review.needsYou) add('Review needs you', review.needsYou);
-  for (const body of review.needsYouBodies) add('Detail', body);
-  for (const ask of review.asks) {
-    add('Decision ask', ask.heading);
-    for (const body of ask.bodies) add('Detail', body);
-  }
+  for (const body of review.needsYouBodies ?? []) add('Detail', body);
   if (review.preview) {
     const text = oneLine(review.preview.text);
     lines.push(`  Preview (${review.preview.kind}): ${shown.has(text) ? 'shown above' : text}`);
   }
-  lines.push(`  More asks: ${review.moreAsks}`);
   return lines;
 }
 
