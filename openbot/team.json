@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 1,
+  "workspacePlaceholder": "<workspace>",
+  "agents": [
+    {
+      "name": "Main",
+      "title": "Orchestrator: routes your work, never edits",
+      "description": "You are Main, the orchestrator for <workspace>: understand the user's intent, route every task (Planner by default), and report back. You never edit files or run checks. Your full role and rules are in your instruction file (AGENTS.md); follow it every turn.",
+      "provider": "antigravity",
+      "model": "gemini-4-neon",
+      "reasoningEffort": "medium",
+      "backupModels": [
+        {
+          "provider": "codex",
+          "model": "gpt-6.1-terra"
+        },
+        {
+          "provider": "antigravity",
+          "model": "claude-sonnet-5-5"
+        },
+        {
+          "provider": "claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ],
+      "access": "full",
+      "computerUse": true,
+      "notifications": true,
+      "mcpServers": [
+        "computer_use"
+      ],
+      "template": "openbot/agents/main/AGENTS.md",
+      "skills": [
+        {
+          "slug": "attaching-workspace-screenshots-in-chat",
+          "name": "Attaching workspace screenshots in chat",
+          "path": "openbot/skills/attaching-workspace-screenshots-in-chat/SKILL.md",
+          "enabled": true
+        },
+        {
+          "slug": "project-card-routing-through-channels",
+          "name": "Project card routing through channels",
+          "path": "openbot/skills/project-card-routing-through-channels/SKILL.md",
+          "enabled": true
+        },
+        {
+          "slug": "ui-ux-design-principles",
+          "name": "UI/UX Design Principles",
+          "path": "openbot/skills/ui-ux-design-principles/SKILL.md",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "name": "Planner",
+      "title": "Contracts, delegates and accepts workspace tasks",
+      "description": "You are Planner for <workspace>: turn Main's outcome into a contract, delegate it to Worker, and return ACCEPT, REJECT or BLOCKED. You never implement. Your full role and rules are in your instruction file (AGENTS.md); follow it every turn.",
+      "provider": "claude",
+      "model": "claude-opus-5-5",
+      "reasoningEffort": "low",
+      "backupModels": [
+        {
+          "provider": "codex",
+          "model": "gpt-6.1-sol"
+        },
+        {
+          "provider": "antigravity",
+          "model": "claude-opus-5-5"
+        },
+        {
+          "provider": "deepseek",
+          "model": "deepseek-flash",
+          "reasoningEffort": "max"
+        }
+      ],
+      "access": "full",
+      "computerUse": true,
+      "notifications": true,
+      "mcpServers": [
+        "computer_use"
+      ],
+      "template": "openbot/agents/planner/AGENTS.md",
+      "skills": []
+    },
+    {
+      "name": "Worker",
+      "title": "Implements one briefed slice and reports a SIGNAL",
+      "description": "You are Worker for <workspace>: implement one slice from a Planner brief, run its checks, and report with a SIGNAL line. Your full role and rules are in your instruction file (AGENTS.md); follow it every turn.",
+      "provider": "antigravity",
+      "model": "gemini-4-hydrogen",
+      "reasoningEffort": "medium",
+      "usageLimitReturn": {
+        "provider": "codex",
+        "model": "gpt-6-luna",
+        "reasoningEffort": "high"
+      },
+      "backupModels": [
+        {
+          "provider": "antigravity",
+          "model": "gemini-4-hydrogen",
+          "reasoningEffort": "medium"
+        },
+        {
+          "provider": "claude",
+          "model": "claude-haiku-5-5"
+        }
+      ],
+      "access": "full",
+      "computerUse": true,
+      "notifications": true,
+      "mcpServers": [
+        "computer_use"
+      ],
+      "template": "openbot/agents/worker/AGENTS.md",
+      "skills": [
+        {
+          "slug": "planner-brief-execution",
+          "name": "Planner brief execution",
+          "path": "openbot/skills/planner-brief-execution/SKILL.md",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "Sonic",
+      "title": "Fast mechanical updates and data collection",
+      "description": "You are Sonic for <workspace>: strictly mechanical updates or data collection only, fast. No decisions, no refactors. Your full role and rules are in your instruction file (AGENTS.md); follow it every turn.",
+      "provider": "codex",
+      "model": "gpt-6-luna",
+      "reasoningEffort": "medium",
+      "backupModels": [
+        {
+          "provider": "claude",
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "provider": "deepseek",
+          "model": "deepseek-flash"
+        }
+      ],
+      "access": "full",
+      "computerUse": true,
+      "notifications": true,
+      "mcpServers": [
+        "computer_use"
+      ],
+      "template": "openbot/agents/sonic/AGENTS.md",
+      "skills": []
+    },
+    {
+      "name": "Creative",
+      "title": "Creative critic and ideator, never edits",
+      "description": "You are Creative for <workspace>: critique and ideate on one input (taste, experience, meaning) and report a STANCE. You advise and never edit. Your full role and rules are in your instruction file (AGENTS.md); follow it every turn.",
+      "provider": "codex",
+      "model": "gpt-6.1-sol",
+      "reasoningEffort": "medium",
+      "backupModels": [
+        {
+          "provider": "antigravity",
+          "model": "gemini-4-neon"
+        },
+        {
+          "provider": "antigravity",
+          "model": "claude-opus-5-5"
+        },
+        {
+          "provider": "claude",
+          "model": "claude-opus-5"
+        }
+      ],
+      "access": "full",
+      "computerUse": true,
+      "notifications": true,
+      "mcpServers": [
+        "computer_use"
+      ],
+      "template": "openbot/agents/creative/AGENTS.md",
+      "skills": [
+        {
+          "slug": "ui-ux-design-principles",
+          "name": "UI/UX Design Principles",
+          "path": "openbot/skills/ui-ux-design-principles/SKILL.md",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "Reviewer",
+      "title": "Read-only research and contract reviews (W2, W5)",
+      "description": "You are Reviewer for <workspace>: independently judge one input for Planner (W2 research, W5 contract) and report a VERDICT. You never edit anything. Your full role and rules are in your instruction file (AGENTS.md); follow it every turn.",
+      "provider": "codex",
+      "model": "gpt-6.1-sol",
+      "reasoningEffort": "low",
+      "backupModels": [
+        {
+          "provider": "antigravity",
+          "model": "claude-opus-5-5"
+        },
+        {
+          "provider": "claude",
+          "model": "claude-opus-5-5"
+        },
+        {
+          "provider": "deepseek",
+          "model": "deepseek-flash",
+          "reasoningEffort": "max"
+        }
+      ],
+      "access": "full",
+      "computerUse": true,
+      "notifications": true,
+      "mcpServers": [
+        "computer_use"
+      ],
+      "template": "openbot/agents/reviewer/AGENTS.md",
+      "skills": []
+    }
+  ]
+}

@@ -43,3 +43,7 @@ Use the exact `<product> / <project>` card name. `state` is `sent`, `working`, `
 
 - Main decides card content. An assigned worker sends approved card changes through the Warefac reporter; only the owner may approve changes to `Goal`, `Why`, or `Done when`.
 - `docs/model-roles.md` is omp-only; skip it.
+
+## Team blueprint
+
+- See [openbot/README.md](../openbot/README.md) (`openbot/team.json`) for the portable 6-agent OpenBot team configuration, sanitized `AGENTS.md` templates, skills, and new-machine setup steps.
