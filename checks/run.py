@@ -51,13 +51,14 @@ ACTIVE_LIMIT = 3
 BUNDLED_AGENTS = frozenset({"scout", "sonic", "worker", "reviewer", "designer"})
 REQUIRED_IGNORES = ("/plans/", "/PROJECTS.md", "/LOCAL.md", "/.omp/mcp.json")
 AGENT_FILES = ("AGENTS.md", "README.md", ".omp/RULES.md", ".memory/MEMORY.md")
+# workspace-setup is the one product whose home is this root repository.
+ROOT_PRODUCTS = frozenset({"workspace-setup"})
 
 # Tokens that are correct by design but may be absent at the workspace root.
 # Add here only an optional or product-relative path, with its justification.
 REF_ALLOWLIST = {
     "PROJECTS.md": "optional Git-ignored project queue; absent in a fresh clone",
     "LOCAL.md": "optional Git-ignored machine notes; absent on another machine",
-    "docs/decisions.md": "product-relative decision file, never a root file",
     ".memory/MEMORY.md": "optional per .omp/RULES.md",
     ".memory/": "optional per .omp/RULES.md",
 }
@@ -134,7 +135,7 @@ def index_blob(root: Path, path: str) -> bytes:
 
 def is_workspace_path(token: str, root: Path) -> bool:
     if token.startswith(
-        ("docs/", ".omp/", ".memory/", "checks/", ".githooks/", "decisions/")
+        ("docs/", ".omp/", ".memory/", "checks/", ".githooks/")
     ):
         return True
     if (
@@ -411,14 +412,10 @@ def check_cards(root: Path, today: datetime.date | None = None):
                 )
             else:
                 seen_products.add(product)
-                if not (
-                    (root / "products" / product).is_dir()
-                    or (root / "decisions" / f"{product}.md").is_file()
-                ):
+                if not (product in ROOT_PRODUCTS or (root / "products" / product).is_dir()):
                     errors.append(
                         f"PROJECTS.md:{lineno}: product `{product}` has no "
-                        f"directory or decision file; create "
-                        f"`products/{product}/` or `decisions/{product}.md`"
+                        f"directory; create `products/{product}/`"
                     )
             continue
 

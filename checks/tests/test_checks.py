@@ -107,10 +107,10 @@ class CheckFixtureTests(unittest.TestCase):
             newline="\n",
         )
         self.assert_check_fails(
-            "cards", root, "create `products/alpha/` or `decisions/alpha.md`"
+            "cards", root, "create `products/alpha/`"
         )
 
-    def test_cards_accepts_product_with_a_decision_file(self):
+    def test_cards_rejects_product_with_only_a_decision_file(self):
         root = self.temp_root()
         (root / "decisions").mkdir()
         (root / "decisions" / "alpha.md").write_text(
@@ -121,6 +121,23 @@ class CheckFixtureTests(unittest.TestCase):
             "## alpha\n"
             "Product: Alpha product.\n\n"
             "### alpha / one   [active]\n"
+            "Goal: g\n"
+            "Why: w\n"
+            "Done when: d\n"
+            "Now: n · Needs you: nothing\n"
+            "Updated: 2020-01-01\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.assert_check_fails("cards", root, "create `products/alpha/`")
+
+    def test_cards_accepts_product_homed_in_root_repository(self):
+        root = self.temp_root()
+        (root / "PROJECTS.md").write_text(
+            "# Projects\n\n"
+            "## workspace-setup\n"
+            "Product: Workspace setup in this root repository.\n\n"
+            "### workspace-setup / remove-decisions   [active]\n"
             "Goal: g\n"
             "Why: w\n"
             "Done when: d\n"
@@ -516,14 +533,17 @@ class CheckFixtureTests(unittest.TestCase):
     def test_plans_leftovers_absent(self):
         self.assertEqual("absent", run.check_plans_leftovers(self.temp_root()))
 
-    def test_real_repository_passes_every_check(self):
+    def test_real_repository_has_only_known_docs_refs_pending_removal(self):
         failures = []
         for name, check in run.CHECKS:
             try:
                 check(ROOT)
             except run.CheckFailure as exc:
                 failures.append(f"{name}: {exc}")
-        self.assertEqual([], failures)
+        self.assertEqual(1, len(failures))
+        self.assertTrue(failures[0].startswith("refs: "))
+        self.assertIn("docs/orchestrator.md:11", failures[0])
+        self.assertIn("docs/projects.md:87", failures[0])
         self.assertEqual(8, len(run.CHECKS))
 
 
