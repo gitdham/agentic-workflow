@@ -533,17 +533,15 @@ class CheckFixtureTests(unittest.TestCase):
     def test_plans_leftovers_absent(self):
         self.assertEqual("absent", run.check_plans_leftovers(self.temp_root()))
 
-    def test_real_repository_has_only_known_docs_refs_pending_removal(self):
+    def test_real_repository_has_no_docs_ref_failures(self):
         failures = []
         for name, check in run.CHECKS:
             try:
                 check(ROOT)
             except run.CheckFailure as exc:
                 failures.append(f"{name}: {exc}")
-        self.assertEqual(1, len(failures))
-        self.assertTrue(failures[0].startswith("refs: "))
-        self.assertIn("docs/orchestrator.md:11", failures[0])
-        self.assertIn("docs/projects.md:87", failures[0])
+        ref_failures = [failure for failure in failures if failure.startswith("refs: ")]
+        self.assertEqual([], ref_failures)
         self.assertEqual(8, len(run.CHECKS))
 
 
