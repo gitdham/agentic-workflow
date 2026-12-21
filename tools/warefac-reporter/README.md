@@ -14,7 +14,7 @@ To seed the preserved active card:
 
 The seed is sent as a `project.created` event from `tools/warefac-reporter/seed/`. `--event` and `--seed` may be repeated. Options: `--url` or `WAREFAC_URL` (default `https://warefac.dammweb.com`), `--root`, and `--data`. Set `WAREFAC_URL` to point at a local or isolated monitor during testing.
 
-The retired PROJECTS.md workflow is not read. `.omboard/agents.jsonl` is still read for unseen agent activity events. `data/` is git-ignored and holds outbox state. Its `key` file is optional and kept for legacy setups; never commit it or `state.json`.
+The retired PROJECTS.md workflow is not read. The reporter also reads `products/omboard/data/backlog.json` and creates a Warefac Backlog card for each unlinked item whose column is `backlog` and whose `card` is `null`. The stable project key is `warefac / backlog-<item id>` and the stable event id is `omboard-backlog:<item id>`, so reruns do not add another card. Linked items and items in other columns are skipped. `.omboard/agents.jsonl` is still read for unseen agent activity events. `data/` is git-ignored and holds outbox state. Its `key` file is optional and kept for legacy setups; never commit it or `state.json`.
 
 ## Set up once
 

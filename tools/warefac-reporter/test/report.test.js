@@ -142,6 +142,56 @@ test('the seed card and agent activity reach the Warefac board without a local c
   assert.match((await space.report(4635)).text, /sent 0, waiting 0$/);
 });
 
+test('unlinked omboard backlog items create one Backlog card and preserve existing cards', async (t) => {
+  const space = await setup(t);
+  await space.start(4635);
+  const active = {
+    project: 'warefac / cli-update-command', type: 'project.created',
+    data: { goal: 'existing active goal', why: 'existing active why', now: 'building', needsYou: 'nothing', status: 'active' },
+  };
+  const done = {
+    project: 'warefac / released-work', type: 'project.created',
+    data: { goal: 'existing done goal', why: 'existing done why', now: 'done: shipped', needsYou: 'nothing', status: 'parked' },
+  };
+  const existing = [active, done];
+  assert.match((await space.report(4635, existing.flatMap((event) => ['--event', JSON.stringify(event)]) )).text, /sent 2, waiting 0$/);
+  const before = await space.get(4635, '/api/v1/board');
+  const existingCards = before.cards.filter((card) => existing.some((event) => event.project === card.title));
+
+  const backlog = [
+    {
+      id: 'wfsuicab', title: 'warefac: UI improvement (settings layout and shadcn)',
+      note: '1. Warefac settings page should have the same container layout as the CLI setup page. 2. Transform the UI, just use shadcn.',
+      column: 'backlog', card: null,
+    },
+    { id: 'skip-linked', title: 'linked item', column: 'backlog', card: 'warefac / linked-project' },
+    { id: 'skip-active', title: 'active queue item', column: 'in_progress', card: null },
+    { id: 'skip-done', title: 'finished queue item', column: 'done', card: null },
+  ];
+  const backlogFile = path.join(space.root, 'products', 'omboard', 'data', 'backlog.json');
+  await mkdir(path.dirname(backlogFile), { recursive: true });
+  await writeFile(backlogFile, `${JSON.stringify({ version: 1, items: backlog })}\n`);
+
+  assert.match((await space.report(4635)).text, /sent 1, waiting 0$/);
+  const first = await space.get(4635, '/api/v1/board');
+  const backlogCards = first.cards.filter((card) => card.title === 'warefac / backlog-wfsuicab');
+  assert.equal(backlogCards.length, 1);
+  assert.equal(backlogCards[0].column, 'backlog');
+  assert.equal(backlogCards[0].goal, backlog[0].title);
+  assert.equal(backlogCards[0].why, backlog[0].note);
+  assert.deepEqual(first.cards.filter((card) => existing.some((event) => event.project === card.title)), existingCards);
+  assert.equal(first.cards.length, existingCards.length + 1);
+
+  assert.match((await space.report(4635)).text, /sent 1, waiting 0$/);
+  const second = await space.get(4635, '/api/v1/board');
+  const repeated = second.cards.filter((card) => card.title === 'warefac / backlog-wfsuicab');
+  assert.equal(repeated.length, 1);
+  assert.deepEqual(second.cards.filter((card) => existing.some((event) => event.project === card.title)), existingCards);
+  const history = await space.get(4635, `/projects/${repeated[0].line}/history`);
+  assert.equal(history.events.length, 1);
+  assert.equal(history.events[0].id, 'omboard-backlog:wfsuicab');
+});
+
 test('explicit event options are queued and delivered', async (t) => {
   const space = await setup(t);
   await space.start(4636);

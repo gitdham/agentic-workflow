@@ -112,6 +112,24 @@ async function collect(root, state, options) {
     add(card.project, 'project.created', card.data, { id: card.id ?? randomUUID(), at: card.at ?? now });
   }
 
+  const backlogText = await readOptional(path.join(root, 'products', 'omboard', 'data', 'backlog.json'));
+  if (backlogText !== null) {
+    const backlog = JSON.parse(backlogText);
+    for (const item of backlog.items ?? []) {
+      const id = typeof item?.id === 'string' ? item.id.trim() : '';
+      if (item?.column !== 'backlog' || item.card !== null || !id || id.length > 184
+        || typeof item.title !== 'string' || !item.title.trim()) continue;
+      const eventId = `omboard-backlog:${id}`;
+      if (state.outbox.some((event) => event.id === eventId)) continue;
+      add(`warefac / backlog-${id}`, 'project.created', {
+        goal: item.title,
+        ...(typeof item.note === 'string' ? { why: item.note } : {}),
+        needsYou: 'nothing',
+        status: 'backlog',
+      }, { id: eventId });
+    }
+  }
+
   const seen = new Set(state.lines);
   const text = await readOptional(path.join(root, '.omboard', 'agents.jsonl'));
   for (const line of String(text ?? '').split(/\r?\n/)) {
