@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SOURCE = 'workspace';
-const FIELDS = ['goal', 'why', 'doneWhen', 'now', 'needsYou', 'status', 'updated'];
 const BATCH = 100;
 const BUDGET_MS = 4000;
 const REQUEST_MS = 1500;
@@ -18,10 +17,13 @@ function parseArgs(argv) {
   const options = {};
   for (let index = 0; index < argv.length; index += 2) {
     const name = argv[index].replace(/^--/, '');
-    if (!['url', 'root', 'data'].includes(name) || argv[index + 1] === undefined) {
+    if (!['url', 'root', 'data', 'event', 'seed'].includes(name) || argv[index + 1] === undefined) {
+      if (name === 'event' || name === 'seed') throw new Error(`Missing value for ${argv[index]}`);
       throw new Error(`Unknown option or missing value: ${argv[index]}`);
     }
-    options[name] = argv[index + 1];
+    if (name === 'event') (options.events ??= []).push(JSON.parse(argv[index + 1]));
+    else if (name === 'seed') (options.seeds ??= []).push(argv[index + 1]);
+    else options[name] = argv[index + 1];
   }
   return options;
 }
@@ -47,52 +49,41 @@ async function saveState(file, state) {
   await rename(`${file}.tmp`, file);
 }
 
-/** Add the differences between the workspace and the last run to the outbox. */
-async function collect(root, state) {
-  const { readWorkspace } = await import('../projects-reader/lib/reader.js');
-  const { parseStatusLines } = await import('../projects-reader/lib/agents.js');
+/** Queue explicitly supplied events and unseen agent activity. */
+async function collect(root, state, options) {
   const now = new Date().toISOString();
   const add = (project, type, data, { id = randomUUID(), at = now } = {}) => {
     state.outbox.push({ id, source: SOURCE, project, type, at, data });
   };
-
-  const doc = await readWorkspace(root);
-  // An unreadable PROJECTS.md must not look like every card was removed.
-  if (!doc.warnings.some((warning) => warning.code === 'projects_unreadable')) {
-    const current = Object.fromEntries(doc.cards.map((card) => [
-      card.title, Object.fromEntries(FIELDS.map((key) => [key, card[key] ?? null])),
-    ]));
-    for (const [project, card] of Object.entries(current)) {
-      if (!Object.hasOwn(state.cards, project)) {
-        add(project, 'project.created', card);
-        continue;
-      }
-      const old = state.cards[project];
-      const changed = FIELDS.filter((key) => old[key] !== card[key]);
-      if (changed.includes('needsYou')) add(project, 'needs.changed', { needsYou: card.needsYou ?? '' });
-      if (changed.includes('status')) add(project, 'status.changed', { status: card.status });
-      const rest = changed.filter((key) => key !== 'needsYou' && key !== 'status');
-      if (rest.length) {
-        const pick = (from) => Object.fromEntries(rest.map((key) => [key, from[key]]));
-        add(project, 'project.changed', { before: pick(old), after: pick(card) });
-      }
+  for (const event of options.events ?? []) {
+    if (!event || typeof event.project !== 'string' || typeof event.type !== 'string' || !event.data || typeof event.data !== 'object') {
+      throw new Error('Each --event must be JSON with project, type, and data fields');
     }
-    for (const project of Object.keys(state.cards)) {
-      if (!Object.hasOwn(current, project)) {
-        add(project, 'project.changed', { before: { removed: false }, after: { removed: true } });
-      }
-    }
-    state.cards = current;
+    add(event.project, event.type, event.data, { id: event.id ?? randomUUID(), at: event.at ?? now });
+  }
+  for (const seed of options.seeds ?? []) {
+    const file = path.resolve(HERE, 'seed', seed);
+    const card = JSON.parse(await readFile(file, 'utf8'));
+    add(card.project, 'project.created', card.data, { id: card.id ?? randomUUID(), at: card.at ?? now });
   }
 
   const seen = new Set(state.lines);
   const text = await readOptional(path.join(root, '.omboard', 'agents.jsonl'));
-  for (const line of parseStatusLines(text)) {
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    let entry;
+    try { entry = JSON.parse(line); } catch { continue; }
+    if (!entry || typeof entry.ts !== 'string' || typeof entry.card !== 'string'
+      || typeof entry.agent !== 'string' || !['sent', 'working', 'verdict', 'done'].includes(entry.state)) continue;
+    const timestamp = Date.parse(entry.ts);
+    if (!Number.isFinite(timestamp)) continue;
+    const activity = { ts: new Date(timestamp).toISOString(), card: entry.card.trim(), agent: entry.agent.trim(), state: entry.state,
+      step: typeof entry.step === 'string' ? entry.step.trim().slice(0, 100) : '' };
+    if (!activity.card || !activity.agent) continue;
     const id = createHash('sha256')
-      .update(JSON.stringify([line.ts, line.card, line.agent, line.state, line.step])).digest('hex');
+      .update(JSON.stringify([activity.ts, activity.card, activity.agent, activity.state, activity.step])).digest('hex');
     if (seen.has(id)) continue;
     seen.add(id);
-    add(line.card, 'agent.activity', { agent: line.agent, state: line.state, step: line.step }, { id, at: line.ts });
+    add(activity.card, 'agent.activity', { agent: activity.agent, state: activity.state, step: activity.step }, { id, at: activity.ts });
   }
   state.lines = [...seen];
 }
@@ -154,7 +145,7 @@ async function main() {
   try {
     const stateFile = path.join(data, 'state.json');
     const state = await loadState(stateFile);
-    await collect(root, state);
+    await collect(root, state, options);
     const save = () => saveState(stateFile, state);
     await save();
     const key = (await readOptional(path.join(data, 'key')))?.trim();

@@ -1,0 +1,12 @@
+{
+  "project": "echocraft-web / projects-page-concept",
+  "data": {
+    "goal": "Create an ultra-creative concept redesign for the Echocraft Projects page (keeping the interactive header visual, fixing the magazine list pacing, and re-imagining \"the craft behind the work\")",
+    "why": "The owner feels the current Projects page reads too much like a standard text-and-image gallery, with awkward empty space in the list and a dull \"craft behind the work\" section.",
+    "doneWhen": "The owner picks a concept direction from Creative's proposals, Planner builds and verifies the chosen design on manrope-main-font (keeping the interactive header visual, dist/, and art-direction intact), Creative returns ACCEPT across phone, tablet, and desktop widths, all checks pass, and changes are committed locally (not pushed).",
+    "now": "Owner chose the scroll-driven Control Room direction; Planner building and verifying it on manrope-main-font from 5d191a9.",
+    "needsYou": "nothing",
+    "status": "active",
+    "updated": "2026-12-21"
+  }
+}

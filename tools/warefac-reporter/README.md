@@ -1,25 +1,27 @@
 # warefac-reporter
 
-Sends what changed in this workspace to the warefac monitor (`products/warefac`, its own repo). Node built-ins only.
+Queues explicit workspace events for the Warefac monitor (`POST /api/v1/reports`). It does not read project cards from a local markdown file. The process always exits 0; if the monitor is offline, events stay in the local outbox for the next run.
+
+## Report events
+
+Pass one JSON event per `--event`. Event objects use the monitor schema: `project`, `type`, and `data`; optional `id` and `at` fields are preserved. Supported event types include `project.created`, `project.changed`, `status.changed`, `needs.changed`, `decision.recorded`, `result.recorded`, and `agent.activity`.
+
+    rtk proxy node tools/warefac-reporter/report.js --event '{"project":"alpha / one","type":"status.changed","data":{"status":"active"}}'
+
+To seed the preserved active card:
+
+    rtk proxy node tools/warefac-reporter/report.js --seed projects-page-concept.json
+
+The seed is sent as a `project.created` event from `tools/warefac-reporter/seed/`. `--event` and `--seed` may be repeated. Options: `--url` or `WAREFAC_URL` (default `http://127.0.0.1:4630`), `--root`, and `--data`.
+
+The retired PROJECTS.md workflow is not read. `.omboard/agents.jsonl` is still read for unseen agent activity events. `data/` is git-ignored and holds the key and outbox state; never commit either file.
 
 ## Set up once
 
-From the workspace folder, give the workspace its key:
-
     rtk proxy node products/warefac/src/add-source.js --name workspace --key-file tools/warefac-reporter/data/key
-
-## Report
-
-    rtk proxy node tools/warefac-reporter/report.js
-
-It reads `PROJECTS.md` (through `tools/projects-reader`) and `.omboard/agents.jsonl`, and sends only what changed since the last run. It always exits 0. If the monitor is off, the events wait and go out on a later run.
-
-Options: `--url` or `WAREFAC_URL` (default `http://127.0.0.1:4630`), `--root`, `--data`.
-
-`data/` is git-ignored: `key`, and `state.json` (last sent state and the outbox). Delete `state.json` to send everything again, for example after the monitor's database was deleted.
 
 ## Tests
 
     rtk proxy node --test tools/warefac-reporter/test/report.test.js
 
-They need the monitor in `products/warefac` (or `WAREFAC_DIR`) and use ports 4635 to 4638.
+Tests use the local monitor in `products/warefac` (or `WAREFAC_DIR`) and ports 4635 to 4638.

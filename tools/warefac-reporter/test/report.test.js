@@ -8,25 +8,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { readWorkspace } from '../../projects-reader/lib/reader.js';
 
 const run = promisify(execFile);
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const REPORT = fileURLToPath(new URL('../report.js', import.meta.url));
 const MONITOR = path.resolve(process.env.WAREFAC_DIR ?? path.join(ROOT, 'products', 'warefac'));
-
-const card = (now, needs) => `# Projects
-
-## alpha
-Product: Alpha.
-
-### alpha / one   [active]
-Goal: g
-Why: w
-Done when: d
-Now: ${now} · Needs you: ${needs}
-Updated: 2026-12-10
-`;
 
 async function setup(t) {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'warefac-reporter-test-'));
@@ -37,10 +23,6 @@ async function setup(t) {
   });
   const root = path.join(dir, 'root');
   await mkdir(path.join(root, '.omboard'), { recursive: true });
-  await writeFile(path.join(root, 'PROJECTS.md'), card('starting', 'nothing'));
-  await writeFile(path.join(root, '.omboard', 'agents.jsonl'), `${JSON.stringify({
-    ts: '2026-12-16T10:00:00Z', card: 'alpha / one', agent: 'Worker', state: 'working', step: 's',
-  })}\n`);
   const data = path.join(dir, 'reporter');
   const monitorData = path.join(dir, 'monitor');
   await run(process.execPath, [path.join(MONITOR, 'src', 'add-source.js'),
@@ -49,15 +31,16 @@ async function setup(t) {
 
   const start = async (port) => {
     const child = spawn(process.execPath,
-      [path.join(MONITOR, 'src', 'server.js'), '--port', String(port), '--data', monitorData]);
+      [path.join(MONITOR, 'src', 'server.js'), '--port', String(port), '--data', monitorData],
+      { env: { ...process.env, WAREFAC_PUBLIC_BOARD: '1', WAREFAC_BOARD_PASSWORD: '' } });
     const exited = once(child, 'exit');
     running.push(async () => { child.kill(); await exited; });
     await once(child.stdout, 'data');
   };
-  const report = async (port, from = root) => {
+  const report = async (port, args = []) => {
     const began = Date.now();
     const { stdout, stderr } = await run(process.execPath,
-      [REPORT, '--root', from, '--data', data, '--url', `http://127.0.0.1:${port}`]);
+      [REPORT, '--root', root, '--data', data, '--url', `http://127.0.0.1:${port}`, ...args]);
     assert.ok(!`${stdout}${stderr}`.includes(key), 'the key was printed');
     return { text: stdout.trim(), ms: Date.now() - began };
   };
@@ -66,52 +49,52 @@ async function setup(t) {
   return { root, data, start, report, get, state };
 }
 
-test('first run sends every real card; a second run sends nothing', async (t) => {
+test('the seed card and agent activity reach the Warefac board without a local card file', async (t) => {
   const space = await setup(t);
   await space.start(4635);
-  const { cards } = await readWorkspace(ROOT);
-  assert.match((await space.report(4635, ROOT)).text, /sent \d+, waiting 0$/);
-  const board = await space.get(4635, '/board');
-  assert.deepEqual(board.projects.map((item) => item.project).sort(), cards.map((item) => item.title).sort());
-  for (const expected of cards) {
-    const shown = board.projects.find((item) => item.project === expected.title);
-    assert.deepEqual([shown.goal, shown.now, shown.needsYou], [expected.goal, expected.now, expected.needsYou]);
-  }
-  assert.match((await space.report(4635, ROOT)).text, /sent 0, waiting 0$/);
+  await mkdir(path.join(space.root, '.omboard'), { recursive: true });
+  await writeFile(path.join(space.root, '.omboard', 'agents.jsonl'), `${JSON.stringify({
+    ts: new Date().toISOString(), card: 'echocraft-web / projects-page-concept', agent: 'Worker', state: 'working', step: 'reporter slice',
+  })}\n`);
+  assert.match((await space.report(4635, ['--seed', 'projects-page-concept.json'])).text, /sent 2, waiting 0$/);
+  const board = await space.get(4635, '/api/v1/board');
+  const shown = board.cards.find((item) => item.title === 'echocraft-web / projects-page-concept');
+  assert.ok(shown);
+  assert.match(shown.goal, /ultra-creative concept redesign/);
+  assert.equal(shown.status, 'active');
+  assert.equal(board.agents.length, 1);
+  assert.equal(board.agents[0].agent, 'Worker');
+  assert.match((await space.report(4635)).text, /sent 0, waiting 0$/);
 });
 
-test('a changed card shows in the history with before and after', async (t) => {
+test('explicit event options are queued and delivered', async (t) => {
   const space = await setup(t);
   await space.start(4636);
-  await space.report(4636);
-  await writeFile(path.join(space.root, 'PROJECTS.md'), card('built', 'Look?'));
-  assert.match((await space.report(4636)).text, /sent 2, waiting 0$/);
+  const created = JSON.stringify({ project: 'alpha / one', type: 'project.created', data: { goal: 'g' } });
+  const decision = JSON.stringify({ project: 'alpha / one', type: 'decision.added', data: { decision: 'use seed' } });
+  assert.match((await space.report(4636, ['--event', created, '--event', decision])).text, /sent 2, waiting 0$/);
   const { events } = await space.get(4636, '/projects/1/history');
-  const changed = events.find((event) => event.type === 'project.changed');
-  assert.deepEqual([changed.before, changed.after], [{ now: 'starting' }, { now: 'built' }]);
-  const needs = events.find((event) => event.type === 'needs.changed');
-  assert.deepEqual([needs.before, needs.after], [{ needsYou: 'nothing' }, { needsYou: 'Look?' }]);
+  assert.equal(events[1].type, 'decision.added');
 });
 
 test('monitor off: exit 0 fast and keep events; monitor on: send them once', async (t) => {
   const space = await setup(t);
-  const off = await space.report(4637);
-  assert.match(off.text, /sent 0, waiting 2 \(the monitor is not reachable\)$/);
+  const event = JSON.stringify({ project: 'alpha / one', type: 'project.created', data: { goal: 'g' } });
+  const off = await space.report(4637, ['--event', event]);
+  assert.match(off.text, /sent 0, waiting 1 \(the monitor is not reachable\)$/);
   assert.ok(off.ms < 5000);
-  await writeFile(path.join(space.root, 'PROJECTS.md'), card('built', 'nothing'));
-  assert.match((await space.report(4637)).text, /waiting 3 /);
-  assert.equal((await space.state()).outbox.length, 3);
+  assert.match((await space.report(4637)).text, /waiting 1 /);
+  assert.equal((await space.state()).outbox.length, 1);
   await space.start(4637);
-  assert.match((await space.report(4637)).text, /sent 3, waiting 0$/);
+  assert.match((await space.report(4637)).text, /sent 1, waiting 0$/);
   assert.match((await space.report(4637)).text, /sent 0, waiting 0$/);
-  const { events } = await space.get(4637, '/projects/1/history');
-  assert.deepEqual(events.map((event) => event.type), ['project.created', 'agent.activity', 'project.changed']);
 });
 
 test('a refused key keeps the events and still exits 0', async (t) => {
   const space = await setup(t);
   await space.start(4638);
   await writeFile(path.join(space.data, 'key'), `${'x'.repeat(43)}\n`);
-  assert.match((await space.report(4638)).text, /sent 0, waiting 2 \(the monitor answered 401\)$/);
-  assert.deepEqual((await space.get(4638, '/board')).projects, []);
+  const event = JSON.stringify({ project: 'alpha / one', type: 'project.created', data: { goal: 'g' } });
+  assert.match((await space.report(4638, ['--event', event])).text, /sent 0, waiting 1 \(the monitor answered 401\)$/);
+  assert.deepEqual((await space.get(4638, '/api/v1/board')).cards, []);
 });
