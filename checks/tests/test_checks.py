@@ -533,6 +533,38 @@ class CheckFixtureTests(unittest.TestCase):
     def test_plans_leftovers_absent(self):
         self.assertEqual("absent", run.check_plans_leftovers(self.temp_root()))
 
+    def test_openbot_temp_leftovers_reports_old_file_without_changing_it(self):
+        root = self.temp_root()
+        tmp = root / "Servers" / "server" / "Agents" / "worker" / "tmp"
+        tmp.mkdir(parents=True)
+        item = tmp / "scratch.py"
+        item.write_text("print('x')", encoding="utf-8")
+        now = 2_000_000_000
+        os.utime(item, (now - 10 * 86400, now - 10 * 86400))
+        note = run.check_openbot_temp_leftovers(self.temp_root(), root, now=now)
+        self.assertIn("scratch.py", note)
+        self.assertIn("docs/runtime-openbot.md", note)
+        self.assertTrue(item.exists())
+
+    def test_openbot_temp_leftovers_ignores_protected_files(self):
+        root = self.temp_root()
+        agent = root / "Servers" / "server" / "Agents" / "worker"
+        skills = agent / ".agents" / "skills" / "x"
+        skills.mkdir(parents=True)
+        (agent / "AGENTS.md").write_text("rules", encoding="utf-8")
+        (skills / "SKILL.md").write_text("rules", encoding="utf-8")
+        now = 2_000_000_000
+        for item in (agent / "AGENTS.md", skills / "SKILL.md"):
+            os.utime(item, (now - 10 * 86400, now - 10 * 86400))
+        self.assertEqual(
+            "no leftovers",
+            run.check_openbot_temp_leftovers(self.temp_root(), root, now=now),
+        )
+
+    def test_openbot_temp_leftovers_missing_root_is_skipped(self):
+        note = run.check_openbot_temp_leftovers(self.temp_root(), self.temp_root())
+        self.assertIn("absent", note)
+
     def test_real_repository_has_no_docs_ref_failures(self):
         failures = []
         for name, check in run.CHECKS:
@@ -542,7 +574,7 @@ class CheckFixtureTests(unittest.TestCase):
                 failures.append(f"{name}: {exc}")
         ref_failures = [failure for failure in failures if failure.startswith("refs: ")]
         self.assertEqual([], ref_failures)
-        self.assertEqual(8, len(run.CHECKS))
+        self.assertEqual(9, len(run.CHECKS))
 
 
 if __name__ == "__main__":

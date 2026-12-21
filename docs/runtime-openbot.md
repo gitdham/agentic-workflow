@@ -41,5 +41,12 @@ Format: one JSON object per line, UTF-8, appended only:
 
 ## Other rules
 
+## Temporary development files
+
+- Scratch scripts, screenshots, and temporary outputs may live only in `tmp/` directly inside an agent's working directory or in `Shared/tmp/`.
+- The owning agent removes its temporary files when the task ends and before reporting. Screenshots kept for an open review stay in place until the review is answered.
+- Never-touch items include `AGENTS.md`, `.agents/` (including skills), `.claude/`, `.memory/`, configuration and credential files, OpenBot internal state, user data, and anything outside the allowed `tmp/` locations.
+- Cleanup is manual and belongs to the agent that owns the files. Automated checks only report old files; they never delete or modify anything.
+
 - Only Worker edits files such as `PROJECTS.md`, and only on Main's order.
 - `docs/model-roles.md` is omp-only; skip it.

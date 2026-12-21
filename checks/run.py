@@ -581,6 +581,60 @@ def check_plans_leftovers(root: Path, now: float | None = None):
     )
 
 
+def check_openbot_temp_leftovers(
+    root: Path, openbot_root: Path | None = None, now: float | None = None
+):
+    """Report old files only in the explicitly permitted OpenBot tmp folders."""
+    del root  # This check targets the runtime tree, not the checkout.
+    if openbot_root is None:
+        override = os.environ.get("OPENBOT_ROOT")
+        openbot_root = Path(override).expanduser() if override else Path.home() / "OpenBot"
+    if now is None:
+        now = time.time()
+    servers = openbot_root / "Servers"
+    if not servers.is_dir():
+        return "OpenBot root absent; skipped"
+    candidates = []
+    try:
+        with os.scandir(servers) as scan:
+            server_dirs = sorted(e for e in scan if e.is_dir(follow_symlinks=False))
+    except OSError:
+        return "OpenBot folders unreadable; skipped"
+    for server in server_dirs:
+        for parent_name in ("Agents", "Shared"):
+            parent = Path(server.path) / parent_name
+            if not parent.is_dir():
+                continue
+            if parent_name == "Agents":
+                try:
+                    with os.scandir(parent) as scan:
+                        owners = [e for e in scan if e.is_dir(follow_symlinks=False)]
+                except OSError:
+                    continue
+            else:
+                owners = [None]
+            for owner in owners:
+                tmp_dir = (Path(owner.path) if owner else parent) / "tmp"
+                try:
+                    with os.scandir(tmp_dir) as scan:
+                        entries = sorted(scan, key=lambda e: e.name)
+                except (OSError, FileNotFoundError):
+                    continue
+                for entry in entries:
+                    try:
+                        if not entry.is_file(follow_symlinks=False):
+                            continue
+                        age = now - entry.stat(follow_symlinks=False).st_mtime
+                    except OSError:
+                        continue
+                    if age > LEFTOVER_DAYS * 86400:
+                        candidates.append((str(Path(entry.path).relative_to(openbot_root)), int(age // 86400)))
+    if not candidates:
+        return "no leftovers"
+    detail = ", ".join(f"{name} ({age} d)" for name, age in candidates)
+    return f"{len(candidates)} leftover(s), warning only; read docs/runtime-openbot.md: {detail}"
+
+
 def check_agents_budget(root: Path):
     path = root / "AGENTS.md"
     if not path.is_file():
@@ -993,6 +1047,7 @@ CHECKS = [
     ("hygiene", check_hygiene),
     ("memory_format", check_memory),
     ("plans_leftovers", check_plans_leftovers),
+    ("openbot_temp_leftovers", check_openbot_temp_leftovers),
 ]
 
 
