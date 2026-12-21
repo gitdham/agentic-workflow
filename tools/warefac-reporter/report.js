@@ -4,6 +4,7 @@
 // outbox inside data/state.json until the next run.
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -35,6 +36,48 @@ async function readOptional(file) {
     if (error.code === 'ENOENT') return null;
     throw error;
   }
+}
+
+function cleanKeyValue(value) {
+  return String(value ?? '').replace(/^\uFEFF/, '').trim();
+}
+
+function configured(name) {
+  const value = process.env[name];
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+function defaultCliKeyFile() {
+  if (process.platform === 'win32') {
+    const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+    return path.join(appData, 'warefac', 'cli.key');
+  }
+  const configHome = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
+  return path.join(configHome, 'warefac', 'cli.key');
+}
+
+/** Prefer the old local reporter key, then mirror the CLI key source order. */
+async function findKey(data) {
+  const legacyFile = path.join(data, 'key');
+  const legacyText = await readOptional(legacyFile);
+  if (legacyText !== null) return { key: cleanKeyValue(legacyText), paths: [legacyFile] };
+
+  const paths = [legacyFile];
+  if (configured('WAREFAC_CLI_KEY_FILE')) {
+    const file = process.env.WAREFAC_CLI_KEY_FILE;
+    paths.push(path.resolve(file));
+    const text = await readOptional(file);
+    return { key: text === null ? null : cleanKeyValue(text), paths };
+  }
+
+  if (configured('WAREFAC_CLI_KEY')) {
+    return { key: cleanKeyValue(process.env.WAREFAC_CLI_KEY), paths };
+  }
+
+  const defaultFile = defaultCliKeyFile();
+  paths.push(path.resolve(defaultFile));
+  const text = await readOptional(defaultFile);
+  return { key: text === null ? null : cleanKeyValue(text), paths };
 }
 
 async function loadState(file) {
@@ -148,8 +191,8 @@ async function main() {
     await collect(root, state, options);
     const save = () => saveState(stateFile, state);
     await save();
-    const key = (await readOptional(path.join(data, 'key')))?.trim();
-    if (!key) return `sent 0, waiting ${state.outbox.length} (no key file at ${path.join(data, 'key')})`;
+    const { key, paths } = await findKey(data);
+    if (!key) return `sent 0, waiting ${state.outbox.length} (no key; checked paths: ${paths.join(', ')}; run warefac auth)`;
     const { sent, rejected, problem } = await flush(url, key, state, save);
     return `sent ${sent}, waiting ${state.outbox.length}${problem ? ` (${problem})` : ''}`
       + `${rejected.length ? `, rejected ${rejected.length} (${rejected[0]})` : ''}`;

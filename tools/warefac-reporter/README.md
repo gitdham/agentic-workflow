@@ -14,14 +14,16 @@ To seed the preserved active card:
 
 The seed is sent as a `project.created` event from `tools/warefac-reporter/seed/`. `--event` and `--seed` may be repeated. Options: `--url` or `WAREFAC_URL` (default `https://warefac.dammweb.com`), `--root`, and `--data`. Set `WAREFAC_URL` to point at a local or isolated monitor during testing.
 
-The retired PROJECTS.md workflow is not read. `.omboard/agents.jsonl` is still read for unseen agent activity events. `data/` is git-ignored and holds the key and outbox state; never commit either file.
+The retired PROJECTS.md workflow is not read. `.omboard/agents.jsonl` is still read for unseen agent activity events. `data/` is git-ignored and holds outbox state. Its `key` file is optional and kept for legacy setups; never commit it or `state.json`.
 
 ## Set up once
 
-    rtk proxy node products/warefac/src/add-source.js --name workspace --key-file tools/warefac-reporter/data/key
+    warefac auth
+
+Run `warefac auth` once to save the CLI key. The reporter uses that same key for reports, so no separate reporter key or SSH setup is needed. If `tools/warefac-reporter/data/key` already exists, it remains supported and takes precedence over the saved CLI key.
 
 ## Tests
 
     rtk proxy node --test tools/warefac-reporter/test/report.test.js
 
-Tests use the local monitor in `products/warefac` (or `WAREFAC_DIR`) and ports 4635 to 4638.
+Tests use the local monitor in `products/warefac` (or `WAREFAC_DIR`) and ports 4635 to 4639.

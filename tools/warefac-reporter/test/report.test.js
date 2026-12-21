@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
+import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -15,7 +16,7 @@ const REPORT = fileURLToPath(new URL('../report.js', import.meta.url));
 const README = fileURLToPath(new URL('../README.md', import.meta.url));
 const MONITOR = path.resolve(process.env.WAREFAC_DIR ?? path.join(ROOT, 'products', 'warefac'));
 
-async function setup(t) {
+async function setup(t, { legacyKey = true } = {}) {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'warefac-reporter-test-'));
   const running = [];
   t.after(async () => {
@@ -26,9 +27,13 @@ async function setup(t) {
   await mkdir(path.join(root, '.omboard'), { recursive: true });
   const data = path.join(dir, 'reporter');
   const monitorData = path.join(dir, 'monitor');
-  await run(process.execPath, [path.join(MONITOR, 'src', 'add-source.js'),
-    '--name', 'workspace', '--key-file', path.join(data, 'key'), '--data', monitorData]);
-  const key = (await readFile(path.join(data, 'key'), 'utf8')).trim();
+  await mkdir(data, { recursive: true });
+  let key = null;
+  if (legacyKey) {
+    await run(process.execPath, [path.join(MONITOR, 'src', 'add-source.js'),
+      '--name', 'workspace', '--key-file', path.join(data, 'key'), '--data', monitorData]);
+    key = (await readFile(path.join(data, 'key'), 'utf8')).trim();
+  }
 
   const start = async (port) => {
     const child = spawn(process.execPath,
@@ -41,14 +46,41 @@ async function setup(t) {
   const report = async (port, args = [], env = {}) => {
     const began = Date.now();
     const urlArgs = env.WAREFAC_URL ? [] : ['--url', `http://127.0.0.1:${port}`];
+    const childEnv = { ...process.env };
+    delete childEnv.WAREFAC_CLI_KEY_FILE;
+    delete childEnv.WAREFAC_CLI_KEY;
+    Object.assign(childEnv, env);
     const { stdout, stderr } = await run(process.execPath,
-      [REPORT, '--root', root, '--data', data, ...urlArgs, ...args], { env: { ...process.env, ...env } });
-    assert.ok(!`${stdout}${stderr}`.includes(key), 'the key was printed');
+      [REPORT, '--root', root, '--data', data, ...urlArgs, ...args], { env: childEnv });
+    if (key) assert.ok(!`${stdout}${stderr}`.includes(key), 'the legacy key was printed');
     return { text: stdout.trim(), ms: Date.now() - began };
   };
   const get = async (port, url) => (await fetch(`http://127.0.0.1:${port}${url}`)).json();
   const state = async () => JSON.parse(await readFile(path.join(data, 'state.json'), 'utf8'));
-  return { root, data, start, report, get, state };
+  return { root, data, key, start, report, get, state };
+}
+
+async function captureReports(t, port) {
+  const received = [];
+  const server = createServer(async (request, response) => {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    const events = JSON.parse(raw);
+    received.push({ authorization: request.headers.authorization, events });
+    response.writeHead(200, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify({ results: events.map(() => ({ status: 202 })) }));
+  });
+  server.listen(port, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
+  return received;
+}
+
+function defaultKeyEnvironment(directory) {
+  if (process.platform === 'win32') {
+    return { env: { APPDATA: directory }, file: path.join(directory, 'warefac', 'cli.key') };
+  }
+  return { env: { XDG_CONFIG_HOME: directory }, file: path.join(directory, 'warefac', 'cli.key') };
 }
 
 test('the hosted board is the documented default monitor URL', async () => {
@@ -115,4 +147,75 @@ test('a refused key keeps the events and still exits 0', async (t) => {
   const event = JSON.stringify({ project: 'alpha / one', type: 'project.created', data: { goal: 'g' } });
   assert.match((await space.report(4638, ['--event', event])).text, /sent 0, waiting 1 \(the monitor answered 401\)$/);
   assert.deepEqual((await space.get(4638, '/api/v1/board')).cards, []);
+});
+
+test('uses WAREFAC_CLI_KEY_FILE when no legacy reporter key exists', async (t) => {
+  const space = await setup(t, { legacyKey: false });
+  const received = await captureReports(t, 4639);
+  const keyFile = path.join(path.dirname(space.data), 'saved-cli.key');
+  const fileKey = `wfc_${'A'.repeat(43)}`;
+  const inlineKey = `wfc_${'B'.repeat(43)}`;
+  await writeFile(keyFile, `\uFEFF ${fileKey} \n`);
+  const event = JSON.stringify({ project: 'alpha / file key', type: 'project.created', data: { goal: 'g' } });
+  const result = await space.report(4639, ['--event', event], {
+    WAREFAC_URL: 'http://127.0.0.1:4639',
+    WAREFAC_CLI_KEY_FILE: keyFile,
+    WAREFAC_CLI_KEY: inlineKey,
+  });
+  assert.match(result.text, /sent 1, waiting 0$/);
+  assert.equal(received.length, 1);
+  assert.equal(received[0].authorization, `Bearer ${fileKey}`);
+  assert.equal(received[0].events.length, 1);
+});
+
+test('uses WAREFAC_CLI_KEY when no legacy or configured key file exists', async (t) => {
+  const space = await setup(t, { legacyKey: false });
+  const received = await captureReports(t, 4639);
+  const key = `wfc_${'C'.repeat(43)}`;
+  const event = JSON.stringify({ project: 'alpha / inline key', type: 'project.created', data: { goal: 'g' } });
+  const result = await space.report(4639, ['--event', event], {
+    WAREFAC_URL: 'http://127.0.0.1:4639', WAREFAC_CLI_KEY: key,
+  });
+  assert.match(result.text, /sent 1, waiting 0$/);
+  assert.equal(received[0].authorization, `Bearer ${key}`);
+});
+
+test('uses the saved CLI key default path when no explicit key source is configured', async (t) => {
+  const space = await setup(t, { legacyKey: false });
+  const received = await captureReports(t, 4639);
+  const defaults = defaultKeyEnvironment(path.join(path.dirname(space.data), 'config'));
+  const key = `wfc_${'D'.repeat(43)}`;
+  await mkdir(path.dirname(defaults.file), { recursive: true });
+  await writeFile(defaults.file, `${key}\n`);
+  const event = JSON.stringify({ project: 'alpha / default key', type: 'project.created', data: { goal: 'g' } });
+  const result = await space.report(4639, ['--event', event], {
+    ...defaults.env, WAREFAC_URL: 'http://127.0.0.1:4639',
+  });
+  assert.match(result.text, /sent 1, waiting 0$/);
+  assert.equal(received[0].authorization, `Bearer ${key}`);
+});
+
+test('prefers the optional legacy data/key when it exists', async (t) => {
+  const space = await setup(t);
+  const received = await captureReports(t, 4639);
+  const otherKeyFile = path.join(path.dirname(space.data), 'other-cli.key');
+  await writeFile(otherKeyFile, `wfc_${'E'.repeat(43)}\n`);
+  const event = JSON.stringify({ project: 'alpha / legacy key', type: 'project.created', data: { goal: 'g' } });
+  const result = await space.report(4639, ['--event', event], {
+    WAREFAC_URL: 'http://127.0.0.1:4639',
+    WAREFAC_CLI_KEY_FILE: otherKeyFile,
+    WAREFAC_CLI_KEY: `wfc_${'F'.repeat(43)}`,
+  });
+  assert.match(result.text, /sent 1, waiting 0$/);
+  assert.equal(received[0].authorization, `Bearer ${space.key}`);
+});
+
+test('reports checked key paths and warefac auth when no key is found', async (t) => {
+  const space = await setup(t, { legacyKey: false });
+  const defaults = defaultKeyEnvironment(path.join(path.dirname(space.data), 'empty-config'));
+  const result = await space.report(4639, [], defaults.env);
+  assert.match(result.text, /no key/);
+  assert.ok(result.text.includes(path.join(space.data, 'key')));
+  assert.ok(result.text.includes(defaults.file));
+  assert.match(result.text, /run warefac auth/);
 });
