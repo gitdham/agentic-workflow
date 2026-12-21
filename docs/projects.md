@@ -45,7 +45,7 @@ A new product folder or repository still needs the user's agreement before creat
 
 ## Active limit
 
-At most three project cards are active across the whole workspace, not three active products. For a fourth idea, Main asks the user which active project to park before any work starts. A parked card stays in `PROJECTS.md`; it gets no agent work, and its open questions live in `## Waiting for you` in the product's decision file.
+At most three project cards are active across the whole workspace, not three active products. For a fourth idea, Main asks the user which active project to park before any work starts. A parked card stays in `PROJECTS.md`; it gets no agent work, and any held question is recorded in its `Needs you` line.
 
 ## Editing cards
 
@@ -57,10 +57,10 @@ At most three project cards are active across the whole workspace, not three act
 
 ## How omboard sorts cards
 
-omboard, the workspace board in `products/omboard`, puts each card in one column. It reads the card's status, `Now`, and `Needs you`, and the open asks in the product's decision file. The first rule that matches wins:
+omboard, the workspace board in `products/omboard`, puts each card in one column. It reads the card's status, `Now`, and `Needs you`. The first rule that matches wins:
 
 1. `Needs you` is not `nothing` (an empty value also counts as nothing): Needs review.
-2. The decision file has an open ask for the project: Needs review. An open ask is an item under `## Waiting for you` (or the old name `## Waiting for review`) that starts with the project name and is not marked `(on hold)`. omboard does not read `## Open questions`. An ask that does not start with a project name becomes its own question card in Needs review.
+2. (Removed.) Held questions belong in the card's `Needs you` line.
 3. `Now` contains one of these phrases, in any letter case: `waiting for you`, `waits for you`, `waiting for the user`, `waits for the user`, `ready for you`, `in review`, `unreviewed`, `not yet confirmed`, `still to try`, `ready to review`: Needs review.
 4. The card is `[active]`: In progress.
 5. The first clause of `Now`, the text before the first `;`, `:`, or `(`, contains one of these whole words: `done`, `accepted`, `closed`, `retired`, `frozen`, `dropped`: Done.
@@ -78,14 +78,10 @@ Main reads `PROJECTS.md` at session start and shows, for each active project, it
 
 Product docs and code never reference `plans/` paths, because plans are local and temporary; point to the repo's own docs instead.
 
-Before a task folder is deleted, anything worth keeping moves out: behaviour into code and tests, decisions into the product's decision file, and goals and status into the card. The planner's last step of a task is to list what must move; a worker moves it and deletes `plans/<task>/` after the user answered the task's review, when it has one. Screenshots or recordings for an open review stay until the review is answered or the project is closed.
+Before a task folder is deleted, anything worth keeping moves out: behaviour into code and tests, held decisions into the card's `Needs you` line, and goals and status into the card. The planner's last step of a task is to list what must move; a worker moves it and deletes `plans/<task>/` after the user answered the task's review, when it has one. Screenshots or recordings for an open review stay until the review is answered or the project is closed.
 
 A folder that must stay longer needs a non-empty `keep.md` in it saying why. `python checks/run.py` lists leftover folders as a warning only.
 
-## Decision files
+## Recording held decisions
 
-A product's decisions live in `docs/decisions.md` in that product's own repository, and its repository-specific memory in `.memory/MEMORY.md` there. The root `decisions/` folder holds only workspace-wide files (for example `decisions/workspace-setup.md`) and files for a product that has no repository yet; when that product gets a repository, its file moves there. A product's decision file holds its open asks, defaults taken, and reviews not yet answered. Use these sections as needed: `## Waiting for you`, `## Defaults taken`, `## Status notes`.
-
-Every product's decision file keeps a `## Waiting for you` section. Write one line per ask: the date, the project, the question in plain English, the answers (a/b/c), and the picture path if there is one. A worker writes asks that exist only in chat there, batched once per Main turn; Main still edits no files. The worker that updates the card after each result removes answered lines. An ask older than about two weeks gets the question "This question is old. Ask again or drop?". An ask put on hold on purpose is marked `(on hold)`, so the page can tell it from an open ask. Workspace-wide asks go to `decisions/workspace-setup.md`.
-
-When an item belongs to one project, prefix it with the project name. For an active project, one held question at a time moves to that project's card `Needs you` line; the rest wait in `## Waiting for you`. Parked projects keep every question there.
+Put the current held question on the active card's `Needs you` line in `PROJECTS.md`; Main owns the wording and an assigned worker applies it. Record implementation choices in code or commit messages. Keep reusable learnings in the repository's `.memory/MEMORY.md` under its strict format. Parked projects have no active work; surface their held question again when the card is resumed.

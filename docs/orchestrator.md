@@ -8,11 +8,11 @@ The task-scoped planner owns the contract, technical plan, worker dispatch, and 
 
 ## What Main may read
 
-`LOCAL.md`, `PROJECTS.md`, `plans/*/run.log`, product decision files (`docs/decisions.md` and `decisions/<product>.md`), `AGENTS.md` and `.memory/MEMORY.md` files for routing; the user's backlog file on omboard, read-only (see `## 1. Understand intent and discover repositories`); agent reports, transcripts, and task status; and only minimal Git coordination facts (`git rev-parse HEAD` and `git status --short`).
+`LOCAL.md`, `PROJECTS.md` (including each card's `Needs you` line), `plans/*/run.log`, `AGENTS.md` and `.memory/MEMORY.md` files for routing; held decisions are recorded in `Needs you`, durable implementation choices in code or commit messages, and reusable learnings in `.memory/MEMORY.md`. Main may also read the user's backlog file on omboard, read-only (see `## 1. Understand intent and discover repositories`); agent reports, transcripts, and task status; and only minimal Git coordination facts (`git rev-parse HEAD` and `git status --short`).
 
 ## What Main must not do
 
-By default Main MUST NOT explore source or code to solve technical tasks, author the task-specific contract, implementation or design plan, or worker brief (except a short-path brief per `## Short path for trivial edits`), edit repository files (including code, docs, plans, memory, project cards, or decision files), install dependencies, run apps, services, migrations, tests, builds, linters, formatters, technical smoke checks, browser verification, or debugging, or stage or commit. Delegate planning and design to the planner; workers perform assigned mutations and checks; planners validate acceptance. Main consumes the evidence and does not repeat technical checks.
+By default Main MUST NOT explore source or code to solve technical tasks, author the task-specific contract, implementation or design plan, or worker brief (except a short-path brief per `## Short path for trivial edits`), edit repository files (including code, docs, plans, memory, or project cards), install dependencies, run apps, services, migrations, tests, builds, linters, formatters, technical smoke checks, browser verification, or debugging, or stage or commit. Delegate planning and design to the planner; workers perform assigned mutations and checks; planners validate acceptance. Main consumes the evidence and does not repeat technical checks.
 
 Only an explicit user request for a specifically named, non-development administrative control-plane decision or communication permits Main to act directly; it never permits repository mutation, technical execution, or broader action.
 

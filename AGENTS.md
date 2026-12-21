@@ -9,7 +9,7 @@ Root-repository mechanical rules are checked by `python checks/run.py`; the pre-
 ## Docs map
 
 - `docs/orchestrator.md`: the orchestrator protocol; read it when acting as Main.
-- `docs/projects.md`: product and project definitions, card format, starting and parking projects, and decision files; read when starting a project or updating a card.
+- `docs/projects.md`: product and project definitions, card format, starting and parking projects; read when starting a project or updating a card.
 - `docs/review-flow.md`: review classes, held decisions, and the chat review format; read when writing a contract or showing a review.
 - `docs/multiwave.md`: delivery profiles and the multiwave pipeline; read when a task runs the `medium` or `full` profile.
 - `docs/stacked-prs.md`: stacked pull request policy; read before branching, stacking, or force-pushing a pull request branch.
