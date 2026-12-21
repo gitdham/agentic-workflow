@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SOURCE = 'workspace';
 const BATCH = 100;
-const BUDGET_MS = 4000;
-const REQUEST_MS = 1500;
+const BUDGET_MS = 30_000;
+const REQUEST_MS = 30_000;
 
 function parseArgs(argv) {
   const options = {};
@@ -47,22 +47,20 @@ function configured(name) {
   return typeof value === 'string' && value.trim() !== '';
 }
 
-function defaultCliKeyFile() {
-  if (process.platform === 'win32') {
-    const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
-    return path.join(appData, 'warefac', 'cli.key');
+export function defaultCliKeyFile({ platform = process.platform, env = process.env, home = os.homedir() } = {}) {
+  const pathApi = platform === 'win32' ? path.win32 : path.posix;
+  if (platform === 'win32') {
+    const appData = env.APPDATA || pathApi.join(home, 'AppData', 'Roaming');
+    return pathApi.join(appData, 'warefac', 'cli.key');
   }
-  const configHome = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
-  return path.join(configHome, 'warefac', 'cli.key');
+  const configHome = env.XDG_CONFIG_HOME || pathApi.join(home, '.config');
+  return pathApi.join(configHome, 'warefac', 'cli.key');
 }
 
-/** Prefer the old local reporter key, then mirror the CLI key source order. */
+/** Mirror the CLI key source order, with the old reporter key as a last fallback. */
 async function findKey(data) {
   const legacyFile = path.join(data, 'key');
-  const legacyText = await readOptional(legacyFile);
-  if (legacyText !== null) return { key: cleanKeyValue(legacyText), paths: [legacyFile] };
-
-  const paths = [legacyFile];
+  const paths = [];
   if (configured('WAREFAC_CLI_KEY_FILE')) {
     const file = process.env.WAREFAC_CLI_KEY_FILE;
     paths.push(path.resolve(file));
@@ -77,7 +75,11 @@ async function findKey(data) {
   const defaultFile = defaultCliKeyFile();
   paths.push(path.resolve(defaultFile));
   const text = await readOptional(defaultFile);
-  return { key: text === null ? null : cleanKeyValue(text), paths };
+  if (text !== null) return { key: cleanKeyValue(text), paths };
+
+  paths.push(legacyFile);
+  const legacyText = await readOptional(legacyFile);
+  return { key: legacyText === null ? null : cleanKeyValue(legacyText), paths };
 }
 
 async function loadState(file) {
@@ -143,7 +145,7 @@ async function flush(url, key, state, save) {
     try {
       const response = await fetch(new URL('/api/v1/reports', url), {
         method: 'POST',
-        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        headers: { Accept: 'application/json', Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(batch),
         redirect: 'error',
         signal: AbortSignal.timeout(Math.min(left, REQUEST_MS)),
@@ -201,8 +203,10 @@ async function main() {
   }
 }
 
-try {
-  console.log(`warefac-reporter: ${await main()}`);
-} catch (error) {
-  console.log(`warefac-reporter: skipped (${error.code ?? error.name})`);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    console.log(`warefac-reporter: ${await main()}`);
+  } catch (error) {
+    console.log(`warefac-reporter: skipped (${error.code ?? error.name})`);
+  }
 }

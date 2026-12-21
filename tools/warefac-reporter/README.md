@@ -20,7 +20,7 @@ The retired PROJECTS.md workflow is not read. `.omboard/agents.jsonl` is still r
 
     warefac auth
 
-Run `warefac auth` once to save the CLI key. The reporter uses that same key for reports, so no separate reporter key or SSH setup is needed. If `tools/warefac-reporter/data/key` already exists, it remains supported and takes precedence over the saved CLI key.
+Run `warefac auth` once to save the CLI key. The reporter uses that same key for reports, so no separate reporter key or SSH setup is needed. It follows the CLI source order: `WAREFAC_CLI_KEY_FILE`, `WAREFAC_CLI_KEY`, then the OS default key file (`%APPDATA%\warefac\cli.key` on Windows; `$XDG_CONFIG_HOME/warefac/cli.key` or `~/.config/warefac/cli.key` elsewhere). The optional `tools/warefac-reporter/data/key` is only a fallback when neither CLI environment variable is configured and the default file is absent.
 
 ## Tests
 

@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { defaultCliKeyFile } from '../report.js';
 
 
 const run = promisify(execFile);
@@ -27,6 +28,10 @@ async function setup(t, { legacyKey = true } = {}) {
   await mkdir(path.join(root, '.omboard'), { recursive: true });
   const data = path.join(dir, 'reporter');
   const monitorData = path.join(dir, 'monitor');
+  const isolatedConfigHome = path.join(dir, 'default-config');
+  const isolatedConfigEnv = process.platform === 'win32'
+    ? { APPDATA: isolatedConfigHome }
+    : { XDG_CONFIG_HOME: isolatedConfigHome };
   await mkdir(data, { recursive: true });
   let key = null;
   if (legacyKey) {
@@ -46,7 +51,7 @@ async function setup(t, { legacyKey = true } = {}) {
   const report = async (port, args = [], env = {}) => {
     const began = Date.now();
     const urlArgs = env.WAREFAC_URL ? [] : ['--url', `http://127.0.0.1:${port}`];
-    const childEnv = { ...process.env };
+    const childEnv = { ...process.env, ...isolatedConfigEnv };
     delete childEnv.WAREFAC_CLI_KEY_FILE;
     delete childEnv.WAREFAC_CLI_KEY;
     Object.assign(childEnv, env);
@@ -66,7 +71,7 @@ async function captureReports(t, port) {
     let raw = '';
     for await (const chunk of request) raw += chunk;
     const events = JSON.parse(raw);
-    received.push({ authorization: request.headers.authorization, events });
+    received.push({ authorization: request.headers.authorization, accept: request.headers.accept, events });
     response.writeHead(200, { 'Content-Type': 'application/json' });
     response.end(JSON.stringify({ results: events.map(() => ({ status: 202 })) }));
   });
@@ -82,6 +87,26 @@ function defaultKeyEnvironment(directory) {
   }
   return { env: { XDG_CONFIG_HOME: directory }, file: path.join(directory, 'warefac', 'cli.key') };
 }
+
+test('matches warefac auth default cli.key paths on Windows, macOS, and Linux', () => {
+  const windowsHome = 'C:\\Users\\test';
+  assert.equal(defaultCliKeyFile({
+    platform: 'win32', env: { APPDATA: 'D:\\Users\\test\\Roaming' }, home: windowsHome,
+  }), path.win32.join('D:\\Users\\test\\Roaming', 'warefac', 'cli.key'));
+  assert.equal(defaultCliKeyFile({
+    platform: 'win32', env: { APPDATA: '' }, home: windowsHome,
+  }), path.win32.join(windowsHome, 'AppData', 'Roaming', 'warefac', 'cli.key'));
+
+  for (const platform of ['darwin', 'linux']) {
+    const home = '/home/test';
+    assert.equal(defaultCliKeyFile({
+      platform, env: { XDG_CONFIG_HOME: '/tmp/warefac-config' }, home,
+    }), path.posix.join('/tmp/warefac-config', 'warefac', 'cli.key'));
+    assert.equal(defaultCliKeyFile({
+      platform, env: { XDG_CONFIG_HOME: '' }, home,
+    }), path.posix.join(home, '.config', 'warefac', 'cli.key'));
+  }
+});
 
 test('the hosted board is the documented default monitor URL', async () => {
   const source = await readFile(REPORT, 'utf8');
@@ -149,8 +174,8 @@ test('a refused key keeps the events and still exits 0', async (t) => {
   assert.deepEqual((await space.get(4638, '/api/v1/board')).cards, []);
 });
 
-test('uses WAREFAC_CLI_KEY_FILE when no legacy reporter key exists', async (t) => {
-  const space = await setup(t, { legacyKey: false });
+test('uses WAREFAC_CLI_KEY_FILE ahead of legacy data/key', async (t) => {
+  const space = await setup(t);
   const received = await captureReports(t, 4639);
   const keyFile = path.join(path.dirname(space.data), 'saved-cli.key');
   const fileKey = `wfc_${'A'.repeat(43)}`;
@@ -164,12 +189,13 @@ test('uses WAREFAC_CLI_KEY_FILE when no legacy reporter key exists', async (t) =
   });
   assert.match(result.text, /sent 1, waiting 0$/);
   assert.equal(received.length, 1);
+  assert.equal(received[0].accept, 'application/json');
   assert.equal(received[0].authorization, `Bearer ${fileKey}`);
   assert.equal(received[0].events.length, 1);
 });
 
-test('uses WAREFAC_CLI_KEY when no legacy or configured key file exists', async (t) => {
-  const space = await setup(t, { legacyKey: false });
+test('uses WAREFAC_CLI_KEY ahead of legacy data/key', async (t) => {
+  const space = await setup(t);
   const received = await captureReports(t, 4639);
   const key = `wfc_${'C'.repeat(43)}`;
   const event = JSON.stringify({ project: 'alpha / inline key', type: 'project.created', data: { goal: 'g' } });
@@ -195,16 +221,30 @@ test('uses the saved CLI key default path when no explicit key source is configu
   assert.equal(received[0].authorization, `Bearer ${key}`);
 });
 
-test('prefers the optional legacy data/key when it exists', async (t) => {
+test('prefers the saved CLI key over legacy data/key and ignores empty key overrides', async (t) => {
   const space = await setup(t);
   const received = await captureReports(t, 4639);
-  const otherKeyFile = path.join(path.dirname(space.data), 'other-cli.key');
-  await writeFile(otherKeyFile, `wfc_${'E'.repeat(43)}\n`);
+  const defaults = defaultKeyEnvironment(path.join(path.dirname(space.data), 'config'));
+  const key = `wfc_${'G'.repeat(43)}`;
+  await mkdir(path.dirname(defaults.file), { recursive: true });
+  await writeFile(defaults.file, `${key}\n`);
+  const event = JSON.stringify({ project: 'alpha / default over legacy', type: 'project.created', data: { goal: 'g' } });
+  const result = await space.report(4639, ['--event', event], {
+    ...defaults.env,
+    WAREFAC_URL: 'http://127.0.0.1:4639',
+    WAREFAC_CLI_KEY_FILE: ' ',
+    WAREFAC_CLI_KEY: '',
+  });
+  assert.match(result.text, /sent 1, waiting 0$/);
+  assert.ok(received[0].authorization === `Bearer ${key}`, 'the saved CLI key must take precedence over legacy data/key');
+});
+
+test('uses legacy data/key when no CLI key source is available', async (t) => {
+  const space = await setup(t);
+  const received = await captureReports(t, 4639);
   const event = JSON.stringify({ project: 'alpha / legacy key', type: 'project.created', data: { goal: 'g' } });
   const result = await space.report(4639, ['--event', event], {
     WAREFAC_URL: 'http://127.0.0.1:4639',
-    WAREFAC_CLI_KEY_FILE: otherKeyFile,
-    WAREFAC_CLI_KEY: `wfc_${'F'.repeat(43)}`,
   });
   assert.match(result.text, /sent 1, waiting 0$/);
   assert.equal(received[0].authorization, `Bearer ${space.key}`);
