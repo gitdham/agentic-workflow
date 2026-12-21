@@ -37,16 +37,6 @@ class CheckFixtureTests(unittest.TestCase):
             capture_output=True,
         )
 
-    def write_card(self, root, body, status="active", project="one"):
-        (root / "products" / "alpha").mkdir(parents=True, exist_ok=True)
-        (root / "PROJECTS.md").write_text(
-            "# Projects\n\n"
-            "## alpha\n"
-            "Product: Alpha product.\n\n"
-            f"### alpha / {project}   [{status}]\n" + body,
-            encoding="utf-8",
-            newline="\n",
-        )
 
     def assert_check_fails(self, name, root, reason):
         check = dict(run.CHECKS)[name]
@@ -54,262 +44,30 @@ class CheckFixtureTests(unittest.TestCase):
             check(root)
         self.assertIn(reason, str(caught.exception))
 
-    def test_cards_broken_fixture_rejects_parked_question(self):
-        root = self.temp_root()
-        (root / "products" / "alpha").mkdir(parents=True)
-        (root / "PROJECTS.md").write_text(
-            "# Projects\n\n"
-            "## alpha\n"
-            "Product: Alpha product.\n\n"
-            "### alpha / one   [parked]\n"
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Now: n · Needs you: Should this stay?\n"
-            "Updated: 2020-01-01\n",
-            encoding="utf-8",
-            newline="\n",
-        )
-        self.assert_check_fails("cards", root, "parked card must be `nothing`")
 
-    def test_cards_accepts_instruction_without_question_mark(self):
-        root = self.temp_root()
-        (root / "products" / "alpha").mkdir(parents=True)
-        (root / "PROJECTS.md").write_text(
-            "# Projects\n\n"
-            "## alpha\n"
-            "Product: Alpha product.\n\n"
-            "### alpha / one   [active]\n"
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Now: n · Needs you: Try saving with a real photo later\n"
-            "Updated: 2020-01-01\n",
-            encoding="utf-8",
-            newline="\n",
-        )
-        self.assertIsNone(run.check_cards(root))
 
-    def test_cards_rejects_product_with_only_a_plans_folder(self):
-        root = self.temp_root()
-        (root / "plans" / "alpha").mkdir(parents=True)
-        (root / "PROJECTS.md").write_text(
-            "# Projects\n\n"
-            "## alpha\n"
-            "Product: Alpha product.\n\n"
-            "### alpha / one   [active]\n"
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Now: n · Needs you: nothing\n"
-            "Updated: 2020-01-01\n",
-            encoding="utf-8",
-            newline="\n",
-        )
-        self.assert_check_fails(
-            "cards", root, "create `products/alpha/`"
-        )
 
-    def test_cards_rejects_product_with_only_a_decision_file(self):
-        root = self.temp_root()
-        (root / "decisions").mkdir()
-        (root / "decisions" / "alpha.md").write_text(
-            "# alpha decisions\n", encoding="utf-8", newline="\n"
-        )
-        (root / "PROJECTS.md").write_text(
-            "# Projects\n\n"
-            "## alpha\n"
-            "Product: Alpha product.\n\n"
-            "### alpha / one   [active]\n"
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Now: n · Needs you: nothing\n"
-            "Updated: 2020-01-01\n",
-            encoding="utf-8",
-            newline="\n",
-        )
-        self.assert_check_fails("cards", root, "create `products/alpha/`")
 
-    def test_cards_accepts_product_homed_in_root_repository(self):
-        root = self.temp_root()
-        (root / "PROJECTS.md").write_text(
-            "# Projects\n\n"
-            "## workspace-setup\n"
-            "Product: Workspace setup in this root repository.\n\n"
-            "### workspace-setup / remove-decisions   [active]\n"
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Now: n · Needs you: nothing\n"
-            "Updated: 2020-01-01\n",
-            encoding="utf-8",
-            newline="\n",
-        )
-        self.assertIsNone(run.check_cards(root))
 
-    def test_cards_accepts_three_active_projects(self):
-        root = self.temp_root()
-        (root / "products" / "alpha").mkdir(parents=True)
-        cards = "".join(
-            f"### alpha / {name}   [active]\n"
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Now: n · Needs you: nothing\n"
-            "Updated: 2020-01-01\n\n"
-            for name in ("one", "two", "three")
-        )
-        (root / "PROJECTS.md").write_text(
-            "# Projects\n\n## alpha\nProduct: Alpha product.\n\n" + cards,
-            encoding="utf-8",
-            newline="\n",
-        )
-        self.assertIsNone(run.check_cards(root))
 
-    def test_cards_broken_fixture_asks_which_project_to_park(self):
-        root = self.temp_root()
-        (root / "products" / "alpha").mkdir(parents=True)
-        cards = "".join(
-            f"### alpha / {name}   [active]\n"
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Now: n · Needs you: nothing\n"
-            "Updated: 2020-01-01\n\n"
-            for name in ("one", "two", "three", "four")
-        )
-        (root / "PROJECTS.md").write_text(
-            "# Projects\n\n## alpha\nProduct: Alpha product.\n\n" + cards,
-            encoding="utf-8",
-            newline="\n",
-        )
-        self.assert_check_fails(
-            "cards",
-            root,
-            "PROJECTS.md has 4 active cards; at most 3 may be active. "
-            "Ask the user which active project to park; never park one yourself.",
-        )
 
-    def test_cards_broken_fixture_shows_the_card_template(self):
-        root = self.temp_root()
-        (root / "products" / "alpha").mkdir(parents=True)
-        (root / "PROJECTS.md").write_text(
-            "# Projects\n\n"
-            "## alpha\n"
-            "Product: Alpha product.\n\n"
-            "### alpha / one   [active]\n"
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Status: n\n",
-            encoding="utf-8",
-            newline="\n",
-        )
-        self.assert_check_fails(
-            "cards", root, "### <product> / <kebab-project>   [active|parked]"
-        )
 
-    def test_cards_accepts_updated_line(self):
-        root = self.temp_root()
-        self.write_card(
-            root,
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Now: n · Needs you: nothing\n"
-            "Updated: 2026-12-13\n",
-        )
-        self.assertIsNone(
-            run.check_cards(root, today=datetime.date(2026, 12, 13))
-        )
 
-    def test_cards_rejects_missing_updated_line(self):
-        root = self.temp_root()
-        self.write_card(
-            root,
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Now: n · Needs you: nothing\n",
-        )
-        with self.assertRaises(run.CheckFailure) as caught:
-            run.check_cards(root, today=datetime.date(2026, 12, 13))
-        self.assertIn(
-            "card `alpha / one` must have one `Updated: YYYY-MM-DD` line "
-            "directly after its `Now:` line; add `Updated: 2026-12-13`",
-            str(caught.exception),
-        )
 
-    def test_cards_rejects_bad_updated_date(self):
-        for value in ("2026-02-30", "13/12/2026"):
-            with self.subTest(value=value):
-                root = self.temp_root()
-                self.write_card(
-                    root,
-                    "Goal: g\n"
-                    "Why: w\n"
-                    "Done when: d\n"
-                    "Now: n · Needs you: nothing\n"
-                    f"Updated: {value}\n",
-                )
-                self.assert_check_fails(
-                    "cards", root, "`Updated` must be a real ISO date as "
-                    "`Updated: YYYY-MM-DD`"
-                )
 
-    def test_cards_rejects_future_updated_date(self):
-        root = self.temp_root()
-        self.write_card(
-            root,
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Now: n · Needs you: nothing\n"
-            "Updated: 2999-01-01\n",
-        )
-        with self.assertRaises(run.CheckFailure) as caught:
-            run.check_cards(root, today=datetime.date(2026, 12, 13))
-        self.assertIn(
-            "`Updated` date `2999-01-01` is later than today (`2026-12-13`)",
-            str(caught.exception),
-        )
 
-    def test_cards_rejects_duplicate_updated_line(self):
-        root = self.temp_root()
-        self.write_card(
-            root,
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Now: n · Needs you: nothing\n"
-            "Updated: 2026-12-13\n"
-            "Updated: 2026-12-12\n",
-        )
-        with self.assertRaises(run.CheckFailure) as caught:
-            run.check_cards(root, today=datetime.date(2026, 12, 13))
-        self.assertIn(
-            "`Updated` appears more than once; keep exactly one",
-            str(caught.exception),
-        )
 
-    def test_cards_rejects_updated_before_now(self):
+
+    def test_retired_projects_guard_rejects_live_reference(self):
         root = self.temp_root()
-        self.write_card(
-            root,
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Updated: 2026-12-13\n"
-            "Now: n · Needs you: nothing\n",
-        )
-        with self.assertRaises(run.CheckFailure) as caught:
-            run.check_cards(root, today=datetime.date(2026, 12, 13))
-        self.assertIn(
-            "the `Updated: YYYY-MM-DD` line must come directly after `Now:`, "
-            "not elsewhere in the card",
-            str(caught.exception),
-        )
+        (root / "docs").mkdir()
+        (root / "docs" / "rule.md").write_text("See PROJECTS.md\n", encoding="utf-8")
+        self.assert_check_fails("retired_projects_references", root, "docs/rule.md:1")
+
+    def test_retired_projects_guard_allows_retired_reference(self):
+        root = self.temp_root()
+        (root / "AGENTS.md").write_text("PROJECTS.md is retired\n", encoding="utf-8")
+        self.assertIsNone(run.check_retired_projects_references(root))
 
     def test_agents_budget_broken_fixture_rejects_iso_date(self):
         root = self.temp_root()
@@ -381,7 +139,7 @@ class CheckFixtureTests(unittest.TestCase):
     def test_hygiene_broken_fixture_rejects_crlf_index_blob(self):
         root = self.temp_root()
         (root / ".gitignore").write_text(
-            "/plans/\n/PROJECTS.md\n/LOCAL.md\n/.omp/mcp.json\n",
+            "/plans/\n/LOCAL.md\n/.omp/mcp.json\n",
             encoding="utf-8",
             newline="\n",
         )
@@ -461,26 +219,13 @@ class CheckFixtureTests(unittest.TestCase):
         self.assertIn("old-notes.log (0.0 MB, 10 d)", note)
         self.assertIn("warning only", note)
 
-    def test_plans_leftovers_skips_claimed_kept_and_recent(self):
+    def test_plans_leftovers_skips_kept_and_recent(self):
         root = self.temp_root()
         plans = root / "plans"
         plans.mkdir()
         now = 2_000_000_000
         old = now - 10 * 86400
-        (root / "PROJECTS.md").write_text(
-            "# Projects\n\n"
-            "## alpha\n"
-            "Product: Alpha product.\n\n"
-            "### alpha / beta   [active]\n"
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Now: n · Needs you: nothing\n"
-            "Updated: 2020-01-01\n",
-            encoding="utf-8",
-            newline="\n",
-        )
-        for name in ("beta", "alpha-beta", "kept", "recent"):
+        for name in ("kept", "recent"):
             folder = plans / name
             folder.mkdir()
             note = folder / "note.md"
@@ -505,30 +250,6 @@ class CheckFixtureTests(unittest.TestCase):
         os.utime(keep, (old, old))
         self.assertIn("old-task", run.check_plans_leftovers(root, now=now))
 
-    def test_plans_leftovers_parked_card_does_not_claim(self):
-        root = self.temp_root()
-        plans = root / "plans"
-        plans.mkdir()
-        now = 2_000_000_000
-        old = now - 10 * 86400
-        (root / "PROJECTS.md").write_text(
-            "# Projects\n\n"
-            "## alpha\n"
-            "Product: Alpha product.\n\n"
-            "### alpha / old-task   [parked]\n"
-            "Goal: g\n"
-            "Why: w\n"
-            "Done when: d\n"
-            "Now: n · Needs you: nothing\n"
-            "Updated: 2020-01-01\n",
-            encoding="utf-8",
-            newline="\n",
-        )
-        folder = plans / "old-task"
-        folder.mkdir()
-        (folder / "contract.md").write_text("old\n", encoding="utf-8")
-        os.utime(folder / "contract.md", (old, old))
-        self.assertIn("old-task", run.check_plans_leftovers(root, now=now))
 
     def test_plans_leftovers_absent(self):
         self.assertEqual("absent", run.check_plans_leftovers(self.temp_root()))

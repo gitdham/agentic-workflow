@@ -26,38 +26,21 @@ class CheckFailure(Exception):
 
 DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 SHA_RE = re.compile(r"\b[0-9a-f]{7,40}\b")
-CARD_RE = re.compile(r"^### (\S+) / (\S+)   \[(active|parked)\]$")
-UPDATED_RE = re.compile(r"^Updated: (\d{4}-\d{2}-\d{2})$")
-CARD_TEMPLATE = (
-    "## <product>\n"
-    "Product: <one line>\n"
-    "\n"
-    "### <product> / <kebab-project>   [active|parked]\n"
-    "Goal: <user's words, verbatim>\n"
-    "Why: <1 line>\n"
-    "Done when: <1 checkable line>\n"
-    "Now: <status> · Needs you: <nothing | one question>\n"
-    "Updated: <YYYY-MM-DD>"
-)
-PROJECT_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 INLINE_RE = re.compile(r"`([^`\n]+)`")
 HEADING_REF_RE = re.compile(
     r"`(#{2,3} [^`\n]+)`\s+in\s+(?:the\s+workspace\s+)?`([^`\n]+)`"
 )
 FENCE_RE = re.compile(r"^\s*```")
 LEFTOVER_DAYS = 7
-ACTIVE_LIMIT = 3
 
 BUNDLED_AGENTS = frozenset({"scout", "sonic", "worker", "reviewer", "designer"})
-REQUIRED_IGNORES = ("/plans/", "/PROJECTS.md", "/LOCAL.md", "/.omp/mcp.json")
+REQUIRED_IGNORES = ("/plans/", "/LOCAL.md", "/.omp/mcp.json")
 AGENT_FILES = ("AGENTS.md", "README.md", ".omp/RULES.md", ".memory/MEMORY.md")
 # workspace-setup is the one product whose home is this root repository.
-ROOT_PRODUCTS = frozenset({"workspace-setup"})
 
 # Tokens that are correct by design but may be absent at the workspace root.
 # Add here only an optional or product-relative path, with its justification.
 REF_ALLOWLIST = {
-    "PROJECTS.md": "optional Git-ignored project queue; absent in a fresh clone",
     "LOCAL.md": "optional Git-ignored machine notes; absent on another machine",
     ".memory/MEMORY.md": "optional per .omp/RULES.md",
     ".memory/": "optional per .omp/RULES.md",
@@ -203,26 +186,6 @@ def has_nonempty_keep_note(folder: Path) -> bool:
     return stat.S_ISREG(info.st_mode) and info.st_size > 0
 
 
-def active_card_claims(root: Path) -> set:
-    """Names claimed by active cards in PROJECTS.md; an absent file claims nothing."""
-    path = root / "PROJECTS.md"
-    if not path.is_file():
-        return set()
-    try:
-        text = read_text(path)
-    except OSError:
-        return set()
-    claims = set()
-    for line in text.splitlines():
-        match = CARD_RE.match(line)
-        if match is None or match.group(3) != "active":
-            continue
-        product, project = match.group(1), match.group(2)
-        claims.add(project)
-        claims.add(f"{product}-{project}")
-    return claims
-
-
 def agent_markdown(root: Path):
     """Agent-facing Markdown files, in a stable order."""
     files = []
@@ -249,290 +212,6 @@ def agent_markdown(root: Path):
 # Checks
 
 
-def check_cards(root: Path, today: datetime.date | None = None):
-    path = root / "PROJECTS.md"
-    if not path.is_file():
-        return "absent"
-    today_date = today if today is not None else datetime.date.today()
-
-    text = read_text(path)
-    lines = text.split("\n")
-    while lines and lines[-1] == "":
-        lines.pop()
-    if not lines or lines[0] != "# Projects":
-        raise CheckFailure("PROJECTS.md:1: first line must be exactly `# Projects`")
-
-    errors = []
-    sections = []
-    seen_products = set()
-    section = None
-    card = None
-    card_keys = set()
-    active = 0
-
-    def finish_card():
-        nonlocal card
-        if card is None:
-            return
-        body = card["body"]
-        where = (
-            f"PROJECTS.md:{card['line']}: card "
-            f"`{card['product']} / {card['project']}`"
-        )
-        expected = ["Goal: ", "Why: ", "Done when: ", "Now: ", "Updated: "]
-        if len(body) != len(expected):
-            labels = ", ".join(f"`{prefix.strip()}`" for prefix in expected)
-            errors.append(
-                f"{where} must have exactly five non-empty body lines ({labels}); "
-                f"found {len(body)}"
-            )
-        updated_lines = [
-            (index, lineno, line)
-            for index, (lineno, line) in enumerate(body)
-            if line.startswith("Updated:")
-        ]
-        slot = next((item for item in updated_lines if item[0] == 4), None)
-        misplaced = [item for item in updated_lines if item[0] != 4]
-        for index in range(min(len(body), 4)):
-            lineno, line = body[index]
-            if line.startswith("Updated:"):
-                continue
-            if not line.startswith(expected[index]):
-                errors.append(
-                    f"PROJECTS.md:{lineno}: line must start with "
-                    f"`{expected[index]}` (card `{card['product']} / {card['project']}`)"
-                )
-        if len(body) >= 4 and body[3][1].startswith("Now: "):
-            now = body[3][1][len("Now: ") :]
-            marker = " · Needs you: "
-            lineno = body[3][0]
-            if now.count(marker) != 1:
-                errors.append(
-                    f"PROJECTS.md:{lineno}: the Now line must contain exactly one "
-                    f"`{marker}` separator"
-                )
-            else:
-                needs = now.split(marker, 1)[1].strip()
-                if not needs:
-                    errors.append(
-                        f"PROJECTS.md:{lineno}: `Needs you` must be `nothing` or "
-                        "one short instruction or question"
-                    )
-                elif needs != "nothing":
-                    if card["status"] == "parked":
-                        errors.append(
-                            f"PROJECTS.md:{lineno}: `Needs you` on a parked card "
-                            "must be `nothing`"
-                        )
-                    elif needs.count("?") > 1:
-                        errors.append(
-                            f"PROJECTS.md:{lineno}: `Needs you` must contain at most "
-                            "one `?` (one question)"
-                        )
-                    elif " · " in needs:
-                        errors.append(
-                            f"PROJECTS.md:{lineno}: `Needs you` must not contain "
-                            "another ` · ` separator"
-                        )
-        card_label = f"`{card['product']} / {card['project']}`"
-        example = f"`Updated: {today_date.isoformat()}`"
-        if not updated_lines:
-            errors.append(
-                f"{where} must have one `Updated: YYYY-MM-DD` line directly "
-                f"after its `Now:` line; add {example}"
-            )
-        elif slot is None:
-            for _, lineno, _ in misplaced:
-                errors.append(
-                    f"PROJECTS.md:{lineno}: card {card_label}: the "
-                    "`Updated: YYYY-MM-DD` line must come directly after "
-                    f"`Now:`, not elsewhere in the card; move it to directly "
-                    f"after `Now:` as {example}"
-                )
-            if len(misplaced) > 1:
-                lineno = misplaced[1][1]
-                errors.append(
-                    f"PROJECTS.md:{lineno}: card {card_label}: `Updated` "
-                    "appears more than once; keep exactly one "
-                    f"`Updated: YYYY-MM-DD` line directly after `Now:`, for "
-                    f"example {example}"
-                )
-        else:
-            if len(updated_lines) > 1:
-                lineno = misplaced[0][1]
-                errors.append(
-                    f"PROJECTS.md:{lineno}: card {card_label}: `Updated` "
-                    "appears more than once; keep exactly one "
-                    f"`Updated: YYYY-MM-DD` line directly after `Now:`, for "
-                    f"example {example}"
-                )
-            lineno, line = slot[1], slot[2]
-            match = UPDATED_RE.fullmatch(line)
-            updated_date = None
-            if match is not None:
-                try:
-                    updated_date = datetime.date.fromisoformat(match.group(1))
-                except ValueError:
-                    updated_date = None
-            if updated_date is None:
-                errors.append(
-                    f"PROJECTS.md:{lineno}: card {card_label}: `Updated` must "
-                    "be a real ISO date as `Updated: YYYY-MM-DD`, for example "
-                    f"{example}"
-                )
-            elif updated_date > today_date:
-                errors.append(
-                    f"PROJECTS.md:{lineno}: card {card_label}: `Updated` date "
-                    f"`{updated_date.isoformat()}` is later than today "
-                    f"(`{today_date.isoformat()}`); set {example} or an "
-                    "earlier date"
-                )
-        card = None
-
-    for lineno, line in enumerate(lines, 1):
-        if line.startswith("## "):
-            finish_card()
-            product = line[3:].strip()
-            section = {
-                "product": product,
-                "line": lineno,
-                "product_lines": [],
-                "card_started": False,
-            }
-            sections.append(section)
-            if not product:
-                errors.append(
-                    f"PROJECTS.md:{lineno}: product heading is empty; write "
-                    "`## <product>`"
-                )
-            elif product in seen_products:
-                errors.append(
-                    f"PROJECTS.md:{lineno}: duplicate product heading "
-                    f"`## {product}`; keep one heading per product"
-                )
-            else:
-                seen_products.add(product)
-                if not (product in ROOT_PRODUCTS or (root / "products" / product).is_dir()):
-                    errors.append(
-                        f"PROJECTS.md:{lineno}: product `{product}` has no "
-                        f"directory; create `products/{product}/`"
-                    )
-            continue
-
-        if line.startswith("### "):
-            finish_card()
-            if section is None:
-                errors.append(
-                    f"PROJECTS.md:{lineno}: card before any product heading; add "
-                    "a `## <product>` heading first"
-                )
-                continue
-            section["card_started"] = True
-            match = CARD_RE.match(line)
-            if not match:
-                errors.append(
-                    f"PROJECTS.md:{lineno}: card header must be exactly "
-                    "`### <product> / <project>   [active|parked]`"
-                )
-                continue
-            product, project, status = match.groups()
-            if product != section["product"]:
-                errors.append(
-                    f"PROJECTS.md:{lineno}: card product `{product}` must equal "
-                    f"its heading `## {section['product']}`"
-                )
-            if not PROJECT_RE.match(project):
-                errors.append(
-                    f"PROJECTS.md:{lineno}: project `{project}` must be kebab-case "
-                    "(`^[a-z0-9]+(-[a-z0-9]+)*$`)"
-                )
-            key = (section["product"], project)
-            if key in card_keys:
-                errors.append(
-                    f"PROJECTS.md:{lineno}: duplicate card "
-                    f"`{section['product']} / {project}` within the product"
-                )
-            card_keys.add(key)
-            if status == "active":
-                active += 1
-            card = {
-                "line": lineno,
-                "product": section["product"],
-                "project": project,
-                "status": status,
-                "body": [],
-            }
-            continue
-
-        if card is not None:
-            if not line.strip():
-                continue
-            if line.startswith("Product: "):
-                errors.append(
-                    f"PROJECTS.md:{lineno}: `Product:` must come before the first "
-                    "card of a product"
-                )
-                continue
-            card["body"].append((lineno, line.strip()))
-            continue
-
-        if section is not None:
-            if not line.strip():
-                continue
-            if line.startswith("Product: "):
-                if section["card_started"]:
-                    errors.append(
-                        f"PROJECTS.md:{lineno}: `Product:` must come before the "
-                        "first card of a product"
-                    )
-                else:
-                    content = line[len("Product: ") :].strip()
-                    if not content:
-                        errors.append(
-                            f"PROJECTS.md:{lineno}: `Product:` line is empty; "
-                            "describe the product"
-                        )
-                    section["product_lines"].append(lineno)
-            else:
-                errors.append(
-                    f"PROJECTS.md:{lineno}: only one `Product: ` line may appear "
-                    "between a product heading and its first card"
-                )
-            continue
-
-        if line.strip() and not (lineno == 1 and line == "# Projects"):
-            errors.append(
-                f"PROJECTS.md:{lineno}: content before the first `## <product>` "
-                "heading; put project cards under a product"
-            )
-
-    finish_card()
-
-    for current in sections:
-        if len(current["product_lines"]) != 1:
-            errors.append(
-                f"PROJECTS.md:{current['line']}: product heading "
-                f"`## {current['product']}` must be followed by exactly one "
-                f"`Product: ` line before any card; found "
-                f"{len(current['product_lines'])}"
-            )
-    if not sections:
-        errors.append(
-            "PROJECTS.md: no product sections; add a `## <product>` heading and "
-            "its `Product:` line"
-        )
-    if active > ACTIVE_LIMIT:
-        errors.append(
-            f"PROJECTS.md has {active} active cards; at most {ACTIVE_LIMIT} "
-            "may be active. Ask the user which active project to park; never "
-            "park one yourself."
-        )
-    if errors:
-        raise CheckFailure(
-            "; ".join(errors) + "\n\nCard format:\n" + CARD_TEMPLATE
-        )
-
-
 def check_plans_leftovers(root: Path, now: float | None = None):
     """List plans/ entries that outlive their task; this check only warns.
 
@@ -544,7 +223,6 @@ def check_plans_leftovers(root: Path, now: float | None = None):
         return "absent"
     if now is None:
         now = time.time()
-    claims = active_card_claims(root)
     try:
         with os.scandir(plans) as scan:
             entries = sorted(scan, key=lambda entry: entry.name)
@@ -558,8 +236,6 @@ def check_plans_leftovers(root: Path, now: float | None = None):
         except OSError:
             continue
         if not is_dir and not is_file:
-            continue
-        if entry.name in claims:
             continue
         folder = Path(entry.path)
         if is_dir and has_nonempty_keep_note(folder):
@@ -965,7 +641,7 @@ def check_hygiene(root: Path):
     ignore_path = root / ".gitignore"
     if not ignore_path.is_file():
         raise CheckFailure(
-            ".gitignore is missing; add /plans/, /PROJECTS.md, /LOCAL.md, and "
+            ".gitignore is missing; add /plans/, /LOCAL.md, and "
             "/.omp/mcp.json"
         )
     ignore_lines = {
@@ -975,7 +651,7 @@ def check_hygiene(root: Path):
         if entry not in ignore_lines:
             errors.append(f".gitignore is missing `{entry}`; add it")
     for path in sorted(tracked):
-        if path in ("PROJECTS.md", "LOCAL.md", ".omp/mcp.json") or (
+        if path in ("LOCAL.md", ".omp/mcp.json") or (
             path == "plans" or path.startswith("plans/")
         ):
             errors.append(
@@ -1038,14 +714,31 @@ def check_hygiene(root: Path):
         raise CheckFailure("; ".join(errors))
 
 
+def check_retired_projects_references(root: Path):
+    paths = [root / "AGENTS.md", root / ".memory" / "MEMORY.md"]
+    for directory, pattern in ((root / "docs", "**/*.md"), (root / ".omp" / "agents", "*.md")):
+        if directory.is_dir():
+            paths.extend(sorted(directory.glob(pattern)))
+    errors = []
+    for path in paths:
+        if not path.is_file():
+            continue
+        rel = path.relative_to(root).as_posix()
+        for number, line in enumerate(read_text(path).splitlines(), 1):
+            if "PROJECTS.md" in line and "retired" not in line.lower():
+                errors.append(f"{rel}:{number}: PROJECTS.md is retired; remove this live dependency")
+    if errors:
+        raise CheckFailure("; ".join(errors))
+
+
 CHECKS = [
-    ("cards", check_cards),
     ("agents_budget", check_agents_budget),
     ("refs", check_refs),
     ("docs_map", check_docs_map),
     ("agent_files", check_agent_files),
     ("hygiene", check_hygiene),
     ("memory_format", check_memory),
+    ("retired_projects_references", check_retired_projects_references),
     ("plans_leftovers", check_plans_leftovers),
     ("openbot_temp_leftovers", check_openbot_temp_leftovers),
 ]
