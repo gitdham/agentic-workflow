@@ -9,7 +9,7 @@ Root-repository mechanical rules are checked by `python checks/run.py`; the pre-
 ## Docs map
 
 - `docs/orchestrator.md`: the orchestrator protocol; read it when acting as Main.
-- `docs/projects.md`: product and project definitions, card format, starting and parking projects; read when starting a project or updating a card.
+- `docs/projects.md`: product and project definitions, Warefac card events, starting and parking projects; read when starting a project or reporting a card update.
 - `docs/review-flow.md`: review classes, held decisions, and the chat review format; read when writing a contract or showing a review.
 - `docs/multiwave.md`: delivery profiles and the multiwave pipeline; read when a task runs the `medium` or `full` profile.
 - `docs/stacked-prs.md`: stacked pull request policy; read before branching, stacking, or force-pushing a pull request branch.
@@ -18,13 +18,13 @@ Root-repository mechanical rules are checked by `python checks/run.py`; the pre-
 - `docs/runtime-openbot.md`: how the neutral terms map to that runtime; read it when the pointer above sends you there.
 - `docs/model-roles.md`: the `memo` model-role preset and machine setup; read when setting up a machine or changing role models.
 
-`PROJECTS.md` is the only queue for project work.
+Warefac is the single store for project cards, card history, and live per-card agent activity. Use `warefac board` or `GET /api/v1/board` to read it. Send card and activity events with `tools/warefac-reporter/report.js`; see `docs/projects.md`.
 
 ## Safety
 
-- Only one writer may own a repository or working tree at a time, including across separate tasks; only an assigned worker edits PROJECTS.md.
+- Only one writer may own a repository or working tree at a time, including across separate tasks. Main decides card content and may assign a worker to send those changes through the Warefac reporter.
 - Ask the user before anything irreversible, anything that costs money, installs software, or pushes or publishes.
-- Do not ask "ok" before starting a clear project inside an existing product; add the card and start the planner right away, and show What, Why, and Done when in the reply.
+- Do not ask "ok" before starting a clear project inside an existing product; Main approves the card fields, then an assigned worker sends `project.created` and starts the planner. Show What, Why, and Done when in the reply.
 - Do not pause to ask on easily undoable local design or implementation choices; take Creative's and Planner's best call, build locally, and show the result so the user can keep or revert it.
 - Never force-push a pushed pull request branch without the user's per-occasion approval; see `docs/stacked-prs.md`.
 

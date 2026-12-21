@@ -10,7 +10,7 @@ Read this when you have OpenBot tools. The core docs use neutral words; this pag
 | start an agent | `send_message` to that agent |
 | stop an agent | `interrupt_agent` |
 | run a shell command | through `rtk proxy`, never bash (it starts WSL) |
-| board card linking | omboard cannot read OpenBot agents; its Live agents panel reads the status file (see `## Agent status file`) |
+| board card linking | omboard reads Warefac's per-card `agent.activity` events from `/api/v1/board` |
 | the service runner | no equivalent yet: a Worker starts a service with `rtk proxy npm start` |
 
 ## Project room
@@ -22,22 +22,15 @@ Read this when you have OpenBot tools. The core docs use neutral words; this pag
 - When the card is parked as done, Main archives the channel after checking that no agent in it still works. Archiving is the removal OpenBot allows.
 - Before parking, read `list_agents` and the channel for agents that still work on the card.
 
-## Agent status file
+## Live agent status
 
-omboard's Live agents panel shows which agent works on which card from one file, `.omboard/agents.jsonl` in the workspace root. The root `.gitignore` ignores it (`/.omboard/`). omboard reads it only when it runs without omp panels (the default); a missing file means no agents.
+Warefac is the source of truth for card activity. omboard's Live agents panel reads the per-card activity exposed by `GET /api/v1/board`; do not rely on a local status file as the board store.
 
-Format: one JSON object per line, UTF-8, appended only:
+When a brief is sent, started, completed, or receives a verdict, report an explicit `agent.activity` event through the workspace reporter:
 
-    {"ts":"2026-12-16T10:00:00Z","card":"omboard / openbot-integration","agent":"Worker","state":"sent|working|verdict|done","step":"<= 100 chars"}
+    rtk proxy node tools/warefac-reporter/report.js --event '{"project":"omboard / openbot-integration","type":"agent.activity","data":{"agent":"Worker","state":"working","step":"implementing the brief"}}'
 
-- `card` is the card name exactly as in `PROJECTS.md` (`<product> / <project>`); `agent` is the profile name; `state` is one of `sent`, `working`, `verdict`, `done`; `step` is a short phrase of at most 100 characters.
-- Forbidden in a line: message or brief text, secrets, session ids, and paths outside the workspace.
-- Who writes: only a Worker, never Main or Planner (only a Worker edits files).
-  - A Worker appends `working` when it starts a brief, and `verdict` (its SIGNAL as `step`) when it reports.
-  - Brief rule: when Main or Planner sends a brief, they add a `# Status lines` section with the `sent` line (for the brief being sent) and the `done` line (for the previous finished brief, ACCEPT or REJECT as `step`). The Worker that receives the brief appends those lines to `.omboard/agents.jsonl` together with its own `working` and `verdict` lines. Every line uses the format above (`ts`, `card`, `agent`, `state`, `step` of at most 100 characters) and holds no message text, secrets, or paths outside the workspace.
-- Cost: 0 extra Worker turns; the lines are written inside turns the Worker already runs.
-- At the end of each brief the Worker runs `rtk proxy node tools/warefac-reporter/report.js` (reports to the warefac monitor); a failure never blocks the brief.
-- One agent per (agent, card) is shown, and the newest line wins; a bad line is skipped.
+Use the exact `<product> / <project>` card name. `state` is `sent`, `working`, `verdict`, or `done`; keep `step` short and free of message text, secrets, session ids, or paths outside the workspace. The reporter queues the event if Warefac is offline, and sends it on a later run. It also supports importing unseen entries from `.omboard/agents.jsonl` for compatibility, but new activity should use the explicit event command.
 
 ## Other rules
 
@@ -48,5 +41,5 @@ Format: one JSON object per line, UTF-8, appended only:
 - Never-touch items include `AGENTS.md`, `.agents/` (including skills), `.claude/`, `.memory/`, configuration and credential files, OpenBot internal state, user data, and anything outside the allowed `tmp/` locations.
 - Cleanup is manual and belongs to the agent that owns the files. Automated checks only report old files; they never delete or modify anything.
 
-- Only Worker edits files such as `PROJECTS.md`, and only on Main's order.
+- Main decides card content. An assigned worker sends approved card changes through the Warefac reporter; only the owner may approve changes to `Goal`, `Why`, or `Done when`.
 - `docs/model-roles.md` is omp-only; skip it.
