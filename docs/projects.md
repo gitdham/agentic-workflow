@@ -38,14 +38,15 @@ Moving a card to `needs_review` also requires `--needs-you <text>`.
 ## Starting a project
 
 1. The user tells Main the idea, or Main picks up a ready backlog card (`## Active limit`).
-2. Main derives plain `Goal`, `Why`, and `Done when` fields from the owner's chat. There is no wording sign-off and no separate "ok". Main shows the three lines in the reply.
+2. Main derives plain `Goal`, `Why`, and `Done when` fields from the owner's chat. There is no wording sign-off and no separate "ok". Main shows the three lines in the reply. For a ready backlog card, Main derives only the blank fields (`## Active limit`).
 3. In one step, Main opens the project room, named exactly as the card, with Planner as lead and Main not a member. It also has the card created in, or moved to, `in_progress`.
 4. A new product or repository is a direction fork: ask the owner first.
 5. A backlog item is a Warefac card. Main reports backlog cards at session start.
 
 ## Active limit
 
-- A backlog card is ready when `Goal`, `Why`, and `Done when` are filled and no owner question is open in `Needs you`. Main starts ready cards in board order, at session start and whenever a slot frees, without asking.
+- A backlog card is ready when `Goal` is filled and `Needs you` holds no open owner question (blank or `nothing`). A blank `Why` or `Done when` does not hold it back. Main starts ready cards in board order, at session start and whenever a slot frees, without asking.
+- When Main starts a ready card, it derives plain `Why` and `Done when` from `Goal` for the blank fields only. Filled values stay as they are. Main has the derived values written with `warefac card update` as part of moving the card to `in_progress` (`card move` cannot set these fields). Main shows the `Goal`, `Why`, and `Done when` lines in its reply.
 - At most three cards are in `in_progress` across the workspace. `needs_review` does not count.
 - When all three slots are full, new work waits in `backlog`. Main asks which card to park only if the owner wants a fourth started now.
 - A parked card is paused and gets no agent work. Its held question stays in `Needs you` and is surfaced when the card resumes.
@@ -87,7 +88,7 @@ A folder that must stay longer needs a non-empty `keep.md` explaining why. `pyth
 
 ## Editing cards
 
-Card tracking is pre-approved. Main derives `Goal`, `Why`, and `Done when` from the owner's chat, with no wording sign-off. Planner decides routine updates on its own card: `Now`, `Needs you`, `status`, and column moves up to `needs_review`. Main starts, parks, and closes cards. Worker or Sonic runs the `warefac card` command that Main or Planner orders. Only a change to what `Goal`, `Why`, or `Done when` means goes to the owner, as a direction fork. The direct write commands use the Warefac server version now deployed to dalang-vps.
+Card tracking is pre-approved. Main derives `Goal`, `Why`, and `Done when` from the owner's chat, with no wording sign-off. Planner decides routine updates on its own card: `Now`, `Needs you`, `status`, and column moves up to `needs_review`. Main starts, parks, and closes cards. Worker or Sonic runs the `warefac card` command that Main or Planner orders. Filling a blank `Why` or `Done when` from `Goal` (`## Active limit`) is not a change of meaning and needs no owner sign-off. Only a change to what a filled `Goal`, `Why`, or `Done when` means goes to the owner, as a direction fork. The direct write commands use the Warefac server version now deployed to dalang-vps.
 
 ## Agent status
 

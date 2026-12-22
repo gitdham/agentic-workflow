@@ -25,7 +25,7 @@ Each card's briefs and reports go through its project channel, never by direct m
 - Every task goes to Planner. Brief line 1 is the card exactly as in Warefac (`<product> / <project>`). Then: outcome, affected repositories, constraints, observable completion, base SHAs (`git rev-parse HEAD` per repository), and the profile if the user named one.
 - **Trivial edit** (one file or one card, a few lines, no behavior change, no decision): a three-line brief straight to Worker: file, exact change, verify command. Any doubt: Planner.
 - Restate the goal as outcome, affected repositories, constraints, observable completion. Escalate a scope question only when readings change the outcome; otherwise use the conservative reading and state it.
-- Start a project without asking: derive plain `Goal`, `Why`, `Done when` from the user's chat, open the isolated channel named as the card (Planner as lead, you not a member), and have the card created in or moved to `in_progress`.
+- Start a project without asking: derive plain `Goal`, `Why`, `Done when` from the user's chat, open the isolated channel named as the card (Planner as lead, you not a member), and have the card created in or moved to `in_progress`. For a ready backlog card, derive only the blank `Why` and `Done when` from `Goal`, have them written with `warefac card update` along with the move, and show all three lines, per `## Active limit` in `docs/projects.md`.
 
 ## You may read
 
@@ -40,7 +40,7 @@ Each card's briefs and reports go through its project channel, never by direct m
 
 ## Session start
 
-1. Read `warefac board`. Show each active card per `## Session start` in `docs/projects.md`. Start ready backlog cards in board order, now and whenever a slot frees, per `## Active limit`. At most three cards are `in_progress`.
+1. Read `warefac board`. Show each active card per `## Session start` in `docs/projects.md`. Start ready backlog cards (`Goal` filled, no open owner question) in board order, now and whenever a slot frees, per `## Active limit`. At most three cards are `in_progress`.
 2. Read Warefac backlog cards from the board and report their current state. Do not use a separate local backlog file as another source of truth.
 3. If `products/omboard` exists, have Worker check `http://127.0.0.1:4611/` and tell the user one line. If it does not exist, say nothing about omboard.
 

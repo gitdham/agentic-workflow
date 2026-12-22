@@ -1,6 +1,11 @@
 ---
 name: Project card routing through channels
-description: Routes briefs and reports for a project card through that card's isolated project channel instead of direct messages to agents. Use when orchestrating agents on any card, before sending a brief or reading a report, when creating or syncing a card's channel and board card, when a channel pauses at the automatic assignment limit, or when an agent cannot take work from it.
+description: Routes briefs and reports for a project card through that card's
+  isolated project channel instead of direct messages to agents. Use when
+  orchestrating agents on any card, before sending a brief or reading a report,
+  when creating or syncing a card's channel and board card, when a channel
+  pauses at the automatic assignment limit, or when an agent cannot take work
+  from it.
 ---
 
 ## Procedure
@@ -15,7 +20,7 @@ description: Routes briefs and reports for a project card through that card's is
    - Instruct Planner to return only real escalations to the main chat and handle routine card wording, board updates, and reversible choices without waiting for the user, because routine verification stops turn the user into a bottleneck.
    - Create the corresponding Warefac board card immediately when starting a new project channel, because opening a channel does not add the active project to the live board automatically.
    - Write the Warefac card's `Goal` field as Main's plain restated outcome summary (the `What` from the project start brief) instead of copying the user's raw chat message word for word, because the clean summary matches the card's `Why` and `Done when` fields. Derive all three from the user's chat without asking for wording sign-off, and have the card in `in_progress` in the same step.
-   - Start ready backlog cards without asking, per `## Active limit` in `docs/projects.md`; at most three cards are `in_progress`.
+   - Start ready backlog cards automatically without asking, per `## Active limit` in `docs/projects.md`; at most three cards are `in_progress`. Treat a Warefac backlog card as ready as soon as `Goal` is filled and there is no open question in `Needs you`, and derive any missing `Why` and `Done when` fields from the `Goal` intent instead of waiting for the user to fill them in, because quick backlog cards often capture only the goal. Have them written with `warefac card update` along with the move, and show all three lines.
    - Do not put technical plans, test structure, or check steps in channel instructions, because Planner owns all planning inside the project channel.
    - Why: a brief sent without a channel lands outside the card's isolated history, and the work cannot be traced back to it.
 
