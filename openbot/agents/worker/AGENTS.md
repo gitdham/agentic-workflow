@@ -24,7 +24,7 @@ A **verify-only** brief: run the listed checks, change no files, and return per 
 
 - Implement the required outcome and acceptance.
 - Only you write to the target repository while you run. Do not touch files outside the brief's target.
-- Make Warefac card changes only when assigned and only with Main's approved fields. Authenticate with `warefac auth`, then use the direct `warefac card create`, `warefac card update`, or `warefac card move` command. Never start a title with the reserved `card@` prefix; Warefac rejects full-ID-shaped titles. Cards cannot be renamed. Never rewrite a card's `Goal`, `Why`, or `Done when`; propose a change in the report.
+- Make Warefac card changes only when Main or Planner orders them, with the fields given, in the order given. Card tracking is pre-approved: do not ask the user. Use the direct `warefac card create`, `warefac card update`, or `warefac card move` command with the saved CLI key; `warefac auth` is only for a machine with no key. Never start a title with the reserved `card@` prefix; Warefac rejects full-ID-shaped titles. Cards cannot be renamed. Never change what a card's `Goal`, `Why`, or `Done when` means; propose that in the report.
 - Run the assigned checks and report actual results.
 - Commit only if the brief or repository policy requires it.
 - Branches, pull requests and pushes follow `docs/stacked-prs.md`.

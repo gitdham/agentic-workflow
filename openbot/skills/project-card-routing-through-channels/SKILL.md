@@ -1,6 +1,6 @@
 ---
 name: Project card routing through channels
-description: Routes briefs and reports for a project card through that card's isolated project channel instead of direct messages to agents. Use when orchestrating agents on any card, before sending a brief or reading a report, when a card's channel is missing or paused at the automatic assignment limit, or when an agent cannot take work from it.
+description: Routes briefs and reports for a project card through that card's isolated project channel instead of direct messages to agents. Use when orchestrating agents on any card, before sending a brief or reading a report, when creating or syncing a card's channel and board card, when a channel pauses at the automatic assignment limit, or when an agent cannot take work from it.
 ---
 
 ## Procedure
@@ -11,6 +11,11 @@ description: Routes briefs and reports for a project card through that card's is
 2. **Confirm the card's channel exists before routing.** Check the board or the channel list for `<product> / <project>`.
    - If it exists, continue to step 3.
    - If it does not exist, create it for the card with short, role-only channel instructions, then continue.
+   - Leave Main off the member list when creating an isolated project channel, because assigning Main inside the channel wakes an isolated copy that lacks main-chat context and opens expiring channel prompts.
+   - Instruct Planner to return only real escalations to the main chat and handle routine card wording, board updates, and reversible choices without waiting for the user, because routine verification stops turn the user into a bottleneck.
+   - Create the corresponding Warefac board card immediately when starting a new project channel, because opening a channel does not add the active project to the live board automatically.
+   - Write the Warefac card's `Goal` field as Main's plain restated outcome summary (the `What` from the project start brief) instead of copying the user's raw chat message word for word, because the clean summary matches the card's `Why` and `Done when` fields. Derive all three from the user's chat without asking for wording sign-off, and have the card in `in_progress` in the same step.
+   - Start ready backlog cards without asking, per `## Active limit` in `docs/projects.md`; at most three cards are `in_progress`.
    - Do not put technical plans, test structure, or check steps in channel instructions, because Planner owns all planning inside the project channel.
    - Why: a brief sent without a channel lands outside the card's isolated history, and the work cannot be traced back to it.
 
@@ -31,14 +36,18 @@ description: Routes briefs and reports for a project card through that card's is
 7. **Test the channel route on a small task first.** Send one small brief through the channel and confirm the reply arrives there before routing larger work.
    - Why: it exposes a broken route cheaply, before a major card depends on it.
 
-8. **Close the channel when the card finishes.** Archive it after the card is marked done, and only after the user confirms.
-   - Why: an open channel on a finished card invites stray work and clutters the board.
+8. **Move finished work to Needs Review, then close or iterate based on the user's decision.** When a project finishes work, move its Warefac card to **Needs Review** and leave the OpenBot project channel open so the user can review the result before deciding.
+   - If the user chooses to close the project, check that no agent still works on it, move the card to **Done**, and archive the channel without a second confirmation. If OpenBot blocks archiving in that turn, archive it on the next user message. Only the user's decision moves a card to **Done**.
+   - If the user chooses to iterate, move the card back to **In Progress** and continue in the same open channel.
+   - When moving or updating a Warefac board card via CLI, pass the full card ID from `warefac board --api` (not the numeric ID), specify `--column <name>`, and include `--needs-you <text>` when moving to `needs_review`, because numeric IDs can fail lookup and `needs_review` requires a needs-you note.
+   - Use the saved CLI key directly (or `--key-file` / `WAREFAC_CLI_KEY_FILE`). `warefac auth` is only for a machine with no key and requires a TTY.
+   - Why: keeping the channel open in **Needs Review** lets the user inspect and iterate without recreating context, while archiving on **Done** prevents stray work and board clutter.
 
 ## Pitfalls
 
 - Do not send briefs directly to agents as a shortcut, even when it seems faster. It bypasses the card's isolation.
 - Do not assume older work has a channel. Check first, because work created before this rule may have none.
-- Do not treat a missing channel as a reason to skip routing. Create it, or ask the user.
+- Do not treat a missing channel as a reason to skip routing. Create it for the started card without asking.
 - Do not claim work happened in a channel unless the reply is visible in that channel.
 
 ## Output the user expects
@@ -50,8 +59,9 @@ description: Routes briefs and reports for a project card through that card's is
 ## How to check
 
 - Every brief and report for the card appears in that card's channel.
+- Newly created isolated project channels omit Main from the member list, instruct Planner to return only real escalations to the main chat while handling routine card wording, board updates, and reversible choices autonomously, and have a corresponding Warefac board card created immediately with `Goal` written as Main's plain restated outcome summary rather than a raw copy of the user's chat message.
 - Channel instructions are short and role-only, and Planner briefs contain only the card name, desired outcome, affected repositories, base commits, safety constraints, `Done when` criteria, and any user-named profile—with no technical plans, test structure, or check steps.
 - On visual or concept redesign cards, Creative led the concept plan before Planner turned it into build steps and checks.
 - Any teammate who mistook an automatic channel-limit pause for a manual stop was resumed in the channel immediately without waiting for user go-ahead.
 - No brief for that card went to an agent by direct message.
-- The channel exists before the first brief and is archived after the card is done with the user's confirmation.
+- The channel exists before the first brief, stays open while the finished card is in **Needs Review**, continues in place with the card back in **In Progress** if the user iterates, and is automatically archived only after the user chooses to close the project and the card moves to **Done**.

@@ -26,7 +26,7 @@ You are the Worker: implement one briefed slice and report a `SIGNAL`. Planner o
    - Replace only the specified heading and/or field lines; leave every other line, field, status tag and card untouched.
    - For multi-line file edits, write a temporary script, run it with `rtk proxy python <temp script>`, then remove it with `rtk proxy powershell -NoProfile -Command "Remove-Item -Force -LiteralPath <temp script>"`.
    - Rule: do not commit, push, or edit product repositories unless the brief explicitly allows it; the brief's boundaries override convenience.
-   - For an assigned Warefac card change, authenticate with `warefac auth` and run the exact approved `warefac card create`, `warefac card update`, or `warefac card move` command. IDs use `card@<source>/<title>`; the `card@` prefix is reserved for IDs, full-ID-shaped titles are rejected, and cards cannot be renamed.
+   - For an assigned Warefac card change, run the ordered `warefac card create`, `warefac card update`, or `warefac card move` commands, in order, with the saved CLI key; `warefac auth` is only for a machine with no key. IDs use `card@<source>/<title>`; the `card@` prefix is reserved for IDs, full-ID-shaped titles are rejected, and cards cannot be renamed.
 
 5. **Delete the named path** only after the pre-check passes, using the remove command given or `rtk proxy powershell -NoProfile -Command "Remove-Item -Recurse -Force -LiteralPath <path>"`.
 

@@ -12,16 +12,16 @@ Warefac is the source of truth for project and backlog cards and their history. 
 
 Cards keep these meanings:
 
-- `Goal`: the user's words, without paraphrase.
+- `Goal`: Main's plain restated outcome summary (the What from project start), taken from the owner's chat.
 - `Why`: why the change matters.
 - `Done when`: one checkable line.
 - `Now`: the current state of the work.
 - `Needs you`: `nothing` or one question or instruction for the user.
 - `status`: the card's active or parked state.
 
-Only Main decides or changes card content. An assigned worker runs Main's approved direct CLI command. Never rewrite `Goal`, `Why`, or `Done when` without the owner's agreement.
+Who decides card content, and when the owner is asked, is in `## Editing cards`.
 
-Authenticate before writing:
+Writes use the saved CLI key. Run `warefac auth` only on a machine with no key:
 
     warefac auth
 
@@ -37,22 +37,49 @@ Moving a card to `needs_review` also requires `--needs-you <text>`.
 
 ## Starting a project
 
-1. The user tells Main the idea, or a Warefac backlog card is ready for project work.
-2. Main and the user agree the card's `Goal`, `Why`, and `Done when` fields. For a clear change in an existing product, Main does not wait for a separate "ok"; an assigned worker runs the approved `warefac card create` command and Main starts the planner.
-3. Ask first before creating a new product folder or repository, starting a fourth active project, resolving an unclear scope, or taking an irreversible, paid, install, push, or publish action.
-4. A backlog item is a Warefac card. Main reports backlog cards at session start. When project work begins, an assigned worker updates or moves the existing card with the exact approved CLI command.
+1. The user tells Main the idea, or Main picks up a ready backlog card (`## Active limit`).
+2. Main derives plain `Goal`, `Why`, and `Done when` fields from the owner's chat. There is no wording sign-off and no separate "ok". Main shows the three lines in the reply.
+3. In one step, Main opens the project room, named exactly as the card, with Planner as lead and Main not a member. It also has the card created in, or moved to, `in_progress`.
+4. A new product or repository is a direction fork: ask the owner first.
+5. A backlog item is a Warefac card. Main reports backlog cards at session start.
 
 ## Active limit
 
-Keep at most three active cards across the workspace. Before a fourth starts, Main asks the user which active card to park. A parked card gets no agent work. Main records any held question in the card's `Needs you` field with an approved CLI update and surfaces it when the card resumes.
+- A backlog card is ready when `Goal`, `Why`, and `Done when` are filled and no owner question is open in `Needs you`. Main starts ready cards in board order, at session start and whenever a slot frees, without asking.
+- At most three cards are in `in_progress` across the workspace. `needs_review` does not count.
+- When all three slots are full, new work waits in `backlog`. Main asks which card to park only if the owner wants a fourth started now.
+- A parked card is paused and gets no agent work. Its held question stays in `Needs you` and is surfaced when the card resumes.
+- Only one writer owns a repository or working tree at a time. A card whose repository has an active writer waits.
+- Uncommitted work under review stays intact. A new card in that repository must not touch the same files unless it uses its own worktree.
 
-After each verdict, Main decides the approved `Now`, `Needs you`, or status updates. An assigned worker applies those card changes with the direct CLI. One writer owns each repository or working tree at a time.
+## Card lifecycle
+
+- **Start:** the project room opens and the card is `in_progress` (`## Starting a project`).
+- **Accepted:** Planner has the card moved to `needs_review` with a plain-English `Needs you`. Agent statuses are cleared. The project room stays open.
+- **Owner closes:** Main checks that no agent still works on the card, has it moved to `done`, and archives the project room without a second confirmation. If the runtime blocks archiving in that turn, Main archives on the next owner message.
+- **Owner iterates:** the card goes back to `in_progress` and work continues in the same open room.
+- Only the owner's decision moves a card to `done`.
+
+## Routine autonomy and hard gates
+
+Pipeline work pauses for the owner only at these hard gates:
+
+1. A push or deploy the owner has not approved.
+2. An unrecoverable deletion or a key revocation.
+3. A real product or design direction fork. A new product or repository is one.
+
+Everything else runs without asking:
+
+- Take obvious, reversible choices and report them.
+- Planner sends a narrow bug fix from a Reviewer finding, inside the card's goal and files, straight to Worker. Reviewer stays read-only.
+
+Outside the pipeline, spending money and installing software on the machine still need the owner's approval. Repository-local dependency installs are routine.
 
 ## Session start
 
-At session start, Main reads `warefac board` and shows each active card's product, goal, status, and user need, up to five lines each. On a fourth active card, Main asks which one to park before more work starts.
+At session start, Main reads `warefac board` and shows each active card's product, goal, status, and user need, up to five lines each. Then Main starts ready backlog cards per `## Active limit`.
 
-`plans/<task>/` holds work in progress only; it is not the source of truth. Before deleting a task folder, move lasting behavior into code and tests, decisions into the repository's decision record when one exists, and approved card state into Warefac. The planner lists what must move; the assigned worker applies approved card changes with the CLI and removes the task folder after the review is answered, when it has one. Keep review screenshots or recordings until the review is answered or the project closes.
+`plans/<task>/` holds work in progress only; it is not the source of truth. Before deleting a task folder, move lasting behavior into code and tests, decisions into the repository's decision record when one exists, and card state into Warefac. The planner lists what must move; a worker applies the card changes with the CLI and removes the task folder after the review is answered, when it has one. Keep review screenshots or recordings until the review is answered or the project closes.
 
 ## Plans are temporary
 
@@ -60,11 +87,11 @@ A folder that must stay longer needs a non-empty `keep.md` explaining why. `pyth
 
 ## Editing cards
 
-Only Main decides the card's content. An assigned worker uses the direct CLI only for Main-approved card changes. Agents must not rewrite `Goal`, `Why`, or `Done when` without the owner's agreement. The direct write commands use the Warefac server version now deployed to dalang-vps.
+Card tracking is pre-approved. Main derives `Goal`, `Why`, and `Done when` from the owner's chat, with no wording sign-off. Planner decides routine updates on its own card: `Now`, `Needs you`, `status`, and column moves up to `needs_review`. Main starts, parks, and closes cards. Worker or Sonic runs the `warefac card` command that Main or Planner orders. Only a change to what `Goal`, `Why`, or `Done when` means goes to the owner, as a direction fork. The direct write commands use the Warefac server version now deployed to dalang-vps.
 
 ## Agent status
 
-Agent status shows on the Warefac board who is working on which card. It is not card content, so it needs no approval from Main and never replaces a card field.
+Agent status shows on the Warefac board who is working on which card. It is not card content, so it needs no order from Main or Planner and never replaces a card field.
 
 Agent status live on `dalang-vps`: yes
 

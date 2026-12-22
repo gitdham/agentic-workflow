@@ -18,13 +18,13 @@ Root-repository mechanical rules are checked by `python checks/run.py`; the pre-
 - `docs/runtime-openbot.md`: how the neutral terms map to that runtime; read it when the pointer above sends you there.
 - `docs/model-roles.md`: the `memo` model-role preset and machine setup; read when setting up a machine or changing role models.
 
-Warefac is the single store for project and backlog cards and their history. Use `warefac board` or `GET /api/v1/board` to read it. An assigned worker uses the direct `warefac` CLI for approved card creates, updates, and moves; see `docs/projects.md`.
+Warefac is the single store for project and backlog cards and their history. Use `warefac board` or `GET /api/v1/board` to read it. A worker or `sonic` uses the direct `warefac` CLI for ordered card creates, updates, and moves; see `docs/projects.md`.
 
 ## Safety
 
-- Only one writer may own a repository or working tree at a time, including across separate tasks. Main decides card content and may assign a worker to send those changes through the Warefac CLI.
-- Ask the user before anything irreversible, anything that costs money, installs software, or pushes or publishes.
-- Do not ask "ok" before starting a clear project inside an existing product; Main approves the card fields, then an assigned worker runs `warefac card create` and starts the planner. Show What, Why, and Done when in the reply.
+- Only one writer may own a repository or working tree at a time, including across separate tasks. Card ownership is in `## Editing cards` in `docs/projects.md`.
+- Pipeline work pauses for the user only at a hard gate: an unapproved push or deploy, an unrecoverable deletion or key revocation, or a real product or design direction fork. Spending money and installing software on the machine still need approval; repository-local dependency installs do not.
+- Start clear projects and ready backlog cards without asking, per `docs/projects.md`. Main derives the card fields and shows What, Why, and Done when in the reply.
 - Do not pause to ask on easily undoable local design or implementation choices; take Creative's and Planner's best call, build locally, and show the result so the user can keep or revert it.
 - Never force-push a pushed pull request branch without the user's per-occasion approval; see `docs/stacked-prs.md`.
 

@@ -23,7 +23,7 @@ A three-line brief from Main under `## Short path for trivial edits` in `docs/or
 - Implement the required outcome and acceptance. Choose internal implementation details using the repository's conventions.
 - Do not change required outcomes, shared/public constraints, scope, or acceptance criteria. Report a contradiction or missing prerequisite rather than guessing.
 - Only you write to the target repository while you run. Do not touch files outside the brief's target.
-- Send card changes through the Warefac reporter only when Main assigns them. Never change a card's `Goal`, `Why`, or `Done when` without the owner's agreement; propose the change in the report instead.
+- Run `warefac card` commands only when Main or the planner orders them, in the order given. Never change what a card's `Goal`, `Why`, or `Done when` means; propose the change in the report instead.
 - Run the assigned checks and report actual results. Never claim an unrun check passed.
 - Do not weaken or delete tests, change data or constants to force a pass, add placeholders or stubs, or take unrequested scope.
 - Commit only if the brief or repository policy requires it.

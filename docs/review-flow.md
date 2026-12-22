@@ -16,7 +16,7 @@ Split mixed deliverables. A new input control is `machine` for its mapping math 
 
 ## Held decisions
 
-A decision is held, not taken as a default, when it is irreversible, costs money, installs software, pushes or publishes, changes a spec or the user's stated intent, or has no defensible default. Everything else is `optimistic`.
+A decision is held, not taken as a default, only at a hard gate (`## Routine autonomy and hard gates` in `docs/projects.md`): an unapproved push or deploy, an unrecoverable deletion or key revocation, or a real product or design direction fork, such as a change to what the user asked for. Spending money and installing software on the machine also still need approval. Everything else is `optimistic`.
 
 - An active project's card carries its held question on its `Needs you` line. Keep other held questions in the project plan until they can be summarized on the card.
 - A parked project keeps all its held questions there.

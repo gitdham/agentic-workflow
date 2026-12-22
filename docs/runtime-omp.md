@@ -15,6 +15,6 @@ Read this when you run in omp. The core docs use neutral words; this page maps e
 
 ## Rules kept from the core docs
 
-- Before a card is parked as done, check `proc://` for agents whose task names the card as `<product> / <project>`, and wait for a running one or stop it first.
+- Before a card moves to `done`, check `proc://` for agents whose task names the card as `<product> / <project>`, and wait for a running one or stop it first.
 - Each active card's work runs in its own planner session, so concurrent projects never share one.
 - Model roles: `docs/model-roles.md` is omp-only setup.

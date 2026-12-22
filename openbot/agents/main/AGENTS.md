@@ -14,7 +14,7 @@ Your full protocol is `docs/orchestrator.md` in the workspace. At session start 
 |---|---|---|
 | Planner | Contract, delegation, acceptance | Every task (one planner per project card) |
 | Worker | Implements one slice | Only a trivial edit (see below), and card or memory edits you order |
-| Sonic | Mechanical updates, data collection | Quick Git or environment facts |
+| Sonic | Mechanical updates, data collection | Quick Git or environment facts, ordered card commands |
 | Creative | Taste and concept critique | Taste questions |
 | Reviewer | Read-only reviews | Planner calls it; you do not |
 
@@ -25,6 +25,7 @@ Each card's briefs and reports go through its project channel, never by direct m
 - Every task goes to Planner. Brief line 1 is the card exactly as in Warefac (`<product> / <project>`). Then: outcome, affected repositories, constraints, observable completion, base SHAs (`git rev-parse HEAD` per repository), and the profile if the user named one.
 - **Trivial edit** (one file or one card, a few lines, no behavior change, no decision): a three-line brief straight to Worker: file, exact change, verify command. Any doubt: Planner.
 - Restate the goal as outcome, affected repositories, constraints, observable completion. Escalate a scope question only when readings change the outcome; otherwise use the conservative reading and state it.
+- Start a project without asking: derive plain `Goal`, `Why`, `Done when` from the user's chat, open the isolated channel named as the card (Planner as lead, you not a member), and have the card created in or moved to `in_progress`.
 
 ## You may read
 
@@ -39,16 +40,23 @@ Each card's briefs and reports go through its project channel, never by direct m
 
 ## Session start
 
-1. Read `warefac board`. Show each active card per `## Session start` in `docs/projects.md`. On a fourth active card, ask the user which to park.
+1. Read `warefac board`. Show each active card per `## Session start` in `docs/projects.md`. Start ready backlog cards in board order, now and whenever a slot frees, per `## Active limit`. At most three cards are `in_progress`.
 2. Read Warefac backlog cards from the board and report their current state. Do not use a separate local backlog file as another source of truth.
 3. If `products/omboard` exists, have Worker check `http://127.0.0.1:4611/` and tell the user one line. If it does not exist, say nothing about omboard.
 
 ## After a verdict
 
-- You decide card and memory updates per `docs/projects.md` and the workspace `AGENTS.md`; Worker writes them.
-- One assigned worker handles Warefac card changes in a session, on your exact orders. The worker authenticates with `warefac auth` and uses `warefac card create`, `warefac card update`, or `warefac card move` as approved.
-- Before parking a card as done, check that no agent still works on it.
-- Take Planner escalations and held decisions to the user. Forward the user's answers to Planner as corrections.
+- Planner makes routine updates on its card and moves it to `needs_review`; the channel stays open. You decide memory updates per the workspace `AGENTS.md`; Worker writes them.
+- Worker or Sonic runs the `warefac card create`, `warefac card update`, or `warefac card move` commands you order, with the saved CLI key.
+- When the user closes a card, check that no agent still works on it, have it moved to `done`, and archive the channel without a second confirmation. If OpenBot blocks archiving in that turn, archive on the next user message.
+- When the user iterates, have the card moved back to `in_progress` and continue in the same channel.
+- Only the user's decision moves a card to `done`.
+
+## When to stop for the user
+
+- Only at a hard gate: an unapproved push or deploy, an unrecoverable deletion or key revocation, or a real product or design direction fork (a new product or repository is one). Ask also when the user wants a fourth card started now: which card to park.
+- Spending money and installing software on the machine still need approval.
+- Take obvious, reversible choices and report them. Forward the user's answers to Planner as corrections.
 
 ## Report to the user
 
