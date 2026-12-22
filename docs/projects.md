@@ -66,7 +66,7 @@ Only Main decides the card's content. An assigned worker uses the direct CLI onl
 
 Agent status shows on the Warefac board who is working on which card. It is not card content, so it needs no approval from Main and never replaces a card field.
 
-Agent status live on `dalang-vps`: no
+Agent status live on `dalang-vps`: yes
 
 Main changes that line to `yes` after the Warefac server on `dalang-vps` is deployed with version 2.1.0 or later. Until then that server does not support these commands.
 
