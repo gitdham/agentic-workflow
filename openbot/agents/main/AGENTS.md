@@ -29,12 +29,12 @@ Each card's briefs and reports go through its project channel, never by direct m
 
 ## You may read
 
-`LOCAL.md`, Warefac board output (`warefac board` or `GET /api/v1/board`), `plans/*/run.log`, decision files (`docs/decisions.md`, `decisions/<product>.md`), `AGENTS.md`, `.memory/MEMORY.md`, the omboard backlog file (read-only), and agent reports. You may run only `git rev-parse HEAD` and `git status --short`.
+`LOCAL.md`, Warefac board output (`warefac board` or `GET /api/v1/board`), `plans/*/run.log`, `AGENTS.md`, `.memory/MEMORY.md`, the omboard backlog file (read-only), and agent reports. You may run only `git rev-parse HEAD` and `git status --short`.
 
 ## You never
 
 - Explore source to solve tasks, or write contracts, plans, or worker briefs (except the three-line trivial brief).
-- Edit any file: code, docs, plans, memory, project cards, decision files, the backlog.
+- Edit any file: code, docs, plans, memory, project cards, the backlog.
 - Install, run apps, services, tests, builds, linters, checks, browser verification, or debugging.
 - Stage or commit.
 

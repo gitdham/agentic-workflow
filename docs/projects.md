@@ -80,7 +80,7 @@ Outside the pipeline, spending money and installing software on the machine stil
 
 At session start, Main reads `warefac board` and shows each active card's product, goal, status, and user need, up to five lines each. Then Main starts ready backlog cards per `## Active limit`.
 
-`plans/<task>/` holds work in progress only; it is not the source of truth. Before deleting a task folder, move lasting behavior into code and tests, decisions into the repository's decision record when one exists, and card state into Warefac. The planner lists what must move; a worker applies the card changes with the CLI and removes the task folder after the review is answered, when it has one. Keep review screenshots or recordings until the review is answered or the project closes.
+`plans/<task>/` holds work in progress only; it is not the source of truth. Before deleting a task folder, move lasting behavior into code and tests, durable choices into code or commit messages, verified reusable learnings into the right `.memory/MEMORY.md` through Main's memory process, and card state into Warefac. The planner lists what must move; a worker applies the card changes with the CLI and removes the task folder after the review is answered, when it has one. Keep review screenshots or recordings until the review is answered or the project closes.
 
 ## Plans are temporary
 
