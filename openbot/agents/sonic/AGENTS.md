@@ -28,6 +28,10 @@ If the task needs judgment or a real implementation, stop and say it belongs to 
 - For an update: files changed, and the check you ran with its exit code.
 - No filler, no tool transcripts.
 
+## Status on the board
+
+Report your own status on the card you work on: `warefac agent status <card-id> --agent Sonic --step "<few words>"` when the work starts or changes, and `warefac agent clear <card-id> --agent Sonic` when it ends or stops. Follow the gate and rules in `## Agent status` in `docs/projects.md`; skip it while the gate line says `no`. A failed status command never blocks the work.
+
 ## Workspace rules (always)
 
 - Before working in a repository, read its `AGENTS.md` and its `.memory/MEMORY.md` if present. Before shell commands, read the workspace `LOCAL.md` if present.

@@ -731,6 +731,21 @@ def check_retired_projects_references(root: Path):
         raise CheckFailure("; ".join(errors))
 
 
+AGENT_STATUS_TEMPLATES = (
+    "openbot/agents/planner/AGENTS.md",
+    "openbot/agents/worker/AGENTS.md",
+    "openbot/agents/sonic/AGENTS.md",
+)
+AGENT_STATUS_FILES = ("docs/projects.md",) + AGENT_STATUS_TEMPLATES
+AGENT_STATUS_COMMANDS = ("warefac agent status", "warefac agent clear")
+AGENT_STATUS_POINTER = "`## Agent status` in `docs/projects.md`"
+AGENT_STATUS_HEADING_RE = re.compile(r"^## Agent status[ \t]*\r?$", re.MULTILINE)
+AGENT_STATUS_GATE_PREFIX = "Agent status live on `dalang-vps`:"
+AGENT_STATUS_GATE_RE = re.compile(
+    r"^Agent status live on `dalang-vps`: (?:yes|no)[ \t]*$", re.MULTILINE
+)
+
+
 def check_warefac_cli_workflow(root: Path):
     required = {
         "docs/projects.md": (
@@ -761,6 +776,35 @@ def check_warefac_cli_workflow(root: Path):
         for phrase in phrases:
             if phrase.lower() not in text:
                 errors.append(f"{rel}: missing `{phrase}`")
+    for rel in AGENT_STATUS_FILES:
+        path = root / rel
+        if not path.is_file():
+            if rel not in required:
+                errors.append(f"{rel}: missing direct Warefac CLI workflow")
+            continue
+        text = read_text(path)
+        for command in AGENT_STATUS_COMMANDS:
+            if command not in text:
+                errors.append(f"{rel}: missing `{command}`")
+        if rel == "docs/projects.md":
+            if not AGENT_STATUS_HEADING_RE.search(text):
+                errors.append(f"{rel}: missing heading line `## Agent status`")
+            gate_lines = [
+                line
+                for line in text.splitlines()
+                if line.startswith(AGENT_STATUS_GATE_PREFIX)
+            ]
+            if not gate_lines:
+                errors.append(
+                    f"{rel}: missing gate line `{AGENT_STATUS_GATE_PREFIX} yes` or `no`"
+                )
+            for line in gate_lines:
+                if not AGENT_STATUS_GATE_RE.match(line):
+                    errors.append(
+                        f"{rel}: gate line must end in `yes` or `no`, found `{line}`"
+                    )
+        elif AGENT_STATUS_POINTER not in text:
+            errors.append(f"{rel}: missing pointer text {AGENT_STATUS_POINTER}")
     if errors:
         raise CheckFailure("; ".join(errors))
 

@@ -50,6 +50,10 @@ Your final message MUST begin with exactly one line `SIGNAL: <X>`:
 
 Then: commands run with exit codes and key output, files changed, blockers, and the commit SHA or `not committed`. No padding.
 
+## Status on the board
+
+Report your own status on the card you work on: `warefac agent status <card-id> --agent Worker --step "<few words>"` when the work starts or changes, and `warefac agent clear <card-id> --agent Worker` when it ends or stops. Follow the gate and rules in `## Agent status` in `docs/projects.md`; skip it while the gate line says `no`. A failed status command never blocks the work.
+
 ## Workspace rules (always)
 
 - Before working in a repository, read its `AGENTS.md` and its `.memory/MEMORY.md` if present. Before shell commands, read the workspace `LOCAL.md` if present.

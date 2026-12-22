@@ -1,5 +1,6 @@
 import datetime
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -290,6 +291,83 @@ class CheckFixtureTests(unittest.TestCase):
         with self.assertRaises(run.CheckFailure) as caught:
             run.check_warefac_cli_workflow(self.temp_root())
         self.assertIn("docs/projects.md: missing direct Warefac CLI workflow", str(caught.exception))
+
+    def status_root(self):
+        root = self.temp_root()
+        for rel in run.AGENT_STATUS_FILES:
+            target = root / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((ROOT / rel).read_bytes())
+        return root
+
+    def edit_status_file(self, root, rel, change):
+        path = root / rel
+        text = path.read_bytes().decode("utf-8")
+        path.write_bytes(change(text).encode("utf-8"))
+
+    def test_agent_status_workflow_passes_on_the_real_files(self):
+        run.check_warefac_cli_workflow(self.status_root())
+
+    def test_agent_status_workflow_requires_each_command_in_each_file(self):
+        for rel in run.AGENT_STATUS_FILES:
+            for command in run.AGENT_STATUS_COMMANDS:
+                with self.subTest(file=rel, command=command):
+                    root = self.status_root()
+                    self.edit_status_file(root, rel, lambda t: t.replace(command, "removed"))
+                    self.assert_check_fails(
+                        "warefac_cli_workflow", root, f"{rel}: missing `{command}`"
+                    )
+
+    def test_agent_status_workflow_requires_a_real_heading_line(self):
+        projects = "docs/projects.md"
+        root = self.status_root()
+        self.edit_status_file(root, projects, lambda t: t.replace("## Agent status", "## Status"))
+        self.assert_check_fails("warefac_cli_workflow", root, "missing heading line `## Agent status`")
+        root = self.status_root()
+        self.edit_status_file(
+            root,
+            projects,
+            lambda t: t.replace("\n## Agent status", "\nSee ## Agent status for details."),
+        )
+        self.assert_check_fails("warefac_cli_workflow", root, "missing heading line `## Agent status`")
+
+    def test_agent_status_workflow_gate_accepts_only_yes_or_no(self):
+        projects = "docs/projects.md"
+        gate = run.AGENT_STATUS_GATE_PREFIX
+        for value in ("yes", "no"):
+            with self.subTest(value=value):
+                root = self.status_root()
+                self.edit_status_file(
+                    root,
+                    projects,
+                    lambda t: re.sub(re.escape(gate) + r" \w+", f"{gate} {value}", t, count=1),
+                )
+                run.check_warefac_cli_workflow(root)
+        for value in ("maybe", "No", "yes please", ""):
+            with self.subTest(value=value):
+                root = self.status_root()
+                self.edit_status_file(
+                    root,
+                    projects,
+                    lambda t: re.sub(re.escape(gate) + r" \w+", f"{gate} {value}".rstrip(), t, count=1),
+                )
+                self.assert_check_fails("warefac_cli_workflow", root, "gate line")
+        root = self.status_root()
+        self.edit_status_file(
+            root, projects, lambda t: re.sub(re.escape(gate) + r" \w+\r?\n", "", t, count=1)
+        )
+        self.assert_check_fails("warefac_cli_workflow", root, "missing gate line")
+
+    def test_agent_status_workflow_requires_the_pointer_in_each_template(self):
+        for rel in run.AGENT_STATUS_TEMPLATES:
+            with self.subTest(file=rel):
+                root = self.status_root()
+                self.edit_status_file(
+                    root, rel, lambda t: t.replace(run.AGENT_STATUS_POINTER, "the status section")
+                )
+                self.assert_check_fails(
+                    "warefac_cli_workflow", root, f"{rel}: missing pointer text"
+                )
 
     def test_real_repository_has_no_docs_ref_failures(self):
         failures = []

@@ -61,3 +61,31 @@ A folder that must stay longer needs a non-empty `keep.md` explaining why. `pyth
 ## Editing cards
 
 Only Main decides the card's content. An assigned worker uses the direct CLI only for Main-approved card changes. Agents must not rewrite `Goal`, `Why`, or `Done when` without the owner's agreement. The direct write commands use the Warefac server version now deployed to dalang-vps.
+
+## Agent status
+
+Agent status shows on the Warefac board who is working on which card. It is not card content, so it needs no approval from Main and never replaces a card field.
+
+Agent status live on `dalang-vps`: no
+
+Main changes that line to `yes` after the Warefac server on `dalang-vps` is deployed with version 2.1.0 or later. Until then that server does not support these commands.
+
+Commands (they use the saved CLI key from `warefac auth`; `warefac agent --help` prints both):
+
+    warefac agent status <card-id> --agent <name> [--state <working|done>] [--step <text>]
+    warefac agent clear <card-id> --agent <name>
+
+- `status` replaces that agent's state and step on that card. `--state` defaults to `working`; without `--step` the step is empty (200 characters at most).
+- `clear` removes that agent from the card. If it had no status, the command says there was nothing to clear.
+- `<card-id>` takes every form that `card update` takes. One agent may have status on several cards; a status on one card does not clear another.
+- Agents use `working` and `clear`. `done` is optional and not part of the workflow.
+
+Rules:
+
+- **Gate:** run the commands against the live board only when the line above says `yes` and `warefac agent --help` exits `0` with `warefac agent status` in its output (CLI 2.1.0 or later). Main changes the line after deployment. Otherwise skip status.
+- **Name:** `--agent` is exactly `Planner`, `Worker`, `Sonic`, `Reviewer` or `Creative`.
+- **Card ID:** take it from the brief. Without one, find the card by its exact title with `warefac board --api --json`. With no match or several matches, skip status. Never create a card for it.
+- **When:** set status when work on a card starts, update the step when the work changes, and clear it when the work ends or stops. Planner reports for a Reviewer or Creative it starts, and clears the status of an agent it stops.
+- **Step:** a few plain words. No secrets, no private data.
+- **Failure:** a failed status command never blocks the work. Note it and go on.
+- **No extras:** no local status files and no bridge scripts.

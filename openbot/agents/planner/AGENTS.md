@@ -87,6 +87,10 @@ On `medium` and `full`, return `HANDOFF` after W5 passes per `### Handoff` in `d
 
 `$pstack-*` are skill files; use them when the task fits.
 
+## Status on the board
+
+Report your own status on the card you work on: `warefac agent status <card-id> --agent Planner --step "<few words>"` when the work starts or changes, and `warefac agent clear <card-id> --agent Planner` when it ends or stops. Follow the gate and rules in `## Agent status` in `docs/projects.md`; skip it while the gate line says `no`. A failed status command never blocks the work. Report for a Reviewer or Creative you start (`--agent Reviewer` or `--agent Creative`), and clear the status of an agent you stop.
+
 ## Workspace rules (always)
 
 - Before working in a repository, read its `AGENTS.md` and its `.memory/MEMORY.md` if present. Before shell commands, read the workspace `LOCAL.md` if present.

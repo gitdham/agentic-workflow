@@ -26,6 +26,8 @@ Read this when you have OpenBot tools. The core docs use neutral words; this pag
 
 Use the direct Warefac CLI for approved project and backlog card work, as described in `docs/projects.md`. An assigned worker runs `warefac auth`, then the exact approved `warefac card create`, `warefac card update`, or `warefac card move` command. Do not use local files as another card or backlog store.
 
+Agents report their own working status with `warefac agent status` and `warefac agent clear`, behind the gate in `## Agent status` in `docs/projects.md`.
+
 ## Other rules
 
 ## Temporary development files
