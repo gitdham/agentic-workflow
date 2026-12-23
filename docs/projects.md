@@ -18,6 +18,7 @@ Cards keep these meanings:
 - `Now`: the current state of the work.
 - `Needs you`: `nothing` or one question or instruction for the user.
 - `status`: the card's active or parked state.
+- `Priority`: optional `P1`, `P2`, or `P3`, set only by the owner (`## Active limit`).
 
 Who decides card content, and when the owner is asked, is in `## Editing cards`.
 
@@ -27,9 +28,11 @@ Writes use the saved CLI key. Run `warefac auth` only on a machine with no key:
 
 Use these supported commands from the workspace root:
 
-    warefac card create <project|backlog> --title <title> [--source <name>] [--goal <text>] [--why <text>] [--done-when <text>] [--now <text>] [--needs-you <text>] [--status <text>]
-    warefac card update <card-id> [--goal <text>] [--why <text>] [--done-when <text>] [--now <text>] [--needs-you <text>] [--status <text>] [--updated <text>]
+    warefac card create <project|backlog> --title <title> [--source <name>] [--goal <text>] [--why <text>] [--done-when <text>] [--now <text>] [--needs-you <text>] [--status <text>] [--priority <P1|P2|P3|none>]
+    warefac card update <card-id> [--goal <text>] [--why <text>] [--done-when <text>] [--now <text>] [--needs-you <text>] [--status <text>] [--updated <text>] [--priority <P1|P2|P3|none>]
     warefac card move <card-id> --column <backlog|in_progress|needs_review|done> [--needs-you <text>]
+
+If the board refuses `--priority`, go on without it and tell the owner that it needs the Warefac 2.2.0 deploy; after that deploy, run `warefac update`.
 
 Warefac returns IDs in the form `card@<source>/<title>`. Treat the `card@` prefix as reserved: do not start a title with it. Warefac rejects titles in the full-ID form. Cards cannot be renamed; `card update` has no title option. Use the exact returned ID for later updates and moves. Legacy numeric IDs remain supported.
 
@@ -45,7 +48,10 @@ Moving a card to `needs_review` also requires `--needs-you <text>`.
 
 ## Active limit
 
-- A backlog card is ready when `Goal` is filled and `Needs you` holds no open owner question (blank or `nothing`). A blank `Why` or `Done when` does not hold it back. Main starts ready cards in board order, at session start and whenever a slot frees, without asking.
+- A backlog card is ready when `Goal` is filled and `Needs you` holds no open owner question (blank or `nothing`). A blank `Why` or `Done when` does not hold it back. Main starts ready cards at session start and whenever a slot frees, without asking.
+- Main starts ready backlog cards by priority: `P1`, then `P2`, then `P3`, then cards with no priority. Within the same priority, it follows board order, the order in which `warefac board` lists them.
+- Priority does not make a card ready, does not stop or park running work, and does not raise the three-card limit. A card whose repository has an active writer still waits; Main then takes the next card in this order.
+- The owner sets priority. No agent invents one, and no card takes it from another card; an agent writes a priority only when the owner states it.
 - When Main starts a ready card, it derives plain `Why` and `Done when` from `Goal` for the blank fields only. Filled values stay as they are. Main has the derived values written with `warefac card update` as part of moving the card to `in_progress` (`card move` cannot set these fields). Main shows the `Goal`, `Why`, and `Done when` lines in its reply.
 - At most three cards are in `in_progress` across the workspace. `needs_review` does not count.
 - When all three slots are full, new work waits in `backlog`. Main asks which card to park only if the owner wants a fourth started now.

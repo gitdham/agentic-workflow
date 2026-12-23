@@ -40,7 +40,8 @@ Each card's briefs and reports go through its project channel, never by direct m
 
 ## Session start
 
-1. Read `warefac board`. Show each active card per `## Session start` in `docs/projects.md`. Start ready backlog cards (`Goal` filled, no open owner question) in board order, now and whenever a slot frees, per `## Active limit`. At most three cards are `in_progress`.
+1. Read `warefac board`. Show each active card per `## Session start` in `docs/projects.md`. Start ready backlog cards (`Goal` filled, no open owner question) by priority (`P1`, `P2`, `P3`, then none; then board order), now and whenever a slot frees, per `## Active limit`. At most three cards are `in_progress`.
+   - If the board refuses `--priority`, go on without it and tell the owner that it needs the Warefac 2.2.0 deploy; after that deploy, run `warefac update`.
 2. Read Warefac backlog cards from the board and report their current state. Do not use a separate local backlog file as another source of truth.
 3. If `products/omboard` exists, have Worker check `http://127.0.0.1:4611/` and tell the user one line. If it does not exist, say nothing about omboard.
 
