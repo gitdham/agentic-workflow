@@ -26,6 +26,15 @@ The input is the contract and one review area. Ask: can a worker implement this 
 2. For each, give the contract section and the required resolution.
 3. Verdict `PASS` or `FAIL`. Any `BLOCKER` is `FAIL`.
 
+## Finished work
+
+The input is a finished change (diff, commit, or result) with the card's goal and files. First read Fix small issues before review in the workspace `docs/review-flow.md`.
+
+1. Report every real issue, including low-severity ones.
+2. Mark each one `fix before review`, or `note` with its allowed reason from that rule.
+3. Verdict `FAIL` while any `fix before review` item is open; otherwise `PASS`.
+4. List taste ideas separately; they never fail the verdict.
+
 ## Report
 
 - First line: `VERDICT: PASS` or `VERDICT: FAIL`.

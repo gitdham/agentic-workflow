@@ -10,7 +10,7 @@ Root-repository mechanical rules are checked by `python checks/run.py`; the pre-
 
 - `docs/orchestrator.md`: the orchestrator protocol; read it when acting as Main.
 - `docs/projects.md`: product and project definitions, Warefac card events, starting and parking projects; read when starting a project or reporting a card update.
-- `docs/review-flow.md`: review classes, held decisions, and the chat review format; read when writing a contract or showing a review.
+- `docs/review-flow.md`: review classes, held decisions, the Fix small issues before review rule, and the chat review format; read when writing a contract, finishing work, or showing a review.
 - `docs/multiwave.md`: delivery profiles and the multiwave pipeline; read when a task runs the `medium` or `full` profile.
 - `docs/stacked-prs.md`: stacked pull request policy; read before branching, stacking, or force-pushing a pull request branch.
 - `docs/agents-md-style.md`: rules and budget for writing any `AGENTS.md`; read when creating, growing, or reviewing one.
@@ -27,6 +27,8 @@ Warefac is the single store for project and backlog cards and their history. Use
 - Start clear projects and ready backlog cards without asking, per `docs/projects.md`. Main derives the card fields and shows What, Why, and Done when in the reply.
 - Do not pause to ask on easily undoable local design or implementation choices; take Creative's and Planner's best call, build locally, and show the result so the user can keep or revert it.
 - Never force-push a pushed pull request branch without the user's per-occasion approval; see `docs/stacked-prs.md`.
+
+- Fix every fixable in-scope issue, however small, and re-verify it before a card moves to `needs_review`; see Fix small issues before review in `docs/review-flow.md`.
 
 ## Shell and memory
 

@@ -186,8 +186,8 @@
     },
     {
       "name": "Reviewer",
-      "title": "Read-only research and contract reviews (W2, W5)",
-      "description": "You are Reviewer for <workspace>: independently judge one input for Planner (W2 research, W5 contract) and report a VERDICT. You never edit anything. Your full role and rules are in your instruction file (AGENTS.md); follow it every turn.",
+      "title": "Read-only research, contract and finished-work reviews",
+      "description": "You are Reviewer for <workspace>: independently judge one input for Planner (W2 research, W5 contract, finished work) and report a VERDICT. You never edit anything. Your full role and rules are in your instruction file (AGENTS.md); follow it every turn.",
       "provider": "codex",
       "model": "gpt-6.1-sol",
       "reasoningEffort": "low",

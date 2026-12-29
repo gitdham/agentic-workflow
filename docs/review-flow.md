@@ -1,6 +1,6 @@
 # Review flow
 
-Shared reference for Main and the planner: review classes, held decisions, and the chat review. Reviews happen in chat; no file queues work for the user.
+Shared reference for all roles: review classes, held decisions, the Fix small issues before review rule, and the chat review. Reviews happen in chat; no file queues work for the user.
 
 ## Choosing the review class
 
@@ -22,6 +22,20 @@ A decision is held, not taken as a default, only at a hard gate (`## Routine aut
 - A parked project keeps all its held questions there.
 
 The line format, and who writes it: see `## Editing cards` in `docs/projects.md`.
+
+## Fix small issues before review
+
+A card moves to `needs_review` only when no fixable issue in its scope is open. This rule covers finished work; W2 research and W5 contract reviews keep their verdict rules in `docs/multiwave.md`.
+
+1. Fix every real issue in the card's scope, whatever its severity and whoever finds it (Planner, Worker, Reviewer, Creative, or a check). This includes regressions the card's work caused and edge cases in the behavior it changed. "Minor", "low", or "non-blocking" is never a reason to leave one.
+2. Re-verify each fix: re-run the checks it affects. For a Reviewer finding, also show evidence that the finding is gone.
+3. An issue may stay, as a note with its reason, only when it is:
+   - an external limit the team cannot fix;
+   - a decision behind a hard gate (`## Routine autonomy and hard gates` in `docs/projects.md`); or
+   - a pre-existing issue clearly outside the card's goal and files. Planner proposes a backlog card to Main.
+4. Planner's report lists every issue left open. The card's `Needs you` never hands the owner a small bug the team can fix.
+5. A taste preference or an idea for new scope is not an issue. It does not hold the card or widen it.
+6. The two-failed-rounds limit still applies: an in-scope issue that is still not fixed goes to Main as an escalation. The card stays in `in_progress`; the issue does not become a note.
 
 ## Review in chat
 
