@@ -27,8 +27,7 @@ Warefac is the single store for project and backlog cards and their history. Use
 - Start clear projects and ready backlog cards without asking, per `docs/projects.md`. Main derives the card fields and shows What, Why, and Done when in the reply.
 - Do not pause to ask on easily undoable local design or implementation choices; take Creative's and Planner's best call, build locally, and show the result so the user can keep or revert it.
 - Never force-push a pushed pull request branch without the user's per-occasion approval; see `docs/stacked-prs.md`.
-
-- Fix every fixable in-scope issue, however small, and re-verify it before a card moves to `needs_review`; see Fix small issues before review in `docs/review-flow.md`.
+- Fix every fixable in-scope issue, however small, and re-verify it before a card moves to `needs_review`; see `## Fix small issues before review` in `docs/review-flow.md`.
 
 ## Shell and memory
 

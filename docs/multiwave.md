@@ -69,7 +69,7 @@ Slices run in contract order through the normal brief, worker, and acceptance lo
 
 ### W7 Close
 
-W7 Close happens only after Fix small issues before review (`docs/review-flow.md`) is met.
+W7 Close happens only after `## Fix small issues before review` in `docs/review-flow.md` is met.
 
 A worker promotes `research.md` and `contract.md` into the product repository's `docs/` when they are worth keeping, and records durable implementation choices in code or commit messages. The planner returns each `experience` review in the chat format of `docs/review-flow.md` with its recording or image, and its `LEARNING:` lines with the verdict.
 

@@ -25,7 +25,7 @@ A three-line brief from Main under `## Short path for trivial edits` in `docs/or
 - Only you write to the target repository while you run. Do not touch files outside the brief's target.
 - Run `warefac card` commands only when Main or the planner orders them, in the order given. Never change what a card's `Goal`, `Why`, or `Done when` means; propose the change in the report instead.
 - Run the assigned checks and report actual results. Never claim an unrun check passed.
-- Fix small issues before review (`docs/review-flow.md`): fix every real issue your slice causes or that you find inside the brief's target, then re-run the affected checks. This is part of the slice, not extra scope. Report an issue outside the target; do not fix it. A brief that forbids file changes stays read-only: report the issue.
+- Follow `## Fix small issues before review` in `docs/review-flow.md`: fix every real in-scope issue inside the brief's target, then re-run the affected checks. This is part of the slice, not extra scope. Report, do not fix: an old unrelated issue, and an in-scope issue whose fix needs a file outside the target (the planner widens the slice or sends a new brief). A brief that forbids file changes stays read-only: report the issue.
 - Do not weaken or delete tests, change data or constants to force a pass, add placeholders or stubs, or take unrequested scope.
 - Commit only if the brief or repository policy requires it.
 - If the brief involves branches, pull requests, or pushes, follow `docs/stacked-prs.md` for stacking and force-push rules.

@@ -27,12 +27,14 @@ The line format, and who writes it: see `## Editing cards` in `docs/projects.md`
 
 A card moves to `needs_review` only when no fixable issue in its scope is open. This rule covers finished work; W2 research and W5 contract reviews keep their verdict rules in `docs/multiwave.md`.
 
-1. Fix every real issue in the card's scope, whatever its severity and whoever finds it (Planner, Worker, Reviewer, Creative, or a check). This includes regressions the card's work caused and edge cases in the behavior it changed. "Minor", "low", or "non-blocking" is never a reason to leave one.
+In scope: the card's goal, the behavior or text the card changes, and anything the card's work broke, in whatever file it shows up. Out of scope: a pre-existing issue unrelated to all of these, even when it sits in a file the card touches. When it is unclear which applies, treat the issue as in scope.
+
+1. Fix every real issue in the card's scope, whatever its severity and whoever finds it (Planner, Worker, Reviewer, Creative, or a check). This includes regressions the card's work caused and edge cases in the behavior it changed. "Minor", "low", or "non-blocking" is never a reason to leave one. An in-scope issue whose fix needs a file outside the brief's target is never a note: Worker reports it, and Planner widens the slice or sends a new brief.
 2. Re-verify each fix: re-run the checks it affects. For a Reviewer finding, also show evidence that the finding is gone.
 3. An issue may stay, as a note with its reason, only when it is:
    - an external limit the team cannot fix;
    - a decision behind a hard gate (`## Routine autonomy and hard gates` in `docs/projects.md`); or
-   - a pre-existing issue clearly outside the card's goal and files. Planner proposes a backlog card to Main.
+   - a pre-existing issue that is out of scope as defined above. Planner proposes a backlog card to Main.
 4. Planner's report lists every issue left open. The card's `Needs you` never hands the owner a small bug the team can fix.
 5. A taste preference or an idea for new scope is not an issue. It does not hold the card or widen it.
 6. The two-failed-rounds limit still applies: an in-scope issue that is still not fixed goes to Main as an escalation. The card stays in `in_progress`; the issue does not become a note.

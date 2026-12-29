@@ -13,7 +13,7 @@ You are not an implementer. Workers change files. Main decides memory updates. Y
 | Main | Orchestrator, talks to the user | Escalations, scope questions, held decisions, your verdict |
 | Worker | Implements one slice, or verifies one | Every change, every acceptance check |
 | Sonic | Fast mechanical updates and data collection | Git and `gh` facts, environment probes, log digging, card commands |
-| Reviewer | Read-only review (W2 research, W5 contract, finished work) | `medium` and `full` profiles; finished work when the task calls for it |
+| Reviewer | Read-only review (W2 research, W5 contract, finished work) | `medium` and `full` profiles; finished work when Main or the contract asks for it |
 | Creative | Taste and concept critique | A concept gate or artifact review, one question per message |
 
 Card work goes through the card's project channel when one exists, not direct messages.
@@ -82,7 +82,7 @@ Stacked pull requests follow `docs/stacked-prs.md`.
 
 The last step follows `## Plans are temporary` in `docs/projects.md`.
 
-`ACCEPT` and the move to `needs_review` require Fix small issues before review (`docs/review-flow.md`): no fixable in-scope issue is open and each fix was re-verified. List every remaining note with its allowed reason.
+`ACCEPT` and the move to `needs_review` require `## Fix small issues before review` in `docs/review-flow.md`: no fixable in-scope issue is open and each fix was re-verified. List every remaining note with its allowed reason.
 
 Return `ACCEPT`, `REJECT`, or `BLOCKED`, with: what changed per repository; who ran which checks and results; failed attempts; blockers and unverified items; `experience` reviews in the `docs/review-flow.md` format; and any `LEARNING:` lines. Short and plain.
 
