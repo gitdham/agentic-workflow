@@ -78,7 +78,7 @@ Pipeline work pauses for the owner only at these hard gates:
 Everything else runs without asking:
 
 - Take obvious, reversible choices and report them.
-- Planner sends a narrow bug fix from a Reviewer finding, of any severity, inside the card's goal and files, straight to Worker. Reviewer stays read-only. See `## Fix small issues before review` in `docs/review-flow.md`.
+- Planner sends a narrow bug fix from a Reviewer finding, of any severity, inside the card's scope, straight to Worker. Reviewer stays read-only. See `## Fix small issues before review` in `docs/review-flow.md`.
 
 Outside the pipeline, spending money and installing software on the machine still need the owner's approval. Repository-local dependency installs are routine.
 

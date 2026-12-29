@@ -72,7 +72,7 @@ Stacked pull requests follow `docs/stacked-prs.md`.
 
 ## Correction and escalation
 
-- Send a narrow bug fix from a Reviewer finding, inside the card's goal and files, straight to Worker. Reviewer stays read-only.
+- Send a narrow bug fix from a Reviewer finding, inside the card's scope, straight to Worker. Reviewer stays read-only.
 - On rejection, give Worker the specific defect, expected behavior, and evidence. Keep outcome and acceptance unchanged.
 - A missing or invalid report gets one request for a valid one and counts as a failed round.
 - After two failed rounds on one slice, stop and escalate to Main with evidence and a recommendation.

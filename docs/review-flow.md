@@ -29,7 +29,7 @@ A card moves to `needs_review` only when no fixable issue in its scope is open. 
 
 In scope: the card's goal, the behavior or text the card changes, and anything the card's work broke, in whatever file it shows up. Out of scope: a pre-existing issue unrelated to all of these, even when it sits in a file the card touches. When it is unclear which applies, treat the issue as in scope.
 
-1. Fix every real issue in the card's scope, whatever its severity and whoever finds it (Planner, Worker, Reviewer, Creative, or a check). This includes regressions the card's work caused and edge cases in the behavior it changed. "Minor", "low", or "non-blocking" is never a reason to leave one. An in-scope issue whose fix needs a file outside the brief's target is never a note: Worker reports it, and Planner widens the slice or sends a new brief.
+1. Fix every real issue in the card's scope, whatever its severity and whoever finds it (Planner, Worker, Reviewer, Creative, or a check). This includes regressions the card's work caused and edge cases in the behavior it changed. "Minor", "low", or "non-blocking" is never a reason to leave one. An in-scope issue whose fix needs a file outside the brief's target does not become a note for that reason alone: Worker reports it, and Planner widens the slice or sends a new brief.
 2. Re-verify each fix: re-run the checks it affects. For a Reviewer finding, also show evidence that the finding is gone.
 3. An issue may stay, as a note with its reason, only when it is:
    - an external limit the team cannot fix;
