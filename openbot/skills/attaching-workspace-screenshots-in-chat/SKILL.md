@@ -33,4 +33,4 @@ description: Stage, attach, and clean up workspace screenshots in chat via the S
 
 - Confirm the delegated agent verified the copied file count and hashes and left the workspace clean.
 - Confirm all screenshots were attached in batches of 1 to 10 without attachment errors.
-- After cleanup, confirm the agent checked directly that `Shared/tmp/<subfolder>/` (and any temporary helper script) is gone. Do not rely on the leftover check in `python checks/run.py` as proof, because it is warning-only and skips subfolders.
+- After cleanup, confirm the agent checked directly that `Shared/tmp/<subfolder>/` (and any temporary helper script) is gone. Do not rely on the leftover check in `python checks/run.py` as proof, because it is warning-only, skips subfolders, and reports only files older than 7 days.

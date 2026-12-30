@@ -287,6 +287,20 @@ class CheckFixtureTests(unittest.TestCase):
         note = run.check_openbot_temp_leftovers(self.temp_root(), self.temp_root())
         self.assertIn("absent", note)
 
+    def test_openbot_temp_leftovers_reports_every_server_folder(self):
+        root = self.temp_root()
+        now = 2_000_000_000
+        for server, name in (("server-a", "first.py"), ("server-b", "second.py")):
+            tmp = root / "Servers" / server / "Shared" / "tmp"
+            tmp.mkdir(parents=True)
+            item = tmp / name
+            item.write_text("x", encoding="utf-8")
+            os.utime(item, (now - 10 * 86400, now - 10 * 86400))
+        note = run.check_openbot_temp_leftovers(self.temp_root(), root, now=now)
+        self.assertIn("warning only", note)
+        self.assertIn("first.py", note)
+        self.assertIn("second.py", note)
+
     def test_warefac_cli_workflow_reports_missing_direct_commands(self):
         with self.assertRaises(run.CheckFailure) as caught:
             run.check_warefac_cli_workflow(self.temp_root())

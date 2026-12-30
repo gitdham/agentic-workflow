@@ -273,7 +273,10 @@ def check_openbot_temp_leftovers(
     candidates = []
     try:
         with os.scandir(servers) as scan:
-            server_dirs = sorted(e for e in scan if e.is_dir(follow_symlinks=False))
+            server_dirs = sorted(
+                (e for e in scan if e.is_dir(follow_symlinks=False)),
+                key=lambda e: e.name,
+            )
     except OSError:
         return "OpenBot folders unreadable; skipped"
     for server in server_dirs:
