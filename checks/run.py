@@ -826,6 +826,12 @@ CHECKS = [
 ]
 
 
+def emit(line: str) -> None:
+    """Print a line, escaping characters the output encoding cannot hold."""
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    print(line.encode(encoding, "backslashreplace").decode(encoding))
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Run the workspace's mechanical checks."
@@ -849,14 +855,14 @@ def main(argv=None) -> int:
         except CheckFailure as exc:
             failures += 1
             reason = str(exc).replace("\n", " ")
-            print(f"FAIL {name}: {reason}")
+            emit(f"FAIL {name}: {reason}")
         except Exception as exc:  # keep one line per check even on a bug
             failures += 1
             reason = str(exc).replace("\n", " ")
-            print(f"FAIL {name}: internal error: {exc.__class__.__name__}: {reason}")
+            emit(f"FAIL {name}: internal error: {exc.__class__.__name__}: {reason}")
         else:
             suffix = f": {note}" if note else ""
-            print(f"PASS {name}{suffix}")
+            emit(f"PASS {name}{suffix}")
     return 1 if failures else 0
 
 

@@ -1,11 +1,15 @@
+import contextlib
 import datetime
+import io
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -300,6 +304,51 @@ class CheckFixtureTests(unittest.TestCase):
         self.assertIn("warning only", note)
         self.assertIn("first.py", note)
         self.assertIn("second.py", note)
+
+    def run_main_cp1252(self, checks):
+        raw = io.BytesIO()
+        stream = io.TextIOWrapper(raw, encoding="cp1252")
+        with mock.patch.object(run, "CHECKS", checks):
+            with contextlib.redirect_stdout(stream):
+                code = run.main(["--root", str(self.temp_root())])
+        stream.flush()
+        return code, raw.getvalue().decode("cp1252")
+
+    def test_main_escapes_unencodable_leftover_name_and_only_warns(self):
+        root = self.temp_root()
+        tmp = root / "Servers" / "a" / "Shared" / "tmp"
+        tmp.mkdir(parents=True)
+        item = tmp / "\u8cc7\u6599.txt"
+        item.write_text("x", encoding="utf-8")
+        old = time.time() - 10 * 86400
+        os.utime(item, (old, old))
+        checks = [("openbot_temp_leftovers", run.check_openbot_temp_leftovers)]
+        with mock.patch.dict(os.environ, {"OPENBOT_ROOT": str(root)}):
+            code, output = self.run_main_cp1252(checks)
+        self.assertEqual(0, code)
+        self.assertIn("PASS openbot_temp_leftovers", output)
+        self.assertIn("warning only", output)
+        self.assertIn(r"\u8cc7\u6599.txt", output)
+
+    def test_main_escapes_unencodable_failures_and_exits_1(self):
+        def fails(root):
+            raise run.CheckFailure("bad \u8cc7 caf\u00e9")
+
+        def breaks(root):
+            raise ValueError("bad \u6599")
+
+        checks = [("fails", fails), ("breaks", breaks)]
+        code, output = self.run_main_cp1252(checks)
+        self.assertEqual(1, code)
+        self.assertIn("FAIL fails: bad \\u8cc7 caf\u00e9", output)
+        self.assertIn(r"FAIL breaks: internal error: ValueError: bad \u6599", output)
+
+        plain = io.StringIO()
+        with mock.patch.object(run, "CHECKS", checks):
+            with contextlib.redirect_stdout(plain):
+                code = run.main(["--root", str(self.temp_root())])
+        self.assertEqual(1, code)
+        self.assertIn("FAIL fails: bad \u8cc7 caf\u00e9", plain.getvalue())
 
     def test_warefac_cli_workflow_reports_missing_direct_commands(self):
         with self.assertRaises(run.CheckFailure) as caught:
