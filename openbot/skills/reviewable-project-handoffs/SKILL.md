@@ -23,9 +23,11 @@ Nothing shown to the user for review contains a code diff: no patch, no `git dif
    - **Non-visual, documentation, or config changes:** Include the plain-words explanation. Add non-code proof of behavior where it applies: a live URL, a command with its real output, or live behavior. For docs or rules, name what changed and where it is in force. Quote final wording briefly only when the wording itself is what the user judges.
 
 3. **Deliver the review packet to the user.**
+   - Use the format in `## Review in chat` in `docs/review-flow.md`: one judgement per review, written in English.
    - Say in plain words what changed, as the rule above requires.
-   - Attach staged screenshots directly to your response using `attach_files_to_response`, or provide the live/local preview URL prominently.
-   - Keep each handoff concise and actionable: list what to inspect (viewports, routes, or interactions), summarize automated checks and review results, note any untested areas, and state the exact decision options (e.g., close, push/deploy, or request changes).
+   - Attach staged screenshots or recordings directly to your response using `attach_files_to_response`, or provide the live/local preview URL prominently. For an `experience` review of something visible, a preview URL alone is not enough.
+   - Keep each handoff concise and actionable: list what to inspect (viewports, routes, or interactions), note any untested areas, and ask one question whose answers give the exact decision options (e.g., close, push/deploy, or request changes).
+   - Leave measurements, check counts, and history out of the review; they belong in the final report. Command output that is the proof stays in the review.
    - Note that any temporary staging folder or preview server is isolated and will be cleaned up once the user decides.
 
 4. **Clean up after the user decides.**
