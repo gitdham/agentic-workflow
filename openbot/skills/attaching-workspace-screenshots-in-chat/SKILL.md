@@ -22,7 +22,7 @@ description: Stage, attach, and clean up workspace screenshots in chat via the S
 
 5. **Clean up temporary copies after the user responds**
    - Once the user replies with their decision, ask the agent to delete `Shared/tmp/<subfolder>/` and any helper scripts it created, and to confirm the workspace remains untouched.
-   - Do not leave temporary folders in `Shared/tmp/`, because leftover files fail temp-hygiene checks.
+   - Do not leave temporary folders in `Shared/tmp/`. `python checks/run.py` will not catch them: its leftover check only warns, never fails, and does not look inside subfolders.
 
 ## Expected Result
 
@@ -33,4 +33,4 @@ description: Stage, attach, and clean up workspace screenshots in chat via the S
 
 - Confirm the delegated agent verified the copied file count and hashes and left the workspace clean.
 - Confirm all screenshots were attached in batches of 1 to 10 without attachment errors.
-- After cleanup, confirm the agent verified `Shared/tmp/<subfolder>/` (and any temporary helper script) is removed and that temp-leftover checks pass.
+- After cleanup, confirm the agent checked directly that `Shared/tmp/<subfolder>/` (and any temporary helper script) is gone. Do not rely on the leftover check in `python checks/run.py` as proof, because it is warning-only and skips subfolders.
