@@ -45,13 +45,14 @@ Only one implementation writer may own an affected repository or working tree at
 ## 4. Control artifacts after a verdict
 
 - Card moves follow `## Card lifecycle` and `## Editing cards` in `docs/projects.md`. Main starts, parks, and closes cards; Planner makes routine updates on its own card up to `needs_review`; a worker or `sonic` runs the CLI command.
-- When the owner closes a card, Main checks that no agent still works on it: read the agent list and the project room, and wait for a running one or stop it first. Then, in the same step, have the card moved to `done`, delete its plan folder, stop its agents, and archive its project room. No second confirmation is needed.
+- When the owner closes a card, Main checks that no agent still works on it: read the agent list and the project room, and wait for a running one or stop it first. Then, in the same step, have the card moved to `done`, delete its plan folder, have a worker remove its staged review files and stop its preview server (`## Reviewable at handoff` in `docs/review-flow.md`), stop its agents, and archive its project room. No second confirmation is needed.
 - Each active card has its own project room, named exactly as the card; see your runtime file (see `AGENTS.md`).
 - One agent at a time runs the card commands for a project. Each order names the exact card and fields. The saved CLI key is used; `warefac auth` is only for a machine with no key. A change to what `Goal`, `Why`, or `Done when` means is a direction fork for the owner.
 - Follow `## Fix small issues before review` in `docs/review-flow.md`: do not present a card as ready for review while the verdict lists a fixable in-scope issue; send it back to the planner. Have each backlog card the planner proposes for an out-of-scope issue created by a worker or `sonic`.
+- Follow `## Reviewable at handoff` in `docs/review-flow.md`: do not present a card without its verified artifacts; send it back to the planner. Before showing them in a later message or session, have a worker or `sonic` confirm that they are still current.
 - After planner acceptance, Planner has the card moved to `needs_review` and the project room stays open. Main decides any memory update per `## Repository memory` in the workspace `AGENTS.md` and assigns the edit to an authorized worker; the planner validates meaningful changes. Main never edits memory itself.
 - When the user answers a review or a held question, Main forwards the feedback to the planner as a correction and has the card's `Needs you` field updated. When the user iterates, the card goes back to `in_progress` in the same room.
-- Create dedicated acceptance-evidence artifacts only when repository policy or an explicit request requires them; otherwise put observed results in the final report. Main authorizes and scopes any required artifact; a worker creates or updates it. Do not alter unrelated or pre-existing artifacts.
+- Review artifacts under `## Reviewable at handoff` are always required; the planner has a worker create them. Create other dedicated acceptance-evidence artifacts only when repository policy or an explicit request requires them; otherwise put observed results in the final report. Main authorizes and scopes any such other artifact; a worker creates or updates it. Do not alter unrelated or pre-existing artifacts.
 
 ## 5. Report to the user
 

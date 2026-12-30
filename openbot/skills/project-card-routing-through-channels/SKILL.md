@@ -41,7 +41,7 @@ description: Routes briefs and reports for a project card through that card's
 7. **Test the channel route on a small task first.** Send one small brief through the channel and confirm the reply arrives there before routing larger work.
    - Why: it exposes a broken route cheaply, before a major card depends on it.
 
-8. **Move finished work to Needs Review, then close or iterate based on the user's decision.** When a project finishes work, move its Warefac card to **Needs Review** and leave the OpenBot project channel open so the user can review the result before deciding.
+8. **Move finished work to Needs Review, then close or iterate based on the user's decision.** When a project finishes work, move its Warefac card to **Needs Review** only when `## Reviewable at handoff` in `docs/review-flow.md` is met, and leave the OpenBot project channel open so the user can review the result before deciding.
    - If the user chooses to close the project, check that no agent still works on it, move the card to **Done**, and archive the channel without a second confirmation. If OpenBot blocks archiving in that turn, archive it on the next user message. Only the user's decision moves a card to **Done**.
    - If the user chooses to iterate, move the card back to **In Progress** and continue in the same open channel.
    - When moving or updating a Warefac board card via CLI, pass the full card ID from `warefac board --api` (not the numeric ID), specify `--column <name>`, and include `--needs-you <text>` when moving to `needs_review`, because numeric IDs can fail lookup and `needs_review` requires a needs-you note.

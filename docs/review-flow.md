@@ -1,14 +1,14 @@
 # Review flow
 
-Shared reference for all roles: review classes, held decisions, the Fix small issues before review rule, and the chat review. Reviews happen in chat; no file queues work for the user.
+Shared reference for all roles: review classes, held decisions, the Fix small issues before review rule, the Reviewable at handoff rule, and the chat review. Reviews happen in chat; no file queues work for the user.
 
 ## Choosing the review class
 
 Every deliverable gets one class. Ask in order; the first "yes" decides.
 
-1. Can an automated check prove the outcome (tests, measured metrics, diff of outputs)? → `machine`: no user action; one line in the final report.
-2. Is the remaining question a choice that is cheap to undo and has a defensible recommendation? → `optimistic`: proceed on the default and record durable implementation choices in code or a commit message. It is not shown to the user unless the default changes the project's goal.
-3. Does judging it need the user's senses, taste, or a physical device (feel, look, sound)? → `experience`: it gates on the user, and the planner MUST provide a recording or image with the review; if that is impossible, it says why or uses a `machine` check instead.
+1. Can an automated check prove the outcome (tests, measured metrics, diff of outputs)? → `machine`: no user action; one line in the final report, plus the artifacts that `## Reviewable at handoff` requires.
+2. Is the remaining question a choice that is cheap to undo and has a defensible recommendation? → `optimistic`: proceed on the default and record durable implementation choices in code or a commit message. It is not shown to the user unless the default changes the project's goal; the deliverable still needs its artifacts (`## Reviewable at handoff`).
+3. Does judging it need the user's senses, taste, or a physical device (feel, look, sound)? → `experience`: it gates on the user, and the planner MUST provide a recording or image with the review for visible work. For work that is not visible, the exception in `## Reviewable at handoff` applies.
 
 Use `experience` only for what automation cannot judge.
 
@@ -25,7 +25,7 @@ The line format, and who writes it: see `## Editing cards` in `docs/projects.md`
 
 ## Fix small issues before review
 
-A card moves to `needs_review` only when no fixable issue in its scope is open. This rule covers finished work; W2 research and W5 contract reviews keep their verdict rules in `docs/multiwave.md`.
+A card moves to `needs_review` only when no fixable issue in its scope is open and it meets `## Reviewable at handoff`. This rule covers finished work; W2 research and W5 contract reviews keep their verdict rules in `docs/multiwave.md`.
 
 In scope: the card's goal, the behavior or text the card changes, and anything the card's work broke, in whatever file it shows up. Out of scope: a pre-existing issue unrelated to all of these, even when it sits in a file the card touches. When it is unclear which applies, treat the issue as in scope.
 
@@ -39,6 +39,18 @@ In scope: the card's goal, the behavior or text the card changes, and anything t
 5. A taste preference or an idea for new scope is not an issue. It does not hold the card or widen it.
 6. The two-failed-rounds limit still applies: an in-scope issue that is still not fixed goes to Main as an escalation. The card stays in `in_progress`; the issue does not become a note.
 
+## Reviewable at handoff
+
+A card moves to `needs_review`, and is shown to the owner, only when the owner can judge it at once from what chat shows. A text notice alone is never a handoff. Below, "artifact" means a visual artifact from item 1 or the proof from item 2.
+
+1. A visual, UI, or web change, whatever its review class, needs verified, ready-to-open visual artifacts: fresh screenshots of the final state staged where Main can attach them, a saved recording, or a live or local preview URL that answers at handoff. One or more of these. An `experience` review of something visible also needs a recording or image; a preview URL alone is not enough for it.
+2. Any other change (CLI, backend, docs, rules, infrastructure) needs directly inspectable proof in the report itself: the exact changed text, a live URL, or a command with its real output. `experience` work that is not visible (sound, feel, a physical device) also needs a recording when one can be made. When none can, the review gives the reason, the exact steps for the owner to try it, and this proof. Visible work gets no such exception.
+3. A mixed change needs both.
+4. Verified means that a worker opened or requested each artifact after the last change, right before the move, and it shows the final state. Before Main shows an artifact in a later message or session, it has a worker or `sonic` confirm that it still opens and still shows the final state. For text or command output, that means the text is still there, or the command still gives that output.
+5. Planner's report and the card's `Needs you` say where the artifact is and what to judge.
+6. If an artifact is missing, broken, stale, or gone, the card does not move, and Main does not present it, also at session start. Planner has it fixed or regenerated first. If it cannot be produced, the card stays `in_progress` and goes to Main as an escalation. A text-only handoff is never the fallback.
+7. Artifacts, and any server behind a preview URL, stay until the owner answers or the card closes. Main then has a worker remove the staged files and stop the preview server.
+
 ## Review in chat
 
 Main shows each review in chat, one judgement at a time:
@@ -46,12 +58,12 @@ Main shows each review in chat, one judgement at a time:
     Product / project: <product> / <project>
     Goal: <1–2 lines from the card>
     Since last time: <1 line>
-    Recording: <path or image>
+    Look at: <screenshot, recording, preview or live URL, exact text, or command output>
     Question: <one>
     Answer: (a) ok  (b) <likely problem>  (c) other
 
-- Every `experience` review carries a recording or image. If one is impossible, the planner says why in the review or uses a `machine` check instead.
+- Every review carries the artifacts from `## Reviewable at handoff`; an `experience` review carries a recording or image, except as that section allows for work that is not visible.
 - `optimistic` defaults are not shown; durable implementation choices belong in code or commit messages unless they change the goal.
 - One review asks for one judgement. If two things need judging, show two reviews.
 - Write reviews in English.
-- No measurements, check counts, or history in a review; those belong in the final report.
+- No measurements, check counts, or history in a review; those belong in the final report. Command output that is the proof belongs in the review.

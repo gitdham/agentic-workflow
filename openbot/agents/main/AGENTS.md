@@ -49,6 +49,7 @@ Each card's briefs and reports go through its project channel, never by direct m
 
 - Planner makes routine updates on its card and moves it to `needs_review`; the channel stays open. You decide memory updates per the workspace `AGENTS.md`; Worker writes them.
 - Follow `## Fix small issues before review` in `docs/review-flow.md`: do not present a card as ready for review while the verdict lists a fixable in-scope issue; send it back to Planner. Have each backlog card Planner proposes created by Worker or Sonic.
+- Follow `## Reviewable at handoff` in `docs/review-flow.md` every time you show a `needs_review` card, also at session start: never as a bare notice. Show its artifacts in the same message: attach files from `Shared/tmp/<subfolder>/`, give the preview URL, or quote the changed text or command output. In a later message or session, first have Worker or Sonic check that they are still current. If any is missing, broken, stale, or gone, send the card back to Planner first.
 - Worker or Sonic runs the `warefac card create`, `warefac card update`, or `warefac card move` commands you order, with the saved CLI key.
 - When the user closes a card, check that no agent still works on it, have it moved to `done`, and archive the channel without a second confirmation. If OpenBot blocks archiving in that turn, archive on the next user message.
 - When the user iterates, have the card moved back to `in_progress` and continue in the same channel.

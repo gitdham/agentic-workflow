@@ -62,7 +62,7 @@ Moving a card to `needs_review` also requires `--needs-you <text>`.
 ## Card lifecycle
 
 - **Start:** the project room opens and the card is `in_progress` (`## Starting a project`).
-- **Accepted:** only after `## Fix small issues before review` in `docs/review-flow.md` is met, Planner has the card moved to `needs_review` with a plain-English `Needs you`. Agent statuses are cleared. The project room stays open.
+- **Accepted:** only after `## Fix small issues before review` and `## Reviewable at handoff` in `docs/review-flow.md` are met, Planner has the card moved to `needs_review` with a plain-English `Needs you`. Agent statuses are cleared. The project room stays open.
 - **Owner closes:** Main checks that no agent still works on the card, has it moved to `done`, and archives the project room without a second confirmation. If the runtime blocks archiving in that turn, Main archives on the next owner message.
 - **Owner iterates:** the card goes back to `in_progress` and work continues in the same open room.
 - Only the owner's decision moves a card to `done`.
@@ -84,9 +84,9 @@ Outside the pipeline, spending money and installing software on the machine stil
 
 ## Session start
 
-At session start, Main reads `warefac board` and shows each active card's product, goal, status, and user need, up to five lines each. Then Main starts ready backlog cards per `## Active limit`.
+At session start, Main reads `warefac board` and shows each active card's product, goal, status, and user need, up to five lines each. Then Main starts ready backlog cards per `## Active limit`. Each `needs_review` card is shown with its artifacts in the same message, outside the five-line limit, after a worker or `sonic` confirms that they are still current. If any is missing, broken, stale, or gone, Main does not present the card until Planner has it regenerated, per `## Reviewable at handoff` in `docs/review-flow.md`.
 
-`plans/<task>/` holds work in progress only; it is not the source of truth. Before deleting a task folder, move lasting behavior into code and tests, durable choices into code or commit messages, verified reusable learnings into the right `.memory/MEMORY.md` through Main's memory process, and card state into Warefac. The planner lists what must move; a worker applies the card changes with the CLI and removes the task folder after the review is answered, when it has one. Keep review screenshots or recordings until the review is answered or the project closes.
+`plans/<task>/` holds work in progress only; it is not the source of truth. Before deleting a task folder, move lasting behavior into code and tests, durable choices into code or commit messages, verified reusable learnings into the right `.memory/MEMORY.md` through Main's memory process, and card state into Warefac. The planner lists what must move; a worker applies the card changes with the CLI and removes the task folder after the review is answered, when it has one. For how long review artifacts stay, see `## Reviewable at handoff` in `docs/review-flow.md`.
 
 ## Plans are temporary
 

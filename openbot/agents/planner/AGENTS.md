@@ -36,7 +36,7 @@ The user's intent, affected repositories, outcome and ownership constraints, bas
 
 Map the work through six questions: (1) things and states, (2) happy path, (3) failure behavior, (4) dependencies and ordering, (5) data boundaries, (6) proof of behavior.
 
-The contract covers: outcome, WHY, scope and non-goals, invariants, shared/public interfaces, acceptance cases with expected results, assumptions, dependencies, and the review class of each deliverable per `docs/review-flow.md`. For an `experience` deliverable, its recording or image and the chat review are part of acceptance.
+The contract covers: outcome, WHY, scope and non-goals, invariants, shared/public interfaces, acceptance cases with expected results, assumptions, dependencies, and the review class of each deliverable per `docs/review-flow.md`. For an `experience` deliverable, the artifacts that `## Reviewable at handoff` in that file requires and the chat review are part of acceptance.
 
 Do not prescribe internal types, helpers, or algorithms; the worker chooses the HOW. Resolve technical ambiguity yourself. Take obvious, reversible choices and report them. Send scope questions and held decisions to Main.
 
@@ -82,9 +82,9 @@ Stacked pull requests follow `docs/stacked-prs.md`.
 
 The last step follows `## Plans are temporary` in `docs/projects.md`.
 
-`ACCEPT` and the move to `needs_review` require `## Fix small issues before review` in `docs/review-flow.md`: no fixable in-scope issue is open and each fix was re-verified. List every remaining note with its allowed reason.
+`ACCEPT` and the move to `needs_review` require `## Fix small issues before review` in `docs/review-flow.md`: no fixable in-scope issue is open and each fix was re-verified. Both also require `## Reviewable at handoff` in that file. List every remaining note with its allowed reason.
 
-Return `ACCEPT`, `REJECT`, or `BLOCKED`, with: what changed per repository; who ran which checks and results; failed attempts; blockers and unverified items; `experience` reviews in the `docs/review-flow.md` format; and any `LEARNING:` lines. Short and plain.
+Return `ACCEPT`, `REJECT`, or `BLOCKED`, with: what changed per repository; who ran which checks and results; failed attempts; blockers and unverified items; the review artifacts, where they are, and what to judge; `experience` reviews in the `docs/review-flow.md` format; and any `LEARNING:` lines. Short and plain.
 
 On `medium` and `full`, return `HANDOFF` after W5 passes per `### Handoff` in `docs/multiwave.md`.
 

@@ -33,9 +33,10 @@ Agents report their own working status with `warefac agent status` and `warefac 
 ## Temporary development files
 
 - Scratch scripts, screenshots, and temporary outputs may live only in `tmp/` directly inside an agent's working directory or in `Shared/tmp/`.
-- The owning agent removes its temporary files when the task ends and before reporting. Screenshots kept for an open review stay in place until the review is answered.
+- The owning agent removes its temporary files when the task ends and before reporting. For review artifacts and preview servers, follow `## Reviewable at handoff` in `docs/review-flow.md`.
+- Stage review images and recordings in `Shared/tmp/<subfolder>/`; OpenBot rejects attachments from the workspace.
 - Never-touch items include `AGENTS.md`, `.agents/` (including skills), `.claude/`, `.memory/`, configuration and credential files, OpenBot internal state, user data, and anything outside the allowed `tmp/` locations.
-- Cleanup is manual and belongs to the agent that owns the files. Automated checks only report old files; they never delete or modify anything.
+- Cleanup is manual and belongs to the agent that owns the files; review artifacts are the exception above. Automated checks only report old files; they never delete or modify anything.
 
 - Card ownership and hard gates follow `## Editing cards` and `## Routine autonomy and hard gates` in `docs/projects.md`.
 - `docs/model-roles.md` is omp-only; skip it.
