@@ -41,14 +41,16 @@ In scope: the card's goal, the behavior or text the card changes, and anything t
 
 ## Reviewable at handoff
 
-A card moves to `needs_review`, and is shown to the owner, only when the owner can judge it at once from what chat shows. A text notice alone is never a handoff. Below, "artifact" means a visual artifact from item 1 or the proof from item 2.
+A card moves to `needs_review`, and is shown to the owner, only when the owner can judge it at once from what chat shows. A text notice alone is never a handoff. Below, "artifact" means a visual artifact from item 1 or the explanation and proof from item 2.
+
+**Nothing shown to the owner for review contains a code diff.** That means no patch, no `git diff` or `git show` output, no before/after listing of code or changed lines, and no link or file that is only a diff. This covers the chat review, the card's `Needs you`, attachments, and the review packet in Planner's report. Every review instead says in plain words what changed: what was true before, what is true now, and what that means for the owner. Such an explanation is not a "text notice alone". Agent-to-agent work is unchanged: Worker, Reviewer, and Planner may still use diffs and commits as evidence between themselves.
 
 1. A visual, UI, or web change, whatever its review class, needs verified, ready-to-open visual artifacts: fresh screenshots of the final state staged where Main can attach them, a saved recording, or a live or local preview URL that answers at handoff. One or more of these. An `experience` review of something visible also needs a recording or image; a preview URL alone is not enough for it.
-2. Any other change (CLI, backend, docs, rules, infrastructure) needs directly inspectable proof in the report itself: the exact changed text, a live URL, or a command with its real output. `experience` work that is not visible (sound, feel, a physical device) also needs a recording when one can be made. When none can, the review gives the reason, the exact steps for the owner to try it, and this proof. Visible work gets no such exception.
+2. Any other change (CLI, backend, docs, rules, infrastructure) needs the plain-words explanation in the report itself. Where it applies, it also needs non-code proof of behavior: a live URL, a command with its real output, or live behavior. Diff output never counts as this proof. For docs, rules, and other changes with no behavior to run, the explanation, checked by a worker against the final files, is what the owner reviews. It says which rule or document changed and where it is in force. Quote final wording briefly only when the wording itself is what the owner judges, never as before/after lines. `experience` work that is not visible (sound, feel, a physical device) also needs a recording when one can be made. When none can, the review gives the reason, the exact steps for the owner to try it, and this explanation and proof. Visible work gets no such exception.
 3. A mixed change needs both.
-4. Verified means that a worker opened or requested each artifact after the last change, right before the move, and it shows the final state. Before Main shows an artifact in a later message or session, it has a worker or `sonic` confirm that it still opens and still shows the final state. For text or command output, that means the text is still there, or the command still gives that output.
-5. Planner's report and the card's `Needs you` say where the artifact is and what to judge.
-6. If an artifact is missing, broken, stale, or gone, the card does not move, and Main does not present it, also at session start. Planner has it fixed or regenerated first. If it cannot be produced, the card stays `in_progress` and goes to Main as an escalation. A text-only handoff is never the fallback.
+4. Verified means that a worker opened or requested each artifact after the last change, right before the move, and it shows the final state. Before Main shows an artifact in a later message or session, it has a worker or `sonic` confirm that it still opens and still shows the final state. For an explanation, that means it still matches the final files. For command output, the command still gives that output.
+5. Planner's report and the card's `Needs you` say in plain words what changed, where the artifact is, and what to judge.
+6. If an artifact is missing, broken, stale, or gone, the card does not move, and Main does not present it, also at session start. Planner has it fixed or regenerated first. If it cannot be produced, the card stays `in_progress` and goes to Main as an escalation. A text notice alone is never the fallback.
 7. Artifacts, and any server behind a preview URL, stay until the owner answers or the card closes. Main then has a worker remove the staged files and stop the preview server.
 
 ## Review in chat
@@ -58,12 +60,14 @@ Main shows each review in chat, one judgement at a time:
     Product / project: <product> / <project>
     Goal: <1–2 lines from the card>
     Since last time: <1 line>
-    Look at: <screenshot, recording, preview or live URL, exact text, or command output>
+    What changed: <plain words: before, now, what it means for you>
+    Look at: <screenshot, recording, preview or live URL, command output, or the changed rule or document and where it is in force>
     Question: <one>
     Answer: (a) ok  (b) <likely problem>  (c) other
 
 - Every review carries the artifacts from `## Reviewable at handoff`; an `experience` review carries a recording or image, except as that section allows for work that is not visible.
+- A review never contains a code diff, as `## Reviewable at handoff` defines it.
 - `optimistic` defaults are not shown; durable implementation choices belong in code or commit messages unless they change the goal.
 - One review asks for one judgement. If two things need judging, show two reviews.
 - Write reviews in English.
-- No measurements, check counts, or history in a review; those belong in the final report. Command output that is the proof belongs in the review.
+- No measurements, check counts, or history in a review; those belong in the final report. The before and now in `What changed` are not history. Command output that is the proof belongs in the review.

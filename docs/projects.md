@@ -62,7 +62,7 @@ Moving a card to `needs_review` also requires `--needs-you <text>`.
 ## Card lifecycle
 
 - **Start:** the project room opens and the card is `in_progress` (`## Starting a project`).
-- **Accepted:** only after `## Fix small issues before review` and `## Reviewable at handoff` in `docs/review-flow.md` are met, Planner has the card moved to `needs_review` with a plain-English `Needs you`. Agent statuses are cleared. The project room stays open.
+- **Accepted:** only after `## Fix small issues before review` and `## Reviewable at handoff` in `docs/review-flow.md` are met, Planner has the card moved to `needs_review` with a plain-English `Needs you` that explains the change and holds no code diff. Agent statuses are cleared. The project room stays open.
 - **Owner closes:** Main checks that no agent still works on the card, has it moved to `done`, and archives the project room without a second confirmation. If the runtime blocks archiving in that turn, Main archives on the next owner message.
 - **Owner iterates:** the card goes back to `in_progress` and work continues in the same open room.
 - Only the owner's decision moves a card to `done`.

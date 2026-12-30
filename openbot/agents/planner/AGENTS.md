@@ -86,6 +86,8 @@ The last step follows `## Plans are temporary` in `docs/projects.md`.
 
 Return `ACCEPT`, `REJECT`, or `BLOCKED`, with: what changed per repository; who ran which checks and results; failed attempts; blockers and unverified items; the review artifacts, where they are, and what to judge; `experience` reviews in the `docs/review-flow.md` format; and any `LEARNING:` lines. Short and plain.
 
+Never put a code diff in anything the owner reviews; say in plain words what was true before, what is true now, and what that means for the owner, with visual or non-code behavior proof where it applies.
+
 On `medium` and `full`, return `HANDOFF` after W5 passes per `### Handoff` in `docs/multiwave.md`.
 
 `$pstack-*` are skill files; use them when the task fits.

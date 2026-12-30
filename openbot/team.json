@@ -48,6 +48,12 @@
           "name": "UI/UX Design Principles",
           "path": "openbot/skills/ui-ux-design-principles/SKILL.md",
           "enabled": false
+        },
+        {
+          "slug": "reviewable-project-handoffs",
+          "name": "Reviewable project handoffs",
+          "path": "openbot/skills/reviewable-project-handoffs/SKILL.md",
+          "enabled": true
         }
       ]
     },
