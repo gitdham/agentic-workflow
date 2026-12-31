@@ -62,7 +62,7 @@ Remove the empty `worktrees/<repo>` and `worktrees` folders only if you created 
 1. The owner closing a card approves its local landing. It never approves a push or deploy.
 2. The queue is per repository, in the order the owner closed the cards. Main holds it: it sends one landing request at a time per repository, and sends the next only when the previous one has ended. A waiting card stays in `needs_review`, and its `Now` says that it is approved and waits to land. Different repositories may land at the same time.
 3. Main sends the landing request to Planner in the card's own project room. Planner briefs one Worker. The brief names the repository's main checkout, the worktree, the card branch, the integration branch, and the full check commands. The landing runs in the worktree (rebase, checks) and in the main checkout (merge).
-4. Before the landing: no agent works on the card, everything is committed, the card's preview servers are stopped, and the main checkout is on the integration branch with no writer and no unfinished merge or rebase.
+4. Before the landing: no agent works on the card, everything is committed, no preview server runs inside the card worktree, and the main checkout is on the integration branch with no writer and no unfinished merge or rebase.
 5. Steps, in order:
    - (a) Record both branch tips: `git rev-parse <integration-branch>` and `git rev-parse card/<slug>`.
    - (b) In the worktree, rebase the card branch onto the integration branch: `git rebase <integration-branch>`.
