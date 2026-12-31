@@ -3,7 +3,9 @@
 
 Run ``python checks/run.py`` from anywhere in the repository; the root is
 derived from this file. ``--root`` points the checks at another checkout or a
-fixture. Each check prints PASS or FAIL; any failure exits 1 and its reason
+fixture. The pre-commit hook runs ``checks/staged.py``, which points ``--root``
+at the staged content and ``--checkout`` at the real checkout, where the checks
+about this machine look. Each check prints PASS or FAIL; any failure exits 1 and its reason
 says how to fix the file, because these checks replace prose rules.
 """
 
@@ -608,7 +610,9 @@ def check_memory(root: Path):
         raise CheckFailure("; ".join(errors))
 
 
-def check_hygiene(root: Path):
+def check_hygiene(root: Path, checkout: Path | None = None):
+    """Check ``root``; look for nested repositories and file queues in ``checkout``."""
+    checkout = root if checkout is None else checkout
     errors = []
     eol = git_output(root, "ls-files", "--eol")
     for line in eol.splitlines():
@@ -669,8 +673,8 @@ def check_hygiene(root: Path):
                 "untrack it and add that repository to `.git/info/exclude`"
             )
 
-    for dirpath, dirnames, _ in os.walk(root):
-        relative = os.path.relpath(dirpath, root)
+    for dirpath, dirnames, _ in os.walk(checkout):
+        relative = os.path.relpath(dirpath, checkout)
         depth = 0 if relative == "." else len(Path(relative).parts)
         dirnames[:] = [name for name in dirnames if name != ".git"]
         if depth >= 3:
@@ -679,6 +683,8 @@ def check_hygiene(root: Path):
             continue
         if (Path(dirpath) / ".git").exists():
             nested = Path(relative).as_posix()
+            # The folder may be missing from ``root``; the slash says it is one.
+            query = nested if checkout == root else f"{nested}/"
             try:
                 proc = subprocess.run(
                     [
@@ -688,7 +694,7 @@ def check_hygiene(root: Path):
                         "check-ignore",
                         "-q",
                         "--",
-                        nested,
+                        query,
                     ],
                     capture_output=True,
                 )
@@ -701,7 +707,7 @@ def check_hygiene(root: Path):
                 )
 
     for name in ("INBOX.md", "REVIEW.md"):
-        if (root / name).exists():
+        if (root / name).exists() or (checkout / name).exists():
             errors.append(
                 f"`{name}` exists; delete it because reviews happen in chat, "
                 "not in file queues"
@@ -842,16 +848,28 @@ def main(argv=None) -> int:
         default=None,
         help="repository root (default: the parent of the checks/ directory)",
     )
+    parser.add_argument(
+        "--checkout",
+        type=Path,
+        default=None,
+        help="real checkout for the machine checks (default: the root)",
+    )
     args = parser.parse_args(argv)
     root = (
         args.root.resolve()
         if args.root is not None
         else Path(__file__).resolve().parent.parent
     )
+    checkout = root if args.checkout is None else args.checkout.resolve()
     failures = 0
     for name, check in CHECKS:
         try:
-            note = check(root)
+            if check is check_hygiene:
+                note = check(root, checkout)
+            elif check is check_plans_leftovers:
+                note = check(checkout)
+            else:
+                note = check(root)
         except CheckFailure as exc:
             failures += 1
             reason = str(exc).replace("\n", " ")
