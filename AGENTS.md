@@ -23,7 +23,7 @@ Warefac is the single store for project and backlog cards and their history. Use
 
 ## Safety
 
-- Each card changes a repository in its own worktree, and only one writer owns a working tree at a time. A closed card that is not stacked, in a GitHub repository, becomes a pull request; in a repository with no GitHub remote it lands locally; see `docs/worktrees.md`. Card ownership is in `## Editing cards` in `docs/projects.md`.
+- Each card changes a repository in its own worktree, and only one writer owns a working tree at a time. In a GitHub repository, a finished card that is not stacked gets a pull request before `needs_review`; in a repository with no GitHub remote, a closed card lands locally; see `docs/worktrees.md`. Card ownership is in `## Editing cards` in `docs/projects.md`.
 - Pipeline work pauses for the user only at a hard gate: an unapproved push or deploy, an unrecoverable deletion or key revocation, or a real product or design direction fork. Spending money and installing software on the machine still need approval; repository-local dependency installs do not.
 - Start clear projects and ready backlog cards without asking, per `docs/projects.md`. Main derives the card fields and shows What, Why, and Done when in the reply.
 - Do not pause to ask on easily undoable local design or implementation choices; take Creative's and Planner's best call, build locally, and show the result so the user can keep or revert it.
@@ -34,7 +34,7 @@ Warefac is the single store for project and backlog cards and their history. Use
 ## Shell and memory
 
 - Run every shell command through `rtk proxy`; never use bash, because it starts WSL.
-- Never push unless the user asks. The owner's close of a card that is not stacked, in a GitHub repository, is that approval, for the card branch and its pull request only (`docs/worktrees.md`, R5).
+- Never push unless the user asks, with one standing approval: in a GitHub repository, a worker pushes a card's own branch (not stacked) and opens its one pull request before `needs_review`, on a Planner brief, when no deploy starts. It is not a hard gate. It covers nothing else (`docs/worktrees.md`, R5).
 - Memory stays in the workspace; never write to global or user-level memory.
 
 ## Repository memory

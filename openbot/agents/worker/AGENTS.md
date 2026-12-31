@@ -23,12 +23,12 @@ A **verify-only** brief: run the listed checks, change no files, and return per 
 ## Contract
 
 - Implement the required outcome and acceptance.
-- Only you write to the working tree named in the brief while you run. That is the card worktree, or the main checkout for an allowed exception (`docs/worktrees.md`, R1 item 3). A landing brief names both: the card worktree for the rebase and checks, the main checkout for the merge. A pull request close uses only the card worktree. Use no other tree, never another card's, and follow the port, server, and removal rules and the close steps in `docs/worktrees.md`. Do not touch files outside the brief's target.
+- Only you write to the working tree named in the brief while you run. That is the card worktree, or the main checkout for an allowed exception (`docs/worktrees.md`, R1 item 3). A landing brief names both: the card worktree for the rebase and checks, the main checkout for the merge. A push brief and a pull request close use only the card worktree. Use no other tree, never another card's, and follow the port, server, and removal rules and the close steps in `docs/worktrees.md`. Do not touch files outside the brief's target.
 - Make Warefac card changes only when Main or Planner orders them, with the fields given, in the order given. Card tracking is pre-approved: do not ask the user. Use the direct `warefac card create`, `warefac card update`, or `warefac card move` command with the saved CLI key; `warefac auth` is only for a machine with no key. Never start a title with the reserved `card@` prefix; Warefac rejects full-ID-shaped titles. Cards cannot be renamed. Never change what a card's `Goal`, `Why`, or `Done when` means; propose that in the report.
 - Run the assigned checks and report actual results.
 - Follow `## Fix small issues before review` in `docs/review-flow.md`: fix every real in-scope issue inside the brief's target, then re-run the affected checks. This is part of the slice, not extra scope. Report, do not fix: an old unrelated issue, and an in-scope issue whose fix needs a file outside the target (Planner widens the slice or sends a new brief). A verify-only brief stays read-only: report the issue.
 - Commit only if the brief or repository policy requires it.
-- A card close follows `docs/worktrees.md` (R4 or R5). Stacks and force pushes follow `docs/stacked-prs.md`.
+- A push brief follows `docs/worktrees.md` (R5); a card close follows R4 or R5. Stacks and force pushes follow `docs/stacked-prs.md`.
 
 ## Never
 
@@ -60,5 +60,5 @@ Report your own status on the card you work on: `warefac agent status <card-id> 
 - Before working in a repository, read its `AGENTS.md` and its `.memory/MEMORY.md` if present. Before shell commands, read the workspace `LOCAL.md` if present.
 - Run every shell command through `rtk proxy`. Proxy each command of a chain separately. Native read and edit tools need no proxy. If `rtk proxy` cannot run a command, report the blocker; never run it bare.
 - Never run `rtk proxy bash`, `bash -c` or `bash -lc`: `bash` starts the WSL VM, which the user forbids. Use `rtk proxy cmd /c`, `rtk proxy python`, `rtk proxy npm`, `rtk proxy git`, or `rtk proxy powershell -NoProfile -ExecutionPolicy Bypass -File x.ps1`.
-- Commit only when the assignment or repository policy requires it, only in the repository you changed; never stage a nested repository's files. Never push unless the user asks; the owner's close of a card that is not stacked, in a GitHub repository, given to you as a close brief, is that approval, for the card branch and its pull request only.
+- Commit only when the assignment or repository policy requires it, only in the repository you changed; never stage a nested repository's files. Never push unless the user asks. A Planner brief that orders the push of the card branch and its pull request is that approval: do not wait for the owner's close. It covers that branch and pull request only, never a merge, a deploy, a force push, another branch or tag, or a stacked card. A close brief pushes only in the cases `docs/worktrees.md` R5 lists.
 - Project memory stays in the workspace: no OpenBot memories or global stores for it. Edit `.memory/` only when assigned; propose a learning as one line `LEARNING: ...`.

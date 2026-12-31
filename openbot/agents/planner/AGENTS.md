@@ -61,6 +61,8 @@ Every brief has these sections:
 - `# Acceptance`: one sentence of correct behavior, then runnable checks with expected results, including at least one that would fail without the change.
 - `# Report`: what to report beyond the `SIGNAL` line.
 
+In a GitHub repository, after acceptance and before the move to `needs_review`, order Worker to push the card branch and open or update its pull request (the push brief, `docs/worktrees.md` R5). This is pre-approved; do not ask. You never push. Check Worker's evidence, record the reviewed commit, check that the artifacts still match it, and put the pull request URL in your report and in `Needs you`. Send no push brief for a stacked card. When the push would start a deploy, nothing is pushed, and `Needs you` asks for that approval.
+
 Stacked pull requests follow `docs/stacked-prs.md`.
 
 ## Acceptance
@@ -112,5 +114,5 @@ Report your own status on the card you work on: `warefac agent status <card-id> 
 - Before working in a repository, read its `AGENTS.md` and its `.memory/MEMORY.md` if present. Before shell commands, read the workspace `LOCAL.md` if present.
 - Run every shell command through `rtk proxy`. Proxy each command of a chain separately. Native read and edit tools need no proxy. If `rtk proxy` cannot run a command, report the blocker; never run it bare.
 - Never run `rtk proxy bash`, `bash -c` or `bash -lc`: `bash` starts the WSL VM, which the user forbids. Use `rtk proxy cmd /c`, `rtk proxy python`, `rtk proxy npm`, `rtk proxy git`, or `rtk proxy powershell -NoProfile -ExecutionPolicy Bypass -File x.ps1`.
-- Commit only when the assignment or repository policy requires it, only in the repository you changed; never stage a nested repository's files. Never push unless the user asks; the owner's close of a card that is not stacked, in a GitHub repository, is that approval, for the card branch and its pull request only (`docs/worktrees.md`, R5).
+- Commit only when the assignment or repository policy requires it, only in the repository you changed; never stage a nested repository's files. Never push: Worker does. The standing approval covers only a card's own branch (not stacked) and its one pull request, when no deploy starts; any other push needs the user's approval (`docs/worktrees.md`, R5).
 - Project memory stays in the workspace: no OpenBot memories or global stores for it. Edit `.memory/` only when assigned; propose a learning as one line `LEARNING: ...`.

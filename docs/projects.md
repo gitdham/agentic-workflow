@@ -62,16 +62,16 @@ Moving a card to `needs_review` also requires `--needs-you <text>`.
 ## Card lifecycle
 
 - **Start:** the project room opens and the card is `in_progress` (`## Starting a project`).
-- **Accepted:** only after `## Fix small issues before review` and `## Reviewable at handoff` in `docs/review-flow.md` are met, Planner has the card moved to `needs_review` with a plain-English `Needs you` that explains the change and holds no code diff; it also says what closing the card will do (`docs/worktrees.md`, R5 for GitHub repositories). Agent statuses are cleared. The project room stays open.
-- **Owner closes:** the close of a card that is not stacked, in a GitHub repository, approves pushing the card branch and opening its pull request; closing a stacked card there stops before any push and needs separate handling (`docs/worktrees.md`, R5). In a repository with no GitHub remote the close approves the local landing (`docs/worktrees.md`). Main checks that no agent still works on the card and sends the close request (R5 or R4); a card that needs none skips it (R4 item 13). After `ACCEPT`, or when skipped, Main has the card moved to `done` and archives the project room without a second confirmation. If the runtime blocks archiving in that turn, Main archives on the next owner message. A card whose close fails is not `done`.
-- **Owner iterates:** the card goes back to `in_progress` and work continues in the same open room.
+- **Accepted:** only after `## Fix small issues before review` and `## Reviewable at handoff` in `docs/review-flow.md` are met, Planner has the card moved to `needs_review` with a plain-English `Needs you` that explains the change and holds no code diff; it also says what closing the card will do. In a GitHub repository, a worker first pushes the card branch and opens its pull request, and `Needs you` holds its URL (`docs/worktrees.md`, R5; no pull request for a stacked card, or when the push would start a deploy). Agent statuses are cleared. The project room stays open.
+- **Owner closes:** in a GitHub repository, the close checks the card's pull request and cleans up; it merges and deploys nothing. It pushes only for a card that reached `needs_review` before the standing approval, or with the owner's explicit approval of a deploy. Closing a stacked card there stops before any push and needs separate handling (`docs/worktrees.md`, R5). In a repository with no GitHub remote the close approves the local landing (`docs/worktrees.md`). Main checks that no agent still works on the card and sends the close request (R5 or R4); a card that needs none skips it (R4 item 13). After `ACCEPT`, or when skipped, Main has the card moved to `done` and archives the project room without a second confirmation. If the runtime blocks archiving in that turn, Main archives on the next owner message. A card whose close fails is not `done`.
+- **Owner iterates:** the card goes back to `in_progress` and work continues in the same open room. An open pull request gets the new commits before the next `needs_review` (`docs/worktrees.md`, R6).
 - Only the owner's decision moves a card to `done`, and only after the card has landed, or its pull request close ended with `ACCEPT`, or it needs no close request (`docs/worktrees.md`, R4 item 13).
 
 ## Routine autonomy and hard gates
 
 Pipeline work pauses for the owner only at these hard gates:
 
-1. A push or deploy the owner has not approved. A card close approves only what `## Card lifecycle` says.
+1. A push or deploy the owner has not approved. The standing approval for a card's own branch and its pull request counts as approved (`docs/worktrees.md`, R5). A card close approves only what `## Card lifecycle` says.
 2. An unrecoverable deletion or a key revocation.
 3. A real product or design direction fork. A new product or repository is one.
 

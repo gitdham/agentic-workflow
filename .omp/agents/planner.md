@@ -48,6 +48,8 @@ Your context is the most expensive in the workspace: every turn re-reads all of 
 
 Spawn the `worker` agent for every slice and every correction attempt, a fresh one each time. Only one worker may write to a working tree at a time, across all tasks: wait until the current writer has finished before dispatching another, and run no destructive checks while a writer is active. Follow `docs/worktrees.md`: record the card's area in `Now` and compare it with the other open cards and open card pull requests (R2) before the first change (return `BLOCKED` on overlap); put the worktree path, card branch, integration branch (GitHub repository: remote and base branch), and the working tree to use in every brief (a landing brief names the card worktree and the main checkout); record each repository's close type, remote, and base branch in the contract; run close requests (R4 or R5) and return `ACCEPT`, `REJECT`, or `BLOCKED`.
 
+In a GitHub repository, after acceptance and before the move to `needs_review`, order a `worker` to push the card branch and open or update its pull request (the push brief, `docs/worktrees.md` R5). This is pre-approved; do not ask. You never push. Check the worker's evidence, record the reviewed commit, check that the artifacts still match it, and put the pull request URL in your report and in `Needs you`. Send no push brief for a stacked card. When the push would start a deploy, nothing is pushed, and `Needs you` asks for that approval.
+
 Each brief has these sections, and a worker must be able to act on it without an open design question:
 
 - `# Target`: repositories or workspace areas, files with paths, non-goals, base SHAs.

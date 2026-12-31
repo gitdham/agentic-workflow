@@ -1,6 +1,6 @@
 # Card worktrees and closing a card
 
-Several cards may change one repository at the same time. Each card works in its own Git worktree on its own branch. When the owner closes a card, its branch becomes a GitHub pull request, or it lands locally on the integration branch when the repository has no GitHub remote. A stacked card in a GitHub repository is the exception: its close stops before any push (R5 step 1). This page is the only source for these rules; other files link here.
+Several cards may change one repository at the same time. Each card works in its own Git worktree on its own branch. In a GitHub repository, a card's finished work is pushed and gets a pull request before the card moves to `needs_review` (R5), so the owner reviews the result and the pull request together. The owner's close then checks that pull request and cleans up. In a repository with no GitHub remote, the close lands the branch locally on the integration branch (R4). A stacked card in a GitHub repository is the exception: nothing is pushed, and its close stops (R5). This page is the only source for these rules; other files link here.
 
 ## Terms
 
@@ -10,6 +10,8 @@ Several cards may change one repository at the same time. Each card works in its
 - **Base branch**: in a GitHub repository, the remote branch that the main checkout's branch tracks; if it tracks none, the remote's default branch. The repository's `AGENTS.md` may name another. Written `<remote>/<base>`. `<base>` always means this recorded branch.
 - **Card worktree**: `worktrees/<repo>/<slug>` under the workspace root, on branch `card/<slug>`. Use `workspace` as `<repo>` for the root repository. Keep `<slug>` short, to stay clear of Windows path limits. The folder is outside `products/`, so product listings and repository locks do not cover it.
 - **Landing**: moving a closed card's commits onto the integration branch.
+- **Push brief**: the Planner brief that orders a worker to push the card branch and open or update its pull request (R5).
+- **Reviewed commit**: the commit of `card/<slug>` that the owner reviews. Planner records its SHA at each move to `needs_review`.
 - **Close request**: what Main sends when the owner closes a card: a pull request close (R5) or a landing (R4).
 
 ## Which close applies
@@ -31,7 +33,7 @@ If the repository has remotes but none is the remote defined above, Planner retu
 5. A card worktree starts from commits only. A card that needs another card's unlanded work waits until that work lands. In a GitHub repository, local commits that are not on the remote stay where they are: never carry them into a card, push them, or reset them. A card that needs them, or needs another card's unmerged pull request, gets `BLOCKED` from Planner, naming what is missing. The owner can approve pushing the base branch, or merge the pull request. A dependent stack is allowed only under `docs/stacked-prs.md`, which says where its worktree starts. A **stacked card** is one that is built on another card's unmerged branch, or that splits its own work into dependent pull requests; Planner records it in the contract.
 6. Never use `git stash` in a repository with card worktrees: all its worktrees share one stash list.
 7. A nested product is its own repository. A root-repository worktree does not contain `products/`, `plans/`, `LOCAL.md`, or other ignored files; read those from the workspace root. Rules for agents are in force only once they are in the main checkout (R4, or R6 item 3).
-8. Every brief names the working tree to use. For ordinary work that is one tree: the card worktree, or the main checkout for an exception in item 3. A landing brief names two: the card worktree for the rebase and checks, and the main checkout for the merge. A pull request close brief names only the card worktree. An agent uses no other tree.
+8. Every brief names the working tree to use. For ordinary work that is one tree: the card worktree, or the main checkout for an exception in item 3. A landing brief names two: the card worktree for the rebase and checks, and the main checkout for the merge. A push brief and a pull request close brief name only the card worktree. An agent uses no other tree.
 
 Create in a GitHub repository, for the root repository (run from the workspace root):
 
@@ -57,7 +59,7 @@ Create in a local-landing repository, for a product (run inside `products/<repo>
 
 1. Main starts cards one at a time. Each start brief lists the cards already open in that repository (`in_progress`, `needs_review`, or parked with work that is not yet landed or in a pull request). A card waits only for the cards on its own list, never for one that started later.
 2. Before the first change, Planner writes the card's area (files, folders, shared interfaces) in the card's `Now` field. Then it compares the area with every card on its list, using their `Now` area and their real changes: the branch against the commit it started from, plus uncommitted files, including those in the main checkout. If a listed card is being worked on now and started under these rules but has no area in `Now` yet, the new card waits for that area before it compares. For a listed card that is parked, in `needs_review`, or started before these rules, and that has no area in `Now`, the new card compares with that card's `Goal` and its real changes instead.
-3. In a GitHub repository, also compare with every open card pull request there (read with `gh pr list`), although its card is `done`. On overlap, the new card waits until that pull request is merged or closed: its `Now` names the pull request, and Main does not restart it before then.
+3. In a GitHub repository, also compare with every open card pull request there (read with `gh pr list`), whether its card is `done` or still open. A listed card with an open pull request counts once, under this item. On overlap, the new card waits until that pull request is merged or closed: its `Now` names the pull request, and Main does not restart it before then.
 4. No overlap: the card starts. Overlap: the card waits. Planner returns `BLOCKED`, naming the other card and the shared area. Main puts the card back in `backlog` and starts the next ready card.
 5. A change that touches everything overlaps with every card and runs alone in the repository: dependency upgrades, repository-wide formatting or renames, data migrations, and changes to an interface that other open cards use.
 6. Small additive edits to a common file (docs index, changelog, `.memory/MEMORY.md`) are not an overlap. The close resolves them.
@@ -105,24 +107,46 @@ For local-landing repositories only.
 10. After the landing: remove the worktree (R3 item 6), then delete the branch with `git branch -d card/<slug>` (never `-D`). If the folder cannot be removed, the landing still counts: the request ends with `ACCEPT`, and the report names the folder and the branch that stay. Main has a worker retry the removal later, and the branch is deleted only after the folder is removed. Then the card moves to `done` and the project room is archived.
 11. The owner drops a card without landing it: keep its branch. Deleting unlanded commits is an unrecoverable deletion and needs the owner. Remove its worktree only when nothing in it is uncommitted.
 12. This queue does not apply to a GitHub repository: its cards close by pull request (R5), and dependent stacks keep `docs/stacked-prs.md`. Never rebase a branch that is already pushed.
-13. A card needs no close request and may move to `done` on the owner's close when it changed no repository, the owner dropped it (item 11), or its work is already delivered: on the integration branch in a local-landing repository, or on the remote base branch in a GitHub repository. An open pull request alone does not skip the close request: it still needs the verification and cleanup of R5 steps 8 and 9. Every other card is `done` only after it has landed, or R5 has verified its pull request and run the cleanup.
+13. A card needs no close request and may move to `done` on the owner's close when it changed no repository, the owner dropped it (item 11), or its work is already delivered: on the integration branch in a local-landing repository, or on the remote base branch in a GitHub repository. A card with its own pull request, open or merged, does not skip the close request: the close checks the pull request and cleans up (R5). Only a dropped card skips it. Every other card is `done` only after it has landed, or its pull request close ended with `ACCEPT`.
 
 A close request (R4 or R5) ends with one result:
 
-- `ACCEPT`: it landed, or its pull request is open; the report names the commit or the pull request URL.
+- `ACCEPT`: it landed, or its pull request is verified (open or merged) and the card is cleaned up; the report names the commit or the pull request URL.
 - `REJECT`: it did not; the report gives the reason. The card leaves the queue (items 7 and 8).
 - `BLOCKED`: it did not and waits; the report says on what. A queued card keeps its place (item 9).
 
 `ACCEPT` has two meanings. `ACCEPT` for finished work leads to `needs_review`. `ACCEPT` for a close request goes to Main and never moves the card to `needs_review`; Main has the card moved to `done`.
 
-## R5 Close by pull request
+## R5 Pull request
 
-For GitHub repositories. The owner's close of a card that is not stacked (R1 item 5) approves exactly two outside actions: pushing that card's branch, and opening its pull request against `<base>`. It never approves a push of the base branch or of any other branch or tag, a merge, auto-merge, a force push, or a deploy. The card's `needs_review` text says what the close will do. If a card's text promised something else (for example "does not push"), correct the text and show it to the owner before a close counts as this approval.
+For GitHub repositories.
 
-Main sends one close request to Planner in the card's project room. Planner briefs one Worker. The brief names the card worktree, the card branch, the remote, the base branch, whether the card is stacked, and the full check commands. It uses only the card worktree, so it needs no main-checkout lock and no queue.
+### Standing approval
 
-1. Before: no agent works on the card, everything is committed, no preview server runs inside the worktree, and `gh auth status` passes. Then, before any change or push, read `gh pr list --repo <owner>/<repo> --head card/<slug> --state all --json url,state,baseRefName`. The result is `BLOCKED` when the card is stacked, as its contract records (this comes first, before step 3 can change or drop any commit); when a pull request there is merged or closed; or when the open one has a base other than `<base>`: never adopt or change that base. A stacked card needs separate handling that this page does not define: its close request ends `BLOCKED` and Main asks the owner. An open pull request against `<base>` is this card's pull request.
-2. Before the first push only, work committed on the local base branch (R1 item 3) that `card/<slug>` does not hold yet is moved there: create the card worktree from `<remote>/<base>` (R1) if there is none, and `git cherry-pick` only this card's missing commits; leave the local base branch unchanged. A later close uses the worktree and branch of R6 item 2 as they are. On every close, run `git fetch <remote>` and `git log --oneline <remote>/<base>..card/<slug>`. Every listed commit must belong to this card.
+Exactly two outside actions need no word from the owner: pushing a card's own branch `card/<slug>`, and opening its one ready pull request against `<base>`. Keeping that pull request's title and body true is part of it.
+
+All of these must hold:
+
+- The remote is on github.com, and the card is not stacked (R1 item 5).
+- The work is committed.
+- The full checks passed on the exact commit to be pushed.
+- Reviewer passed, when the contract asks for one.
+- No fixable issue in the card's scope is open.
+- The review artifacts are ready.
+- No deploy starts.
+
+These still need the owner's explicit approval: a merge, auto-merge, a deploy, a force push (also `--force-with-lease`), a push to the base branch, a push of any other branch or tag, and any push for a stacked card.
+
+Only a worker pushes for a card, and only on a Planner brief that orders it: a push brief, or a close brief in the cases under `### Close`. Main, Planner, Sonic, Reviewer, and Creative never push.
+
+### Open the pull request
+
+The order is: finished and accepted work, then push and pull request, then verify the pull request, then a last check that the review artifacts still match the final commit, then the move to `needs_review`.
+
+Planner sends the push brief. It names the card worktree, the card branch, the remote, the base branch, whether the card is stacked, and the full check commands. It uses only the card worktree, so it needs no main-checkout lock and no queue.
+
+1. Before: no other agent writes in the card worktree, everything is committed, and `gh auth status` passes. Then, before any change or push, read `gh pr list --repo <owner>/<repo> --head card/<slug> --state all --json url,state,baseRefName`. The result is `BLOCKED` when the card is stacked, as its contract records (this comes first, before step 3 can change or drop any commit); when a pull request there is merged or closed; or when the open one has a base other than `<base>`: never adopt or change that base. An open pull request against `<base>` is this card's pull request.
+2. Before the first push only, work committed on the local base branch (R1 item 3) that `card/<slug>` does not hold yet is moved there: create the card worktree from `<remote>/<base>` (R1) if there is none, and `git cherry-pick` only this card's missing commits; leave the local base branch unchanged. A later push uses the card worktree and branch as they are (R6 item 2). Before every push, run `git fetch <remote>` and `git log --oneline <remote>/<base>..card/<slug>`. Every listed commit must belong to this card.
 3. Before the first push only (after it, a foreign commit in the list is `BLOCKED`), take the one case that applies. If the card's work cannot stand without the foreign commits: `BLOCKED`.
    - Foreign commits, all below this card's commits: only `git rebase --onto <remote>/<base> <last-foreign-commit> card/<slug>`.
    - Foreign commits between or above this card's commits: only the rebuild below. A merge commit among this card's commits makes it `BLOCKED`.
@@ -135,32 +159,72 @@ Main sends one close request to Planner in the card's project room. Planner brie
        git branch -m card/<slug> keep/<slug>-<n>
        git switch -c card/<slug>
 
-   To abort on a conflict, run `git cherry-pick --abort` and `git switch card/<slug>`: the branch is as before and no backup is made. `keep/<slug>-<n>` holds the reviewed commits; name it in the report and leave every `keep/` branch.
-4. Reinstall dependencies if the lockfile changed, then run the full checks on the exact commit that will be pushed. A rebase or cherry-pick conflict and a failed check are handled as in R4 items 7 and 8, without the queue: nothing is pushed, and a changed reviewed result goes back to `needs_review`.
-5. Read the repository's workflow files. If pushing this branch or opening the pull request would itself start a deploy, stop with `BLOCKED`: a deploy needs its own approval.
+   To abort on a conflict, run `git cherry-pick --abort` and `git switch card/<slug>`: the branch is as before and no backup is made. `keep/<slug>-<n>` holds the commits from before the rebuild; name it in the report and leave every `keep/` branch.
+4. Reinstall dependencies if the lockfile changed, then run the full checks on the exact commit that will be pushed. Worker may resolve a rebase or cherry-pick conflict only when the accepted behavior of both sides is kept; otherwise it aborts. An aborted rebase or a failed check: push nothing, and the card stays in `in_progress` for a correction. If a rebase or a resolution changed the accepted behavior, the affected acceptance (and Reviewer, when used) runs again before the push.
+5. Before every push, do both checks.
+   - **Deploy.** Run `## Deploy check` below.
+   - **Content.** Confirm that the commits to be pushed hold no secrets, private data, or ignored local files. The owner has not seen them yet.
 6. Push one explicit refspec, with no force, no tags, and no `--all`: `git push --no-follow-tags -u <remote> card/<slug>:refs/heads/card/<slug>`. A refused push is `BLOCKED`.
-7. If a pull request is already open for the branch, use it, so a retry is safe: never open a second one or change its base. Otherwise open a ready (not draft) one: `gh pr create --repo <owner>/<repo> --base <base> --head card/<slug> --title "<title>" --body-file <file>`. The body says in plain words what changed, why, and which checks ran. It holds no secrets, private data, or local paths, because the repository may be public. Never use `gh pr merge` or auto-merge.
+7. If a pull request is already open for the branch, use it, so a retry is safe: never open a second one or change its base. Correct its title and body if they are no longer true. Otherwise open a ready (not draft) one: `gh pr create --repo <owner>/<repo> --base <base> --head card/<slug> --title "<title>" --body-file <file>`. The body says in plain words what changed, why, and which checks ran. It holds no secrets, private data, or local paths, because the repository may be public. Never use `gh pr merge` or auto-merge.
 8. Verify with `gh pr view card/<slug> --repo <owner>/<repo> --json url,state,isDraft,baseRefName,headRefName,headRefOid,commits`: open and ready, base `<base>`, the right head, the head commit equals the tested commit, and only this card's commits.
-9. Clean up: remove the worktree (R3 item 6), then `git branch -d card/<slug>` (never `-D`), and remove temporary and staged review files. The remote branch stays: the pull request needs it. A folder that cannot be removed follows R4 item 10: the close still counts, and the report names the leftover.
-10. `ACCEPT` reports the pull request URL. The card's `Now` gets that URL, the card moves to `done`, and the project room is archived. `done` means "pull request open", not "merged".
+9. Clean up nothing here. The worktree, the local branch, the plan folder, and the review artifacts stay for the review. The pull request URL goes in Planner's report, the chat review, and the card's `Needs you`, which also says what closing will do.
 
-If the push worked but the pull request did not open, the result is `BLOCKED`, the card is not `done`, and the report names the tested commit. A retry first runs `git fetch --prune <remote>` and the query of step 1. It goes to step 7 only when `git rev-parse <remote>/card/<slug>` and `git rev-parse card/<slug>` both equal the tested commit and the query shows no pull request, or an open one with base `<base>`. Any difference: `BLOCKED`, push nothing, open nothing.
+### Deploy check
+
+1. Read the workflow files in the commit to be pushed and on the base branch, plus any deploy setup that the repository's files or `AGENTS.md` name.
+2. Cover both events: the push of the branch, and a pull request opened or updated. A preview deploy is a deploy. If it is unclear, treat it as a deploy.
+3. If a deploy would start: push nothing and open nothing. The card may still move to `needs_review` with its other artifacts. `Needs you` says that no pull request is open (or that the open one does not hold the newest commits), why, and asks for approval of that push together with the deploy it starts. A plain close does not approve a deploy. When the owner approves both, Planner sends a push brief.
+
+### When the push or pull request fails
+
+A refused push, a failed login, a foreign commit after the first push, a wrong base, or a pull request that is already merged or closed: the result is `BLOCKED`, the card stays in `in_progress`, and the report says what is missing. Never fork, change remotes, or change repository settings.
+
+If the push worked but the pull request did not open, the result is `BLOCKED`, and the report names the tested commit. A retry first runs `git fetch --prune <remote>` and the query of step 1. It goes to step 7 only when `git rev-parse <remote>/card/<slug>` and `git rev-parse card/<slug>` both equal the tested commit and the query shows no pull request, or an open one with base `<base>`. Any difference: `BLOCKED`, push nothing, open nothing.
+
+### Close
+
+The owner's close approves no merge and no deploy. Main sends one close request to Planner in the card's project room. Planner briefs one Worker. The brief names what a push brief names, plus the reviewed commit. It uses only the card worktree.
+
+Before: no agent works on the card. Worker reads the pull request state with the `gh pr list` command of step 1 and the `gh pr view` command of step 8, then takes the one row that applies. For this first read, the table decides the result, not those steps.
+
+| Pull request | The close does |
+|---|---|
+| open and ready, base `<base>`, head equals the reviewed commit, only this card's commits | pushes nothing; cleans up; `ACCEPT` |
+| already merged by the owner, merged head equals the reviewed commit | cleans up; `ACCEPT`; then the main checkout update (R6 item 3) |
+| closed without a merge | `BLOCKED`: Main asks the owner if the card is dropped (R4 item 11); never reopen it |
+| head differs from the reviewed commit, wrong base, draft, or a commit of another card | `BLOCKED`; change nothing |
+| none, because the card reached `needs_review` before the standing approval | the close approves the push and the pull request: run steps 1 to 8, then clean up; `ACCEPT` |
+| none, because of a deploy | only with the owner's explicit approval of that deploy: run steps 1 to 8, then clean up; `ACCEPT`. Otherwise `BLOCKED` |
+| stacked card | `BLOCKED` before any push: it needs separate handling that this page does not define, and Main asks the owner |
+
+For a card that reached `needs_review` before the standing approval: if its text promised something else (for example "does not push"), correct the text and show it to the owner before a close counts as this approval. If the checks fail, or the reviewed result changes, the request ends with `REJECT` and nothing is pushed.
+
+Clean up, in this order:
+
+1. Stop this card's preview servers (R3 item 5).
+2. Remove the worktree (R3 item 6), then `git branch -d card/<slug>` (never `-D`; if Git refuses, the branch stays and the report names it).
+3. Remove the staged review files and the plan folder.
+
+The remote branch stays: the pull request needs it. A leftover does not undo the close (R4 item 10), and the report names it. `ACCEPT` reports the pull request URL. The card's `Now` gets that URL, the card moves to `done`, and the project room is archived. `done` does not mean "merged".
 
 ## R6 After the pull request is open
 
 1. The owner merges. No agent merges unless the owner asks for that pull request.
-2. For changes asked for, or a failing pull request check, read the pull request's state first. Merged or closed: the follow-up is a new card on a new branch from the current `<remote>/<base>`; never push to the old branch. Open: the card returns to `in_progress` on the owner's word. After `git fetch <remote>`, look for a leftover of a failed cleanup. A leftover worktree or local `card/<slug>` is reused only when it is clean and `git rev-parse card/<slug>` equals `git rev-parse <remote>/card/<slug>` (for a branch without a worktree: `git worktree add <worktree-path> card/<slug>`); otherwise it is `BLOCKED`. A leftover folder that Git no longer lists is removed first (R3 item 6). With no leftover branch, make the worktree from the pushed branch: `git worktree add --track -b card/<slug> <worktree-path> <remote>/card/<slug>`. Add new commits and do not rebase. The owner's next close approves a normal push of that branch again (no force). A conflict that needs a rewritten branch follows `## Force pushes` in `docs/stacked-prs.md`.
+2. For changes asked for, or a failing pull request check, read the pull request's state first.
+   - Merged or closed: the follow-up is a new card on a new branch from the current `<remote>/<base>`; never push to the old branch.
+   - Open: the card returns to `in_progress` on the owner's word, in the same room, worktree, and branch. Add new commits only: no rebase, no amend of pushed commits, no merge commit, no force push. Do not push in the middle of an iteration. When the new work is finished, every condition of the standing approval applies again. A normal push then updates the same pull request (R5 steps 1 to 8), and it is verified before the move to `needs_review`. A conflict that needs a rewritten branch follows `## Force pushes` in `docs/stacked-prs.md`.
+   - Open, but the card was already closed: after `git fetch <remote>`, look for a leftover of a failed cleanup. A leftover worktree or local `card/<slug>` is reused only when it is clean and `git rev-parse card/<slug>` equals `git rev-parse <remote>/card/<slug>` (for a branch without a worktree: `git worktree add <worktree-path> card/<slug>`); otherwise it is `BLOCKED`. A leftover folder that Git no longer lists is removed first (R3 item 6). With no leftover branch, make the worktree from the pushed branch: `git worktree add --track -b card/<slug> <worktree-path> <remote>/card/<slug>`. Then work as in the bullet above.
 3. After the merge, a worker updates the main checkout with `git fetch <remote>` and `git merge --ff-only <remote>/<base>`, only when no writer is there and its branch tracks `<remote>/<base>`. Otherwise, or if Git refuses, report it: never stash, reset, force, or make a merge commit. Root rules are in force only after this step. Copies of agent instructions and skills outside the repository are synced after it, from the merged files.
 
 ## Who does what
 
-- **Main**: starts cards one at a time and lists the open cards of the repository in each start brief (R2); sends the close request; for landings, keeps the queue and sends one at a time per repository; handles `REJECT` and `BLOCKED`; has a card moved to `done` only after an `ACCEPT`, or when R4 item 13 applies; has the main checkout updated after a merge (R6).
-- **Planner**: records the close type and the area (R2) and compares it; puts the worktree path, branch, integration branch or remote and base branch, and the working tree to use in every brief (R1 item 8); runs the close request and returns `ACCEPT`, `REJECT`, or `BLOCKED` to Main.
-- **Worker**: works only in the working tree the brief names; follows the port and server rules (R3); performs the landing (R4) or the pull request close (R5).
+- **Main**: starts cards one at a time and lists the open cards of the repository in each start brief (R2); sends the close request; for landings, keeps the queue and sends one at a time per repository; handles `REJECT` and `BLOCKED`; has a card moved to `done` only after an `ACCEPT`, or when R4 item 13 applies; has the main checkout updated after a merge (R6). Never pushes.
+- **Planner**: records the close type and the area (R2) and compares it; puts the worktree path, branch, integration branch or remote and base branch, and the working tree to use in every brief (R1 item 8); after acceptance and before the move to `needs_review`, sends the push brief, checks the worker's evidence, and puts the pull request URL in the report and in `Needs you` (R5); runs the close request and returns `ACCEPT`, `REJECT`, or `BLOCKED` to Main.
+- **Worker**: works only in the working tree the brief names; follows the port and server rules (R3); performs the landing (R4), the push and pull request on a push brief (R5), or the pull request close (R5).
 
 ## Locks (OpenBot)
 
-- A card that works in a worktree locks only that worktree folder. So does a pull request close.
+- A card that works in a worktree locks only that worktree folder. So do a push brief and a pull request close.
 - Only a landing locks the repository's main checkout and the card worktree. A root-repository landing omits the main-checkout lock.
 - The update after a merge (R6) locks a product's main checkout; in the root repository it takes no lock.
 - A root folder such as `docs` or `openbot` is locked only for an exception card that works in the root main checkout (R1 item 3).
