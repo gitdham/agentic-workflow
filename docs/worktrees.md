@@ -71,7 +71,7 @@ Create in a local-landing repository, for a product (run inside `products/<repo>
 1. Each worktree installs its own dependencies. Never link or junction `node_modules` or any other folder from a different checkout: deleting the worktree can delete the target's files.
 2. Ignored files such as `.env` are not in a new worktree. Copy only what the card needs, never commit it, never print its values. Local databases and data folders are separate per card.
 3. Each server gets a free port, checked just before start, with the tool's fail-if-taken option when it has one. Never take the repository's default port, omboard's 4611, or another card's port. The report records port, PID, and start folder.
-4. A server whose working folder is in a worktree locks that folder on Windows. Start a server that must outlive the work from a folder that stays. If it must run inside the worktree, stop it before the close and before removal.
+4. A server whose working folder is in a worktree locks that folder on Windows. Start a server that must outlive the work from a folder that stays. If it must run inside the worktree, stop it before removal: for a local landing, before the landing (R4 item 4); for a pull request close, only after the pull request check has passed (R5 `### Close`), so a close that ends `BLOCKED` leaves it running.
 5. Stop only a process this card started, by its recorded PID, after confirming that the PID is still that process. Never stop processes by name.
 6. Remove a worktree with `git worktree remove` and no `--force`. Before that, check that nothing is uncommitted and that ignored files hold nothing worth keeping. If Windows says the folder is in use, stop this card's own server and retry once. If it still fails, report the folder and the branch. On Windows a failed removal can already have emptied the folder and unregistered the worktree, so `git worktree list` no longer shows it and `git worktree remove` cannot retry it. Once the process that holds the folder is stopped (item 5), remove that leftover with `Remove-Item <path>` (no `-Recurse`, so it refuses a folder that is not empty), only after you confirm that the path is under `worktrees/`, is not in `git worktree list`, and is empty. If it is not empty, report it and do not delete it. Never delete a registered worktree folder by hand to get around a failure. Delete the branch only after the folder is gone.
 
@@ -105,9 +105,9 @@ For local-landing repositories only.
 8. A failed check, or an aborted rebase: the integration branch is unchanged, the request ends with `REJECT`, the card goes back to `in_progress` for a correction and leaves the queue, and the next card lands. After the fix, a card whose reviewed result is unchanged rejoins the end of the queue without a second owner approval. If the reviewed result changed, it goes through `needs_review` again. If all three slots are full, the correction waits for a free slot.
 9. If `--ff-only` refuses, never use stash, reset, force, or a merge commit. A moved branch goes back to (a). An uncommitted file in the way, or any other blocker, ends the request with `BLOCKED`: the card keeps its place and the next card in the queue may land. Planner reports which card or agent owns the blocker. Main sends the request again when the one who owns the blocker has cleared it. A blocker that stops every landing in the repository (a writer or an unfinished merge in the main checkout) holds the whole queue; Main does not send the next request until it is cleared.
 10. After the landing: remove the worktree (R3 item 6), then delete the branch with `git branch -d card/<slug>` (never `-D`). If the folder cannot be removed, the landing still counts: the request ends with `ACCEPT`, and the report names the folder and the branch that stay. Main has a worker retry the removal later, and the branch is deleted only after the folder is removed. Then the card moves to `done` and the project room is archived.
-11. The owner drops a card without landing it: keep its branch. Deleting unlanded commits is an unrecoverable deletion and needs the owner. Remove its worktree only when nothing in it is uncommitted.
+11. The owner drops a card without landing it: keep its branch. Deleting unlanded commits is an unrecoverable deletion and needs the owner. Remove its worktree only when nothing in it is uncommitted. In a GitHub repository, nobody merges a dropped card's open pull request: it stays open until the owner says to close it. Main tells the owner that it is open and asks; on the owner's word a worker closes it.
 12. This queue does not apply to a GitHub repository: its cards close by pull request (R5), and dependent stacks keep `docs/stacked-prs.md`. Never rebase a branch that is already pushed.
-13. A card needs no close request and may move to `done` on the owner's close when it changed no repository, the owner dropped it (item 11), or its work is already delivered: on the integration branch in a local-landing repository, or on the remote base branch in a GitHub repository. A card with its own pull request, open or merged, does not skip the close request: the close checks the pull request and cleans up (R5). Only a dropped card skips it. Every other card is `done` only after it has landed, or its pull request close ended with `ACCEPT`.
+13. A card needs no close request and may move to `done` on the owner's close when it changed no repository, the owner dropped it (item 11), or its work is already delivered without a pull request of its own: on the integration branch in a local-landing repository, or on the remote base branch in a GitHub repository. A card with its own pull request, open or merged, always gets the close request, unless it is dropped: the close checks the pull request and cleans up (R5). Every other card is `done` only after it has landed, or its pull request close ended with `ACCEPT`.
 
 A close request (R4 or R5) ends with one result:
 
@@ -133,7 +133,7 @@ All of these must hold:
 - Reviewer passed, when the contract asks for one.
 - No fixable issue in the card's scope is open.
 - The review artifacts are ready.
-- No deploy starts.
+- No deploy starts, or the owner approved it (`### Deploy check` item 4).
 
 These still need the owner's explicit approval: a merge, auto-merge, a deploy, a force push (also `--force-with-lease`), a push to the base branch, a push of any other branch or tag, and any push for a stacked card.
 
@@ -141,9 +141,9 @@ Only a worker pushes for a card, and only on a Planner brief that orders it: a p
 
 ### Open the pull request
 
-The order is: finished and accepted work, then push and pull request, then verify the pull request, then a last check that the review artifacts still match the final commit, then the move to `needs_review`.
+The order is: finished and accepted work, then push and pull request, then verify the pull request, then read its checks, then a last check that the review artifacts still match the final commit, then the move to `needs_review`.
 
-Planner sends the push brief. It names the card worktree, the card branch, the remote, the base branch, whether the card is stacked, and the full check commands. It uses only the card worktree, so it needs no main-checkout lock and no queue.
+Planner sends the push brief. It names the card worktree, the card branch, the remote, the base branch, whether the card is stacked, the full check commands, and any deploy the owner approved (`### Deploy check` item 4). It uses only the card worktree, so it needs no main-checkout lock and no queue.
 
 1. Before: no other agent writes in the card worktree, everything is committed, and `gh auth status` passes. Then, before any change or push, read `gh pr list --repo <owner>/<repo> --head card/<slug> --state all --json url,state,baseRefName`. The result is `BLOCKED` when the card is stacked, as its contract records (this comes first, before step 3 can change or drop any commit); when a pull request there is merged or closed; or when the open one has a base other than `<base>`: never adopt or change that base. An open pull request against `<base>` is this card's pull request.
 2. Before the first push only, work committed on the local base branch (R1 item 3) that `card/<slug>` does not hold yet is moved there: create the card worktree from `<remote>/<base>` (R1) if there is none, and `git cherry-pick` only this card's missing commits; leave the local base branch unchanged. A later push uses the card worktree and branch as they are (R6 item 2). Before every push, run `git fetch <remote>` and `git log --oneline <remote>/<base>..card/<slug>`. Every listed commit must belong to this card.
@@ -162,46 +162,49 @@ Planner sends the push brief. It names the card worktree, the card branch, the r
    To abort on a conflict, run `git cherry-pick --abort` and `git switch card/<slug>`: the branch is as before and no backup is made. `keep/<slug>-<n>` holds the commits from before the rebuild; name it in the report and leave every `keep/` branch.
 4. Reinstall dependencies if the lockfile changed, then run the full checks on the exact commit that will be pushed. Worker may resolve a rebase or cherry-pick conflict only when the accepted behavior of both sides is kept; otherwise it aborts. An aborted rebase or a failed check: push nothing, and the card stays in `in_progress` for a correction. If a rebase or a resolution changed the accepted behavior, the affected acceptance (and Reviewer, when used) runs again before the push.
 5. Before every push, do both checks.
-   - **Deploy.** Run `## Deploy check` below.
+   - **Deploy.** Run `### Deploy check` below.
    - **Content.** Confirm that the commits to be pushed hold no secrets, private data, or ignored local files. The owner has not seen them yet.
 6. Push one explicit refspec, with no force, no tags, and no `--all`: `git push --no-follow-tags -u <remote> card/<slug>:refs/heads/card/<slug>`. A refused push is `BLOCKED`.
 7. If a pull request is already open for the branch, use it, so a retry is safe: never open a second one or change its base. Correct its title and body if they are no longer true. Otherwise open a ready (not draft) one: `gh pr create --repo <owner>/<repo> --base <base> --head card/<slug> --title "<title>" --body-file <file>`. The body says in plain words what changed, why, and which checks ran. It holds no secrets, private data, or local paths, because the repository may be public. Never use `gh pr merge` or auto-merge.
 8. Verify with `gh pr view card/<slug> --repo <owner>/<repo> --json url,state,isDraft,baseRefName,headRefName,headRefOid,commits`: open and ready, base `<base>`, the right head, the head commit equals the tested commit, and only this card's commits.
-9. Clean up nothing here. The worktree, the local branch, the plan folder, and the review artifacts stay for the review. The pull request URL goes in Planner's report, the chat review, and the card's `Needs you`, which also says what closing will do.
+9. Read the checks that run on the pull request: `gh pr checks card/<slug> --repo <owner>/<repo>`, and wait for running ones to finish (`--watch`). No checks at all is fine, although the command may then exit non-zero, so read its output, not only the exit code. If the repository has workflows for pull requests and none shows yet, read again. A failure that the card caused is an in-scope issue: fix it with a new commit, run the gates again, and push normally (steps 1 to 9). A failure that the card did not cause follows the allowed reasons in `## Fix small issues before review` in `docs/review-flow.md`.
+10. Clean up nothing here. The worktree, the local branch, the plan folder, and the review artifacts stay for the review. The pull request URL goes in Planner's report, the chat review, and the card's `Needs you`, which also says what closing will do.
 
 ### Deploy check
 
 1. Read the workflow files in the commit to be pushed and on the base branch, plus any deploy setup that the repository's files or `AGENTS.md` name.
 2. Cover both events: the push of the branch, and a pull request opened or updated. A preview deploy is a deploy. If it is unclear, treat it as a deploy.
 3. If a deploy would start: push nothing and open nothing. The card may still move to `needs_review` with its other artifacts. `Needs you` says that no pull request is open (or that the open one does not hold the newest commits), why, and asks for approval of that push together with the deploy it starts. A plain close does not approve a deploy. When the owner approves both, Planner sends a push brief.
+4. After the owner explicitly approves a deploy, this check no longer stops the one push and pull request that start it. The brief, a push brief or a close brief, records the approval and names the deploy. It covers only that deploy: another one stops as in item 3, and every other condition and step still applies.
 
 ### When the push or pull request fails
 
 A refused push, a failed login, a foreign commit after the first push, a wrong base, or a pull request that is already merged or closed: the result is `BLOCKED`, the card stays in `in_progress`, and the report says what is missing. Never fork, change remotes, or change repository settings.
 
-If the push worked but the pull request did not open, the result is `BLOCKED`, and the report names the tested commit. A retry first runs `git fetch --prune <remote>` and the query of step 1. It goes to step 7 only when `git rev-parse <remote>/card/<slug>` and `git rev-parse card/<slug>` both equal the tested commit and the query shows no pull request, or an open one with base `<base>`. Any difference: `BLOCKED`, push nothing, open nothing.
+If the push worked but the pull request did not open, the result is `BLOCKED`, and the report names the tested commit. A retry first runs `git fetch --prune <remote>` and the query of step 1. It goes to step 7 only when `git rev-parse <remote>/card/<slug>` and `git rev-parse card/<slug>` both equal the tested commit and the query shows no pull request, or an open one with base `<base>`. Any difference: `BLOCKED`, push nothing, open nothing. Right before it opens the pull request, it runs `### Deploy check` again for the pull request event: if that would start a deploy that is not approved, or it is unclear, open nothing and follow item 3 of that check.
 
 ### Close
 
-The owner's close approves no merge and no deploy. Main sends one close request to Planner in the card's project room. Planner briefs one Worker. The brief names what a push brief names, plus the reviewed commit. It uses only the card worktree.
+The owner's close approves no merge and no deploy. Main sends one close request to Planner in the card's project room. Planner briefs one Worker. The brief names what a push brief names, plus the reviewed commit, and any deploy the owner approved. It uses only the card worktree.
 
-Before: no agent works on the card. Worker reads the pull request state with the `gh pr list` command of step 1 and the `gh pr view` command of step 8, then takes the one row that applies. For this first read, the table decides the result, not those steps.
+Before: no agent works on the card. Worker first runs the `gh pr list` query of step 1, and only when it shows a pull request, the `gh pr view` command of step 8. An empty result is not an error: it leads to the row for a card with no pull request that applies. Worker then takes that one row. For this first read, the table decides the result, not those steps.
 
 | Pull request | The close does |
 |---|---|
 | open and ready, base `<base>`, head equals the reviewed commit, only this card's commits | pushes nothing; cleans up; `ACCEPT` |
 | already merged by the owner, merged head equals the reviewed commit | cleans up; `ACCEPT`; then the main checkout update (R6 item 3) |
 | closed without a merge | `BLOCKED`: Main asks the owner if the card is dropped (R4 item 11); never reopen it |
-| head differs from the reviewed commit, wrong base, draft, or a commit of another card | `BLOCKED`; change nothing |
+| open and ready, base `<base>`, only this card's commits, head older than the reviewed commit because a deploy held the last push | only with the owner's explicit approval of that deploy: run steps 1 to 8 (a normal push), then clean up; `ACCEPT`. Otherwise `BLOCKED` |
+| any other different head, wrong base, draft, or a commit of another card | `BLOCKED`; change nothing |
 | none, because the card reached `needs_review` before the standing approval | the close approves the push and the pull request: run steps 1 to 8, then clean up; `ACCEPT` |
 | none, because of a deploy | only with the owner's explicit approval of that deploy: run steps 1 to 8, then clean up; `ACCEPT`. Otherwise `BLOCKED` |
 | stacked card | `BLOCKED` before any push: it needs separate handling that this page does not define, and Main asks the owner |
 
-For a card that reached `needs_review` before the standing approval: if its text promised something else (for example "does not push"), correct the text and show it to the owner before a close counts as this approval. If the checks fail, or the reviewed result changes, the request ends with `REJECT` and nothing is pushed.
+For a card that reached `needs_review` before the standing approval: if its text promised something else (for example "does not push"), correct the text and show it to the owner before a close counts as this approval. In every row that pushes, if the checks fail, or the reviewed result changes, the request ends with `REJECT` and nothing is pushed.
 
 Clean up, in this order:
 
-1. Stop this card's preview servers (R3 item 5).
+1. Only after the pull request check above has passed, stop this card's preview servers (R3 item 5).
 2. Remove the worktree (R3 item 6), then `git branch -d card/<slug>` (never `-D`; if Git refuses, the branch stays and the report names it).
 3. Remove the staged review files and the plan folder.
 
@@ -212,8 +215,8 @@ The remote branch stays: the pull request needs it. A leftover does not undo the
 1. The owner merges. No agent merges unless the owner asks for that pull request.
 2. For changes asked for, or a failing pull request check, read the pull request's state first.
    - Merged or closed: the follow-up is a new card on a new branch from the current `<remote>/<base>`; never push to the old branch.
-   - Open: the card returns to `in_progress` on the owner's word, in the same room, worktree, and branch. Add new commits only: no rebase, no amend of pushed commits, no merge commit, no force push. Do not push in the middle of an iteration. When the new work is finished, every condition of the standing approval applies again. A normal push then updates the same pull request (R5 steps 1 to 8), and it is verified before the move to `needs_review`. A conflict that needs a rewritten branch follows `## Force pushes` in `docs/stacked-prs.md`.
-   - Open, but the card was already closed: after `git fetch <remote>`, look for a leftover of a failed cleanup. A leftover worktree or local `card/<slug>` is reused only when it is clean and `git rev-parse card/<slug>` equals `git rev-parse <remote>/card/<slug>` (for a branch without a worktree: `git worktree add <worktree-path> card/<slug>`); otherwise it is `BLOCKED`. A leftover folder that Git no longer lists is removed first (R3 item 6). With no leftover branch, make the worktree from the pushed branch: `git worktree add --track -b card/<slug> <worktree-path> <remote>/card/<slug>`. Then work as in the bullet above.
+   - Open: the card returns to `in_progress`, in the same room, worktree, and branch: for changes the owner asks for, on the owner's word; for a check that the card broke, with no word needed, also when the card is in `needs_review`. It is fixed and returns. Add new commits only: no rebase, no amend of pushed commits, no merge commit, no force push. Do not push in the middle of an iteration. When the new work is finished, every condition of the standing approval applies again. A normal push then updates the same pull request (R5 steps 1 to 9), and it is verified and its checks are read before the move to `needs_review`. A conflict that needs a rewritten branch follows `## Force pushes` in `docs/stacked-prs.md`.
+   - Open, but the card was already closed: after `git fetch <remote>`, look for a leftover of a failed cleanup. A leftover worktree or local `card/<slug>` is reused only when it is clean and `git rev-parse card/<slug>` equals `git rev-parse <remote>/card/<slug>` (for a branch without a worktree: `git worktree add <worktree-path> card/<slug>`); otherwise it is `BLOCKED`. A leftover folder that Git no longer lists is removed first (R3 item 6). With no leftover branch, make the worktree from the pushed branch: `git worktree add --track -b card/<slug> <worktree-path> <remote>/card/<slug>`. Then work as in the bullet above; a card that was already closed returns only on the owner's word.
 3. After the merge, a worker updates the main checkout with `git fetch <remote>` and `git merge --ff-only <remote>/<base>`, only when no writer is there and its branch tracks `<remote>/<base>`. Otherwise, or if Git refuses, report it: never stash, reset, force, or make a merge commit. Root rules are in force only after this step. Copies of agent instructions and skills outside the repository are synced after it, from the merged files.
 
 ## Who does what

@@ -61,7 +61,7 @@ Every brief has these sections:
 - `# Acceptance`: one sentence of correct behavior, then runnable checks with expected results, including at least one that would fail without the change.
 - `# Report`: what to report beyond the `SIGNAL` line.
 
-In a GitHub repository, after acceptance and before the move to `needs_review`, order Worker to push the card branch and open or update its pull request (the push brief, `docs/worktrees.md` R5). This is pre-approved; do not ask. You never push. Check Worker's evidence, record the reviewed commit, check that the artifacts still match it, and put the pull request URL in your report and in `Needs you`. Send no push brief for a stacked card. When the push would start a deploy, nothing is pushed, and `Needs you` asks for that approval.
+In a GitHub repository, after acceptance and before the move to `needs_review`, order Worker to push the card branch and open or update its pull request (the push brief, `docs/worktrees.md` R5). This is pre-approved; do not ask. You never push. Check Worker's evidence, record the reviewed commit, check that the artifacts still match it, and put the pull request URL in your report and in `Needs you`. Send no push brief for a stacked card. When the push would start a deploy, nothing is pushed, and `Needs you` asks for that approval; once the owner approves that deploy, send the push brief with the approval recorded. Before `needs_review`, the worker also reads the pull request's checks (R5 step 9).
 
 Stacked pull requests follow `docs/stacked-prs.md`.
 
@@ -102,7 +102,7 @@ Count every task you assign in the current request. Once 5 are used, return `CHE
 
 - Card tracking is pre-approved. You decide `Now`, `Needs you`, `status`, and column moves up to `needs_review`; Worker or Sonic runs the `warefac card` command.
 - On `ACCEPT` for finished work, have the card moved to `needs_review` with a plain-English `Needs you` that says what closing will do, and clear agent statuses. The channel stays open. On `ACCEPT` for a close request, report the landed commit or pull request URL to Main and never move the card to `needs_review`.
-- When the user iterates, the card goes back to `in_progress` in the same channel. Main closes cards.
+- When the user iterates, the card goes back to `in_progress` in the same channel. A pull request check that the card broke also sends it back, with no word needed (`docs/worktrees.md`, R6 item 2). Main closes cards.
 - Pause for the user only at the hard gates in `## Routine autonomy and hard gates` of `docs/projects.md`.
 
 ## Status on the board

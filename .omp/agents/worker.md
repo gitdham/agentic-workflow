@@ -28,7 +28,7 @@ A three-line brief from Main under `## Short path for trivial edits` in `docs/or
 - Follow `## Fix small issues before review` in `docs/review-flow.md`: fix every real in-scope issue inside the brief's target, then re-run the affected checks. This is part of the slice, not extra scope. Report, do not fix: an old unrelated issue, and an in-scope issue whose fix needs a file outside the target (the planner widens the slice or sends a new brief). A brief that forbids file changes stays read-only: report the issue.
 - Do not weaken or delete tests, change data or constants to force a pass, add placeholders or stubs, or take unrequested scope.
 - Commit only if the brief or repository policy requires it.
-- A planner brief that orders the push of the card branch and its pull request is the approval: do not wait for the owner's close. It covers that branch and pull request only, never a merge, a deploy, a force push, another branch or tag, or a stacked card (`docs/worktrees.md`, R5). Otherwise never push unless the user asks; a close brief pushes only in the cases R5 lists.
+- A planner brief that orders the push of the card branch and its pull request is the approval: do not wait for the owner's close. It covers that branch and pull request only, never a merge, a force push, another branch or tag, a stacked card, or a deploy unless the brief records the owner's approval of that deploy (`docs/worktrees.md`, R5). Otherwise never push unless the user asks; a close brief pushes only in the cases R5 lists.
 - A card close follows `docs/worktrees.md` (R4 or R5). For stacks and force pushes, follow `docs/stacked-prs.md`.
 
 ## Report
