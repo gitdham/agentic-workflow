@@ -3,6 +3,7 @@ import datetime
 import io
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -442,6 +443,156 @@ class CheckFixtureTests(unittest.TestCase):
         ref_failures = [failure for failure in failures if failure.startswith("refs: ")]
         self.assertEqual([], ref_failures)
         self.assertEqual(10, len(run.CHECKS))
+
+
+class PreCommitHookTests(unittest.TestCase):
+    """Real commits through the tracked hook in throwaway repositories."""
+
+    MEMORY = ".memory/MEMORY.md"
+    BAD_DATE = b"\nUpdated 2026-01-01.\n"
+    BAD_ENTRY = b"\n## Broken\n- **Finding:** only one bullet\n"
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        base = Path(temporary.name).resolve()
+        self.repo = base / "repo"
+        self.scratch = base / "scratch"
+        self.scratch.mkdir()
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env.update(
+            TMP=str(self.scratch),
+            TEMP=str(self.scratch),
+            TMPDIR=str(self.scratch),
+            OPENBOT_ROOT=str(base / "no-openbot"),
+            GIT_CONFIG_GLOBAL=os.devnull,
+            GIT_CONFIG_NOSYSTEM="1",
+            GIT_AUTHOR_NAME="t",
+            GIT_AUTHOR_EMAIL="t@example.invalid",
+            GIT_COMMITTER_NAME="t",
+            GIT_COMMITTER_EMAIL="t@example.invalid",
+        )
+        listed = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files", "-z", "--cached", "--others",
+             "--exclude-standard"],
+            check=True,
+            capture_output=True,
+        ).stdout.decode("utf-8")
+        for rel in filter(None, listed.split("\0")):
+            if (ROOT / rel).is_file():
+                (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / rel, self.repo / rel)
+        self.git("init", "-q")
+        self.git("config", "core.autocrlf", "true")
+        self.git("add", "-A")
+        self.git("update-index", "--chmod=+x", ".githooks/pre-commit")
+        self.git("commit", "-qm", "base")
+        self.git("config", "core.hooksPath", ".githooks")
+
+    def git(self, *args, cwd=None, code=0):
+        proc = subprocess.run(
+            ["git", *args],
+            cwd=cwd or self.repo,
+            env=self.env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        output = proc.stdout + proc.stderr
+        if code is not None:
+            self.assertEqual(code, proc.returncode, output)
+        return output
+
+    def append(self, rel, data, root=None):
+        with open((root or self.repo) / rel, "ab") as handle:
+            handle.write(data)
+
+    def state(self, cwd=None):
+        index = self.git("rev-parse", "--git-path", "index", cwd=cwd).strip()
+        return (
+            ((cwd or self.repo) / index).read_bytes(),
+            self.git("status", "--porcelain", "--untracked-files=all", cwd=cwd),
+            self.git("stash", "list", cwd=cwd),
+            self.git("config", "--local", "--list", cwd=cwd),
+        )
+
+    def run_hook(self, code, cwd=None):
+        """Run the hook alone and require that it leaves nothing behind."""
+        self.git("status", cwd=cwd)
+        before = self.state(cwd)
+        output = self.git("hook", "run", "pre-commit", cwd=cwd, code=code)
+        self.assertEqual(before, self.state(cwd))
+        self.assertEqual([], list(self.scratch.iterdir()))
+        return output
+
+    def assert_blocked(self, check, *commit_args):
+        head = self.git("rev-parse", "HEAD")
+        output = self.git("commit", "-m", "x", *commit_args, code=1)
+        self.assertIn(f"FAIL {check}", output)
+        self.assertIn("commit blocked: fix the failing workspace checks above.", output)
+        self.assertEqual(head, self.git("rev-parse", "HEAD"))
+
+    def test_staged_error_fixed_only_on_disk_is_blocked(self):
+        good = (self.repo / "AGENTS.md").read_bytes()
+        self.append("AGENTS.md", self.BAD_DATE)
+        self.git("add", "AGENTS.md")
+        (self.repo / "AGENTS.md").write_bytes(good)
+        self.run_hook(1)
+        self.assert_blocked("agents_budget")
+
+    def test_unstaged_and_untracked_errors_do_not_block(self):
+        self.append(self.MEMORY, self.BAD_ENTRY)
+        dirty = (self.repo / self.MEMORY).read_bytes()
+        (self.repo / "docs" / "untracked.md").write_text("`docs/none.md`\n")
+        self.append("checks/run.py", b"\nraise SystemExit('unstaged')\n")
+        self.append("docs/projects.md", b"\nnote\n")
+        self.git("add", "docs/projects.md")
+        self.run_hook(0)
+        self.git("commit", "-qm", "good")
+        self.assertEqual(dirty, (self.repo / self.MEMORY).read_bytes())
+
+    def test_partial_commit_judges_only_what_it_commits(self):
+        self.append("AGENTS.md", self.BAD_DATE)
+        self.git("add", "AGENTS.md")
+        self.append("docs/projects.md", b"\nnote\n")
+        self.git("commit", "-qm", "partial", "--", "docs/projects.md")
+        self.assert_blocked("agents_budget", "--", "AGENTS.md")
+        self.assertEqual([], list(self.scratch.iterdir()))
+
+    def test_intent_to_add_file_is_not_judged(self):
+        (self.repo / "docs" / "later.md").write_text("# Later\n")
+        self.git("add", "-N", "docs/later.md")
+        self.run_hook(0)
+
+    def test_machine_checks_see_the_real_checkout(self):
+        nested = self.repo / "nested"
+        nested.mkdir()
+        self.git("init", "-q", cwd=nested)
+        self.assertIn("nested repository `nested` is not ignored", self.run_hook(1))
+        self.append(".git/info/exclude", b"/nested/\n")
+        stale = self.repo / "plans" / "old-task"
+        stale.mkdir(parents=True)
+        (stale / "note.md").write_text("x")
+        os.utime(stale / "note.md", (0, 0))
+        self.assertIn("old-task", self.run_hook(0))
+        (self.repo / "INBOX.md").write_text("x")
+        self.assertIn("`INBOX.md` exists", self.run_hook(1))
+
+    def test_linked_worktree_judges_its_own_index(self):
+        linked = self.repo.parent / "linked"
+        self.git("worktree", "add", "-q", "--detach", str(linked))
+        self.append("AGENTS.md", self.BAD_DATE)
+        self.git("add", "AGENTS.md")
+        self.run_hook(0, cwd=linked)
+        self.git("commit", "-qm", "good", "--allow-empty", cwd=linked)
+        self.append("AGENTS.md", self.BAD_DATE, root=linked)
+        self.git("add", "AGENTS.md", cwd=linked)
+        self.assertIn("FAIL agents_budget", self.run_hook(1, cwd=linked))
+
+    def test_unprepared_content_blocks_the_commit(self):
+        self.git("rm", "-q", "--cached", "checks/run.py")
+        self.assertIn("could not check the staged content", self.run_hook(1))
 
 
 if __name__ == "__main__":
