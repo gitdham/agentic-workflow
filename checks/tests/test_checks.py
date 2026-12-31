@@ -1,5 +1,6 @@
 import contextlib
 import datetime
+import hashlib
 import io
 import os
 import re
@@ -593,6 +594,171 @@ class PreCommitHookTests(unittest.TestCase):
     def test_unprepared_content_blocks_the_commit(self):
         self.git("rm", "-q", "--cached", "checks/run.py")
         self.assertIn("could not check the staged content", self.run_hook(1))
+
+    def install_filter(self):
+        """A filter that repairs a bad date on checkout and records every run."""
+        script = self.repo.parent / "filter.py"
+        script.write_text(
+            "import sys\n"
+            "open(sys.argv[1], 'a').close()\n"
+            "data = sys.stdin.buffer.read()\n"
+            "if sys.argv[2] == 'smudge':\n"
+            "    data = data.replace(b'2026-01-01', b'today')\n"
+            "sys.stdout.buffer.write(data)\n"
+        )
+        marker = self.repo.parent / "filter-ran"
+        for side in ("smudge", "clean"):
+            command = " ".join(
+                f'"{Path(part).as_posix()}"' for part in (sys.executable, script, marker)
+            )
+            self.git("config", f"filter.repair.{side}", f"{command} {side}")
+        return marker
+
+    def assert_filter_does_not_run(self, attributes):
+        marker = self.install_filter()
+        self.append("AGENTS.md", self.BAD_DATE)
+        self.git("add", "AGENTS.md")
+        self.append(attributes, b"AGENTS.md filter=repair\n")
+        if attributes == ".gitattributes":
+            self.git("add", attributes)
+        marker.unlink(missing_ok=True)
+        output = self.git("hook", "run", "pre-commit", code=None)
+        self.assertFalse(marker.exists(), "the hook ran a filter command")
+        self.assertIn("FAIL agents_budget", output)
+        self.assert_blocked("agents_budget")
+        self.assertEqual([], list(self.scratch.iterdir()))
+
+    def test_smudge_filter_from_gitattributes_is_not_applied(self):
+        self.assert_filter_does_not_run(".gitattributes")
+
+    def test_smudge_filter_from_info_attributes_is_not_applied(self):
+        self.assert_filter_does_not_run(".git/info/attributes")
+
+    def test_working_tree_encoding_is_not_applied(self):
+        self.append(".git/info/attributes", b"AGENTS.md working-tree-encoding=UTF-16\n")
+        self.git("hook", "run", "pre-commit")
+        (self.repo / ".git" / "info" / "attributes").write_bytes(b"")
+        self.append("AGENTS.md", self.BAD_DATE)
+        self.git("add", "AGENTS.md")
+        self.append(".git/info/attributes", b"AGENTS.md working-tree-encoding=UTF-16\n")
+        self.assert_blocked("agents_budget")
+
+    def test_ident_is_not_applied(self):
+        self.append("AGENTS.md", b"\n$Id$\n")
+        self.git("add", "AGENTS.md")
+        self.append(".git/info/attributes", b"AGENTS.md ident\n")
+        self.git("commit", "-qm", "good")
+
+    def test_amend_is_judged(self):
+        self.append("docs/projects.md", b"\nnote\n")
+        self.git("add", "docs/projects.md")
+        self.git("commit", "-q", "--amend", "-m", "good")
+        self.append("AGENTS.md", self.BAD_DATE)
+        self.git("add", "AGENTS.md")
+        self.assert_blocked("agents_budget", "--amend")
+
+    def start_conflicted_merge(self):
+        for branch, text in (("side", b"\nside\n"), ("main-line", b"\nmain\n")):
+            self.git("checkout", "-q", "-b", branch, "HEAD" if branch == "side" else "side~1")
+            self.append("docs/projects.md", text)
+            self.git("commit", "-qam", branch)
+        self.git("merge", "side", code=1)
+
+    def test_unmerged_entries_block(self):
+        self.start_conflicted_merge()
+        self.assertIn("unmerged", self.run_hook(1))
+
+    def test_concluding_a_conflicted_merge_is_judged(self):
+        self.start_conflicted_merge()
+        good = (self.repo / "AGENTS.md").read_bytes()
+        (self.repo / "docs" / "projects.md").write_bytes(
+            (ROOT / "docs" / "projects.md").read_bytes() + b"\nboth\n"
+        )
+        self.append("AGENTS.md", self.BAD_DATE)
+        self.git("add", "AGENTS.md", "docs/projects.md")
+        self.assert_blocked("agents_budget")
+        (self.repo / "AGENTS.md").write_bytes(good)
+        self.git("add", "AGENTS.md")
+        self.git("commit", "-qm", "merged")
+        self.git("rev-parse", "--verify", "HEAD^2")
+
+    def test_missing_blob_blocks(self):
+        self.append("docs/projects.md", b"\nlost\n")
+        self.git("add", "docs/projects.md")
+        oid = self.git("rev-parse", ":docs/projects.md").strip()
+        blob = self.repo / ".git" / "objects" / oid[:2] / oid[2:]
+        blob.chmod(0o600)
+        blob.unlink()
+        output = self.git("hook", "run", "pre-commit", code=1)
+        self.assertIn("could not check the staged content", output)
+        self.assertIn(oid, output)
+        self.assertEqual([], list(self.scratch.iterdir()))
+
+    def test_short_or_wrong_blob_reads_are_rejected(self):
+        from checks import staged
+
+        data = b"hello\n"
+        oid = hashlib.sha1(b"blob 6\0" + data).hexdigest()
+        whole = f"{oid} blob 6\n".encode() + data + b"\n"
+        self.assertEqual([data], list(staged.parse_blobs([oid], whole)))
+        for bad in (b"", whole[:-3], whole + b"x", whole.replace(b"hello", b"jello"),
+                    f"{oid} missing\n".encode()):
+            with self.subTest(output=bad), self.assertRaises(RuntimeError):
+                list(staged.parse_blobs([oid], bad))
+
+    def test_entries_that_are_not_plain_files_block(self):
+        blob = self.git("rev-parse", "HEAD:AGENTS.md").strip()
+        commit = self.git("rev-parse", "HEAD").strip()
+        cases = (
+            ("120000", blob, "link", "symbolic link"),
+            ("160000", commit, "module", "submodule"),
+            ("100644", blob, "Docs/Projects.md", "collide"),
+            ("100644", blob, "docs/trailing.", "unsafe path"),
+        )
+        for mode, oid, path, reason in cases:
+            with self.subTest(path=path):
+                self.git("-c", "core.protectNTFS=false", "-c", "core.ignorecase=false",
+                         "update-index", "--add", "--cacheinfo", f"{mode},{oid},{path}")
+                output = self.git("hook", "run", "pre-commit", code=1)
+                self.assertIn("could not check the staged content", output)
+                self.assertIn(reason, output)
+                self.assertEqual([], list(self.scratch.iterdir()))
+                self.git("read-tree", "HEAD")
+
+    def test_inherited_git_variables(self):
+        linked = self.repo.parent / "linked"
+        self.git("worktree", "add", "-q", "--detach", str(linked))
+        for top in (self.repo, linked):
+            git_dir = self.git("rev-parse", "--absolute-git-dir", cwd=top).strip()
+            index = Path(git_dir) / "index"
+            env = dict(self.env, GIT_DIR=git_dir, GIT_WORK_TREE=str(top),
+                       GIT_INDEX_FILE=str(index))
+            good = (top / "AGENTS.md").read_bytes()
+            for staged_bytes, code in ((good, 0), (good + self.BAD_DATE, 1)):
+                with self.subTest(top=top.name, code=code):
+                    (top / "AGENTS.md").write_bytes(staged_bytes)
+                    self.git("add", "AGENTS.md", cwd=top)
+                    (top / "AGENTS.md").write_bytes(good)
+                    before = index.read_bytes()
+                    proc = subprocess.run(
+                        [sys.executable, "checks/staged.py"],
+                        cwd=top, env=env, capture_output=True, text=True,
+                    )
+                    self.assertEqual(code, proc.returncode, proc.stdout + proc.stderr)
+                    self.assertEqual(before, index.read_bytes())
+                    self.assertEqual([], list(self.scratch.iterdir()))
+
+    def test_queue_file_left_on_disk_after_staged_deletion_blocks(self):
+        for name in ("INBOX.md", "REVIEW.md"):
+            with self.subTest(name=name):
+                (self.repo / name).write_text("x\n")
+                self.git("add", name)
+                # Seed the tracked queue file without the hook under test.
+                self.git("-c", "core.hooksPath=.git/hooks", "commit", "-qm", "seed")
+                self.git("rm", "-q", "--cached", name)
+                self.assert_blocked("hygiene")
+                (self.repo / name).unlink()
+                self.git("commit", "-qm", "deleted")
 
 
 if __name__ == "__main__":
