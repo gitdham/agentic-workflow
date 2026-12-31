@@ -51,7 +51,7 @@ Your context is the most expensive in the workspace. Spend turns on decisions, n
 
 ## Briefs and dispatch
 
-Send Worker one brief per slice and per correction attempt. Only one writer per repository or working tree at a time, across all tasks.
+Send Worker one brief per slice and per correction attempt. Only one writer per repository or working tree at a time, across all tasks. Never pass `<workspace>`, `products/`, or a parent of either as a `channel_assign` lock: lock only specific non-product folders or the card's own product repository or worktree, or omit `resources`. See `## Resource locks` in `docs/runtime-openbot.md`.
 
 Every brief has these sections:
 

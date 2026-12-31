@@ -22,6 +22,15 @@ Read this when you have OpenBot tools. The core docs use neutral words; this pag
 - Accepted work moves the card to `needs_review` and the channel stays open. When the owner iterates, the card goes back to `in_progress` in the same channel.
 - When the owner closes the card, read `list_agents` and the channel for agents that still work on it. Then move it to `done` and archive the channel without a second confirmation; if OpenBot blocks archiving in that turn, archive on the next owner message. Archiving is the removal OpenBot allows.
 
+## Resource locks
+
+`resources` is an optional list of locks on `channel_assign`, such as `workspace:<absolute path>`. Tasks whose locked paths overlap wait for each other, so a lock on a parent folder blocks everything below it.
+
+- Planner never locks the workspace root, `products/`, or any other folder that contains `products/`. This applies to every card, `workspace-setup` cards included.
+- Root-repository work: lock only the specific non-product folders the task changes (for example `docs` or `openbot`), or omit `resources` when Main already enforces one writer per repository. If the task changes files directly in the root, omit it: there is no narrower folder to lock.
+- Product work: a lock may name only that card's own repository or worktree folder.
+- Omitting a lock does not relax the single-writer rule.
+
 ## Checkpoint before the handoff limit
 
 OpenBot pauses a channel after a number of handoffs for one request, 8 by default. Planner ends its request cleanly before that, and Main opens the next one at once. This section is the full protocol.
