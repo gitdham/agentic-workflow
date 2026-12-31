@@ -38,6 +38,8 @@ Before dispatch, Main records each affected repository's `git rev-parse HEAD` as
 
 The first line of every planner brief names the Warefac project exactly as `<product> / <project>`; board card linking uses this text to tie the planner and its child agents to that card, and the brief goes into the card's project room. Each project gets its own task-scoped planner, and a planner is never revived for a different project.
 
+A runtime that limits handoffs per request defines a checkpoint in its runtime file (see `AGENTS.md`). A checkpoint is not a verdict; Main resumes the planner as that file says.
+
 ## 3. Enforce a single writer
 
 Only one implementation writer may own an affected repository or working tree at a time, including across separate tasks. The planner waits for the current worker to finish before dispatching a correction worker and runs no destructive checks while a writer is active.

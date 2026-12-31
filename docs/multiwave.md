@@ -63,6 +63,10 @@ At most two back-arcs per task. A third failure stops the run: the planner sends
 
 After W5 passes, the design planner ends its run: it appends `W5 done handoff` to `run.log` and returns `HANDOFF` with the path of `contract.md`. Main then assigns a fresh planner for W6 and W7 whose input is `contract.md` and `run.log`, not the research or review files. This keeps research context out of the implementation loop, where it would be re-read on every turn. The W6 planner treats `contract.md` as fixed; a design contradiction it finds goes back to Main, which hands it to a design planner as a W4 steer.
 
+### Checkpoint
+
+A runtime with a handoff limit defines a checkpoint in its runtime file (see `AGENTS.md`). A checkpoint may fall between waves, or between batches of one wave. It keeps wave isolation and does not replace `HANDOFF`.
+
 ### W6 Implementation
 
 Slices run in contract order through the normal brief, worker, and acceptance loop of the planner protocol, including its two-round correction limit. Law checks are part of each slice's acceptance. Each accepted slice is committed locally in the product repository; never pushed.

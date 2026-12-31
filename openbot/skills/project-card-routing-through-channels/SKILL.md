@@ -3,7 +3,8 @@ name: Project card routing through channels
 description: Routes briefs and reports for a project card through that card's
   isolated project channel instead of direct messages to agents. Use when
   orchestrating agents on any card, before sending a brief or reading a report,
-  when creating or syncing a card's channel and board card, when a channel
+  when creating or syncing a card's channel and board card, when Planner
+  returns a checkpoint, when a channel
   pauses at the automatic assignment limit, or when an agent cannot take work
   from it.
 ---
@@ -32,16 +33,19 @@ description: Routes briefs and reports for a project card through that card's
 4. **Read reports from the same channel.** Take each agent's verdict and evidence from the channel thread, not from a side message.
    - Why: the card's record must hold every report, or the verdict cannot be audited later.
 
-5. **Resume immediately when a teammate mistakes an automatic channel pause for a manual stop.** When a channel pauses at OpenBot's automatic assignment limit and a teammate mistakes it for a manual stop, resume them in the channel immediately instead of waiting to ask the user for go-ahead.
+5. **Resume a returned checkpoint at once.** This is the normal path before OpenBot's handoff limit. When Planner returns `CHECKPOINT`, send it a new request in the same channel, in the same turn, without asking the user. It is not a verdict or a review. Do not resume a card the user stopped or parked; hard gates and the loop guard still apply. Follow `## Checkpoint before the handoff limit` in `docs/runtime-openbot.md`.
+   - Why: a new request gets a fresh handoff budget, so the card does not stall.
+
+6. **Fallback: resume immediately when a teammate mistakes an automatic channel pause for a manual stop.** When a channel pauses at OpenBot's automatic assignment limit and a teammate mistakes it for a manual stop, resume them in the channel immediately instead of waiting to ask the user for go-ahead.
    - Why: the pause is an automatic handoff cap rather than a user stop, so waiting stalls unfinished work unnecessarily.
 
-6. **If an agent cannot take work from a channel, stop and tell the user.** Do not fall back to a direct message. State which agent cannot post or read there and what you need from the user.
+7. **If an agent cannot take work from a channel, stop and tell the user.** Do not fall back to a direct message. State which agent cannot post or read there and what you need from the user.
    - Why: a silent fallback breaks isolation, and the user decides whether to change the setup.
 
-7. **Test the channel route on a small task first.** Send one small brief through the channel and confirm the reply arrives there before routing larger work.
+8. **Test the channel route on a small task first.** Send one small brief through the channel and confirm the reply arrives there before routing larger work.
    - Why: it exposes a broken route cheaply, before a major card depends on it.
 
-8. **Move finished work to Needs Review, then close or iterate based on the user's decision.** When a project finishes work, move its Warefac card to **Needs Review** only when `## Reviewable at handoff` in `docs/review-flow.md` is met, and leave the OpenBot project channel open so the user can review the result before deciding.
+9. **Move finished work to Needs Review, then close or iterate based on the user's decision.** When a project finishes work, move its Warefac card to **Needs Review** only when `## Reviewable at handoff` in `docs/review-flow.md` is met, and leave the OpenBot project channel open so the user can review the result before deciding.
    - If the user chooses to close the project, check that no agent still works on it, move the card to **Done**, and archive the channel without a second confirmation. If OpenBot blocks archiving in that turn, archive it on the next user message. Only the user's decision moves a card to **Done**.
    - If the user chooses to iterate, move the card back to **In Progress** and continue in the same open channel.
    - When moving or updating a Warefac board card via CLI, pass the full card ID from `warefac board --api` (not the numeric ID), specify `--column <name>`, and include `--needs-you <text>` when moving to `needs_review`, because numeric IDs can fail lookup and `needs_review` requires a needs-you note.
@@ -67,6 +71,7 @@ description: Routes briefs and reports for a project card through that card's
 - Newly created isolated project channels omit Main from the member list, instruct Planner to return only real escalations to the main chat while handling routine card wording, board updates, and reversible choices autonomously, and have a corresponding Warefac board card created immediately with `Goal` written as Main's plain restated outcome summary rather than a raw copy of the user's chat message.
 - Channel instructions are short and role-only, and Planner briefs contain only the card name, desired outcome, affected repositories, base commits, safety constraints, `Done when` criteria, and any user-named profile—with no technical plans, test structure, or check steps.
 - On visual or concept redesign cards, Creative led the concept plan before Planner turned it into build steps and checks.
+- Every returned `CHECKPOINT` was resumed in the same turn and channel with a new request, without asking the user and without showing it as a review, unless the user had stopped or parked the card, a hard gate applied, or the loop guard required an escalation.
 - Any teammate who mistook an automatic channel-limit pause for a manual stop was resumed in the channel immediately without waiting for user go-ahead.
 - No brief for that card went to an agent by direct message.
 - The channel exists before the first brief, stays open while the finished card is in **Needs Review**, continues in place with the card back in **In Progress** if the user iterates, and is automatically archived only after the user chooses to close the project and the card moves to **Done**.

@@ -45,6 +45,10 @@ Each card's briefs and reports go through its project channel, never by direct m
 2. Read Warefac backlog cards from the board and report their current state. Do not use a separate local backlog file as another source of truth.
 3. If `products/omboard` exists, have Worker check `http://127.0.0.1:4611/` and tell the user one line. If it does not exist, say nothing about omboard.
 
+## Checkpoint
+
+Planner returns `CHECKPOINT` before OpenBot's handoff limit. It is not a verdict: never show it as a review. In the same turn, send Planner a new request in the same channel with the checkpoint, without asking the owner. Do not resume a card the owner stopped or parked. Hard gates and the loop guard still apply. Follow `## Checkpoint before the handoff limit` in `docs/runtime-openbot.md`.
+
 ## After a verdict
 
 - Planner makes routine updates on its card and moves it to `needs_review`; the channel stays open. You decide memory updates per the workspace `AGENTS.md`; Worker writes them.
