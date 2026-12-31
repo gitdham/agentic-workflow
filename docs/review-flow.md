@@ -54,7 +54,7 @@ A card moves to `needs_review`, and is shown to the owner, only when the owner c
    - No pull request because the push would start a deploy: that none is open, why, and a request to approve that push together with its deploy. A plain close does not approve it. The same applies when an open pull request cannot take the newest commits.
    - Stacked card: that none is open, and that closing it stops before any push and needs separate handling.
 6. If an artifact is missing, broken, stale, or gone, the card does not move, and Main does not present it, also at session start. Planner has it fixed or regenerated first. If it cannot be produced, the card stays `in_progress` and goes to Main as an escalation. A text notice alone is never the fallback.
-7. Artifacts, and any server behind a preview URL, stay until the owner answers or the card closes. A preview server that runs inside the card worktree stops before a local landing, or in a pull request close only after the pull request and its checks are read and the close may go on (`docs/worktrees.md`, R3 item 4). Once the card is `done`, Main has a worker remove the staged files and stop the preview servers still running.
+7. Artifacts, and any server behind a preview URL, stay until the owner answers or the card closes. A preview server that runs inside the card worktree stops before a local landing, or in a pull request close only when the close may clean up (`docs/worktrees.md`, R5 `### Close`), so a close that ends `REJECT` or `BLOCKED` leaves it running. Once the card is `done`, Main has a worker remove the staged files and stop the preview servers still running.
 
 ## Review in chat
 

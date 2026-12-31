@@ -33,7 +33,7 @@ Nothing shown to the user for review contains a code diff: no patch, no `git dif
    - If a temporary staging folder or preview server exists, note that it is isolated and will be cleaned up once the user decides.
 
 4. **Clean up after the user decides.**
-   - Once the card is `done` (a pull request close stops a server in the card worktree itself, once it has read the pull request and its checks and may go on), delegate cleanup to a Worker: remove temporary screenshot folders, stop any temporary preview server by PID, and delete its temp directory.
+   - Once the card is `done` (a pull request close stops a server in the card worktree itself, only when the close may clean up, per `docs/worktrees.md`, R5 `### Close`; a close that ends `REJECT` or `BLOCKED` leaves it running), delegate cleanup to a Worker: remove temporary screenshot folders, stop any temporary preview server by PID, and delete its temp directory.
    - Verify the Worker reports that no temporary files remain and no repository files were touched.
 
 ## Expected Output & Verification
