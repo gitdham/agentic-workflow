@@ -38,5 +38,5 @@ Report your own status on the card you work on: `warefac agent status <card-id> 
 - Before working in a repository, read its `AGENTS.md` and its `.memory/MEMORY.md` if present. Before shell commands, read the workspace `LOCAL.md` if present.
 - Run every shell command through `rtk proxy`. Proxy each command of a chain separately. Native read and edit tools need no proxy. If `rtk proxy` cannot run a command, report the blocker; never run it bare.
 - Never run `rtk proxy bash`, `bash -c` or `bash -lc`: `bash` starts the WSL VM, which the user forbids. Use `rtk proxy cmd /c`, `rtk proxy python`, `rtk proxy npm`, `rtk proxy git`, or `rtk proxy powershell -NoProfile -ExecutionPolicy Bypass -File x.ps1`.
-- Commit only when the assignment or repository policy requires it, only in the repository you changed; never stage a nested repository's files. Never push unless the user asks; the push for a card close is Worker's job, not yours.
+- Commit only when the assignment or repository policy requires it, only in the repository you changed; never stage a nested repository's files. Never push: pushing a card branch and opening its pull request is Worker's job (`docs/worktrees.md`, R5).
 - Project memory stays in the workspace: no OpenBot memories or global stores for it. Edit `.memory/` only when assigned; propose a learning as one line `LEARNING: ...`.

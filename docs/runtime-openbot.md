@@ -20,7 +20,7 @@ Read this when you have OpenBot tools. The core docs use neutral words; this pag
 - Briefs and reports for a card go through that card's channel. Do not send them to an agent by direct message instead.
 - If an agent cannot take work from the channel, stop and tell the owner. Do not fall back to a direct message.
 - Accepted work moves the card to `needs_review` and the channel stays open. When the owner iterates, the card goes back to `in_progress` in the same channel.
-- When the owner closes the card, read `list_agents` and the channel for agents that still work on it. Then decide: if R4 item 13 of `docs/worktrees.md` says the card needs no close request, skip it and move the card to `done`; otherwise send the close request in the same channel (R5 in a GitHub repository, else R4), wait for `ACCEPT`, then move the card to `done`. In both cases archive the channel without a second confirmation; if OpenBot blocks archiving in that turn, archive on the next owner message. Archiving is the removal OpenBot allows.
+- When the owner closes the card, read `list_agents` and the channel for agents that still work on it. Then decide: if R4 item 13 of `docs/worktrees.md` says the card needs no close request, skip it and move the card to `done`; otherwise send the close request in the same channel (R5 in a GitHub repository, else R4), wait for `ACCEPT`, then move the card to `done`. In a GitHub repository the close checks the already open pull request and cleans up (R5 lists the exceptions). In both cases archive the channel without a second confirmation; if OpenBot blocks archiving in that turn, archive on the next owner message. Archiving is the removal OpenBot allows.
 
 ## Resource locks
 
@@ -28,7 +28,7 @@ Read this when you have OpenBot tools. The core docs use neutral words; this pag
 
 - Planner never locks the workspace root, `products/`, or any other folder that contains `products/`. This applies to every card, `workspace-setup` cards included.
 - Root-checkout work (an exception card, `docs/worktrees.md` R1 item 3): lock only the specific non-product folders the task changes (for example `docs` or `openbot`), or omit `resources` when Main already enforces one writer per working tree. If the task changes files directly in the root, omit it: there is no narrower folder to lock.
-- Card work in a worktree, root repository or product: lock only that card's own worktree folder. A pull request close locks only the card worktree. A landing locks the repository's main checkout and the card worktree; a root-repository landing omits the main-checkout lock.
+- Card work in a worktree, root repository or product: lock only that card's own worktree folder. A push brief and a pull request close lock only the card worktree. A landing locks the repository's main checkout and the card worktree; a root-repository landing omits the main-checkout lock.
 - Never lock `worktrees/` or `worktrees/<repo>`: they cover other cards. See `docs/worktrees.md`.
 - Omitting a lock does not relax the single-writer rule.
 

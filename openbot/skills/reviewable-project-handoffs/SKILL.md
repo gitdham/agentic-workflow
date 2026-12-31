@@ -25,6 +25,7 @@ Nothing shown to the user for review contains a code diff: no patch, no `git dif
 3. **Deliver the review packet to the user.**
    - Use the format in `## Review in chat` in `docs/review-flow.md`: one judgement per review, written in English.
    - Say in plain words what changed, as the rule above requires.
+   - In a GitHub repository, give the pull request URL and say what closing does. When none is open (a deploy, or a stacked card), say why, per item 5 of `## Reviewable at handoff` in `docs/review-flow.md`. The push itself follows `docs/worktrees.md`, R5.
    - For a visible change, attach staged screenshots or recordings directly to your response using `attach_files_to_response`, or provide the live/local preview URL prominently. For an `experience` review of something visible, a preview URL alone is not enough.
    - For any other change, show the real command output, live URL, or live behavior where it applies. For docs, rules, and other changes with no behavior to run, the checked plain-words explanation is enough; say where the change is in force.
    - Keep each handoff concise and actionable: list what to inspect (viewports, routes, interactions, or the changed rule or document), note any untested areas, and ask one question whose answers give the exact decision options (e.g., close, push/deploy, or request changes).
@@ -32,7 +33,7 @@ Nothing shown to the user for review contains a code diff: no patch, no `git dif
    - If a temporary staging folder or preview server exists, note that it is isolated and will be cleaned up once the user decides.
 
 4. **Clean up after the user decides.**
-   - Once the user answers or the card closes, delegate cleanup to a Worker: remove temporary screenshot folders, stop any temporary preview server by PID, and delete its temp directory.
+   - Once the card is `done` (a pull request close stops a server in the card worktree itself, only when the close may clean up, per `docs/worktrees.md`, R5 `### Close`; a close that ends `REJECT` or `BLOCKED` leaves it running), delegate cleanup to a Worker: remove temporary screenshot folders, stop any temporary preview server by PID, and delete its temp directory.
    - Verify the Worker reports that no temporary files remain and no repository files were touched.
 
 ## Expected Output & Verification
