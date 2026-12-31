@@ -20,7 +20,7 @@ Read this when you have OpenBot tools. The core docs use neutral words; this pag
 - Briefs and reports for a card go through that card's channel. Do not send them to an agent by direct message instead.
 - If an agent cannot take work from the channel, stop and tell the owner. Do not fall back to a direct message.
 - Accepted work moves the card to `needs_review` and the channel stays open. When the owner iterates, the card goes back to `in_progress` in the same channel.
-- When the owner closes the card, read `list_agents` and the channel for agents that still work on it. Then send the landing request in the same channel (`docs/worktrees.md`, R4). After `ACCEPT` (or at once when nothing is to land, R4 item 13), move the card to `done` and archive the channel without a second confirmation; if OpenBot blocks archiving in that turn, archive on the next owner message. Archiving is the removal OpenBot allows.
+- When the owner closes the card, read `list_agents` and the channel for agents that still work on it. Then decide: if R4 item 13 of `docs/worktrees.md` applies (nothing to land), skip the landing request and move the card to `done`; otherwise send the landing request in the same channel (R4), wait for `ACCEPT`, then move the card to `done`. In both cases archive the channel without a second confirmation; if OpenBot blocks archiving in that turn, archive on the next owner message. Archiving is the removal OpenBot allows.
 
 ## Resource locks
 
