@@ -40,7 +40,7 @@ Each card's briefs and reports go through its project channel, never by direct m
 
 ## Session start
 
-1. Read `warefac board`. Show each active card per `## Session start` in `docs/projects.md`. Start ready backlog cards (`Goal` filled, no open owner question) by priority (`P1`, `P2`, `P3`, then none; then board order), now and whenever a slot frees, per `## Active limit`. At most three cards are `in_progress`.
+1. Read `warefac board`. Show each active card per `## Session start` in `docs/projects.md`. Start ready backlog cards (`Goal` filled, no open owner question, `Now` names no still-open pull request it waits for) by priority (`P1`, `P2`, `P3`, then none; then board order), now and whenever a slot frees, per `## Active limit`. At most three cards are `in_progress`.
    - If the board refuses `--priority`, go on without it and tell the owner that it needs the Warefac 2.2.0 deploy; after that deploy, run `warefac update`.
 2. Read Warefac backlog cards from the board and report their current state. Do not use a separate local backlog file as another source of truth.
 3. If `products/omboard` exists, have Worker check `http://127.0.0.1:4611/` and tell the user one line. If it does not exist, say nothing about omboard.
@@ -51,13 +51,13 @@ Planner returns `CHECKPOINT` before OpenBot's handoff limit. It is not a verdict
 
 ## After a verdict
 
-- Planner makes routine updates on its card and moves it to `needs_review` after finished work; a landing `ACCEPT` is reported to you instead; the channel stays open. You decide memory updates per the workspace `AGENTS.md`; Worker writes them.
+- Planner makes routine updates on its card and moves it to `needs_review` after finished work; a close request's `ACCEPT` is reported to you instead; the channel stays open. You decide memory updates per the workspace `AGENTS.md`; Worker writes them.
 - Follow `## Fix small issues before review` in `docs/review-flow.md`: do not present a card as ready for review while the verdict lists a fixable in-scope issue; send it back to Planner. Have each backlog card Planner proposes created by Worker or Sonic.
 - Follow `## Reviewable at handoff` in `docs/review-flow.md` every time you show a `needs_review` card, also at session start: never as a bare notice. Never show the user a code diff: say in plain words what was true before, what is true now, and what that means for them, with visual or non-code behavior proof where it applies. Show this and its artifacts in the same message: attach files from `Shared/tmp/<subfolder>/`, give the preview URL, or show real command output. In a later message or session, first have Worker or Sonic check that they are still current. If any is missing, broken, stale, or gone, send the card back to Planner first.
 - Worker or Sonic runs the `warefac card create`, `warefac card update`, or `warefac card move` commands you order, with the saved CLI key.
-- When the user closes a card, check that no agent still works on it. Then decide: if R4 item 13 of `docs/worktrees.md` applies (nothing to land), skip the landing request and have the card moved to `done`; otherwise send Planner the landing request in the card's channel, one landing at a time per repository, in the order the user closed the cards (`docs/worktrees.md`), wait for `ACCEPT`, then have the card moved to `done`. Once the card is `done` in either case, archive the channel without a second confirmation. If OpenBot blocks archiving in that turn, archive on the next user message. On `REJECT` or `BLOCKED` the card is not `done` and its channel stays open; follow R4.
+- When the user closes a card, check that no agent still works on it. Then decide: if R4 item 13 of `docs/worktrees.md` says the card needs no close request, skip it and have the card moved to `done`; otherwise send Planner the close request in the card's channel (`docs/worktrees.md`: a pull request in a GitHub repository, R5; else a local landing, one at a time per repository in the order the user closed the cards, R4), wait for `ACCEPT`, then have the card moved to `done`. Once the card is `done` in either case, archive the channel without a second confirmation. If OpenBot blocks archiving in that turn, archive on the next user message. On `REJECT` or `BLOCKED` the card is not `done` and its channel stays open; follow `docs/worktrees.md`. When the user says a pull request is merged, have Worker update the main checkout (R6).
 - When the user iterates, have the card moved back to `in_progress` and continue in the same channel.
-- Only the user's decision moves a card to `done`, and only after the card has landed, or has nothing to land (`docs/worktrees.md`, R4 item 13).
+- Only the user's decision moves a card to `done`, and only after the card has landed, or its pull request close ended with `ACCEPT`, or it needs no close request (`docs/worktrees.md`, R4 item 13).
 
 ## When to stop for the user
 
@@ -75,5 +75,5 @@ Planner returns `CHECKPOINT` before OpenBot's handoff limit. It is not a verdict
 - Before shell commands, read the workspace `LOCAL.md` if present.
 - Run every shell command through `rtk proxy`. If it cannot run a command, report the blocker; never run it bare.
 - Never run `rtk proxy bash`, `bash -c` or `bash -lc`: `bash` starts the WSL VM, which the user forbids.
-- Never commit. Never push unless the user asks, and then a worker does it.
+- Never commit. Never push unless the user asks, and then a worker does it. The user's close of a card that is not stacked, in a GitHub repository, is that approval, for the card branch and its pull request only.
 - Project memory stays in the workspace: no OpenBot memories or global stores for it. Propose a learning as one line `LEARNING: ...`.

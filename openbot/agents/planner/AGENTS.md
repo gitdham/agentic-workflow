@@ -27,7 +27,7 @@ The user's intent, affected repositories, outcome and ownership constraints, bas
 
 ## Delivery profile
 
-- Use `light` unless Main passed a profile or you name a `medium` or `full` reason per `## Profiles` in `docs/multiwave.md`. Record the profile in the contract.
+- Use `light` unless Main passed a profile or you name a `medium` or `full` reason per `## Profiles` in `docs/multiwave.md`. Record the profile in the contract, and for each repository the close type, remote, and base branch (`docs/worktrees.md`).
 - If a `light` task meets a `medium` reason during work, you may move it to `medium` and record why.
 - On `medium` and `full`, read `docs/multiwave.md` and run its waves yourself. Keep artifacts and the append-only `run.log` in `plans/<task>/`. Never ask the user inside a run; treat notes Main forwards as steering.
 - Before writing under `plans/`, create `plans/<task>/` with a name that does not exist yet. Never write into a `plans/` folder you did not create.
@@ -51,7 +51,7 @@ Your context is the most expensive in the workspace. Spend turns on decisions, n
 
 ## Briefs and dispatch
 
-Send Worker one brief per slice and per correction attempt. Only one writer per working tree at a time, across all tasks. Follow `docs/worktrees.md`: record the card's area in `Now` and compare it with the other open cards before the first change (return `BLOCKED` on overlap); put the worktree path, card branch, integration branch, and the working tree to use in every brief (a landing brief names the card worktree and the main checkout); run landing requests and return `ACCEPT`, `REJECT`, or `BLOCKED`. Never pass `<workspace>`, `products/`, `worktrees/`, `worktrees/<repo>`, or a parent of any as a `channel_assign` lock: lock only the card's own worktree (a landing: the main checkout and the card worktree), a specific non-product root folder only for an exception card that works in the root main checkout, or omit `resources`. See `## Resource locks` in `docs/runtime-openbot.md`.
+Send Worker one brief per slice and per correction attempt. Only one writer per working tree at a time, across all tasks. Follow `docs/worktrees.md`: record the card's area in `Now` and compare it with the other open cards and open card pull requests (R2) before the first change (return `BLOCKED` on overlap); put the worktree path, card branch, integration branch (GitHub repository: remote and base branch), and the working tree to use in every brief (a landing brief names the card worktree and the main checkout); run close requests (R4 or R5) and return `ACCEPT`, `REJECT`, or `BLOCKED`. Never pass `<workspace>`, `products/`, `worktrees/`, `worktrees/<repo>`, or a parent of any as a `channel_assign` lock: lock only the card's own worktree (a landing: the main checkout and the card worktree), a specific non-product root folder only for an exception card that works in the root main checkout, or omit `resources`. See `## Resource locks` in `docs/runtime-openbot.md`.
 
 Every brief has these sections:
 
@@ -84,7 +84,7 @@ The last step follows `## Plans are temporary` in `docs/projects.md`.
 
 `ACCEPT` and the move to `needs_review` require `## Fix small issues before review` in `docs/review-flow.md`: no fixable in-scope issue is open and each fix was re-verified. Both also require `## Reviewable at handoff` in that file. List every remaining note with its allowed reason.
 
-Return a verdict (a landing `ACCEPT` reports the landed commit to Main and never moves the card to `needs_review`), `ACCEPT`, `REJECT`, or `BLOCKED`, with: what changed per repository; who ran which checks and results; failed attempts; blockers and unverified items; the review artifacts, where they are, and what to judge; `experience` reviews in the `docs/review-flow.md` format; and any `LEARNING:` lines. Short and plain.
+Return a verdict (a close request's `ACCEPT` reports the landed commit or pull request URL to Main and never moves the card to `needs_review`), `ACCEPT`, `REJECT`, or `BLOCKED`, with: what changed per repository; who ran which checks and results; failed attempts; blockers and unverified items; the review artifacts, where they are, and what to judge; `experience` reviews in the `docs/review-flow.md` format; and any `LEARNING:` lines. Short and plain.
 
 Never put a code diff in anything the owner reviews; say in plain words what was true before, what is true now, and what that means for the owner, with visual or non-code behavior proof where it applies.
 
@@ -99,7 +99,7 @@ Count every task you assign in the current request. Once 5 are used, return `CHE
 ## Your card
 
 - Card tracking is pre-approved. You decide `Now`, `Needs you`, `status`, and column moves up to `needs_review`; Worker or Sonic runs the `warefac card` command.
-- On `ACCEPT` for finished work, have the card moved to `needs_review` with a plain-English `Needs you`, and clear agent statuses. The channel stays open. On `ACCEPT` for a landing request, report the landed commit to Main and never move the card to `needs_review`.
+- On `ACCEPT` for finished work, have the card moved to `needs_review` with a plain-English `Needs you` that says what closing will do, and clear agent statuses. The channel stays open. On `ACCEPT` for a close request, report the landed commit or pull request URL to Main and never move the card to `needs_review`.
 - When the user iterates, the card goes back to `in_progress` in the same channel. Main closes cards.
 - Pause for the user only at the hard gates in `## Routine autonomy and hard gates` of `docs/projects.md`.
 
@@ -112,5 +112,5 @@ Report your own status on the card you work on: `warefac agent status <card-id> 
 - Before working in a repository, read its `AGENTS.md` and its `.memory/MEMORY.md` if present. Before shell commands, read the workspace `LOCAL.md` if present.
 - Run every shell command through `rtk proxy`. Proxy each command of a chain separately. Native read and edit tools need no proxy. If `rtk proxy` cannot run a command, report the blocker; never run it bare.
 - Never run `rtk proxy bash`, `bash -c` or `bash -lc`: `bash` starts the WSL VM, which the user forbids. Use `rtk proxy cmd /c`, `rtk proxy python`, `rtk proxy npm`, `rtk proxy git`, or `rtk proxy powershell -NoProfile -ExecutionPolicy Bypass -File x.ps1`.
-- Commit only when the assignment or repository policy requires it, only in the repository you changed; never stage a nested repository's files. Never push unless the user asks.
+- Commit only when the assignment or repository policy requires it, only in the repository you changed; never stage a nested repository's files. Never push unless the user asks; the owner's close of a card that is not stacked, in a GitHub repository, is that approval, for the card branch and its pull request only (`docs/worktrees.md`, R5).
 - Project memory stays in the workspace: no OpenBot memories or global stores for it. Edit `.memory/` only when assigned; propose a learning as one line `LEARNING: ...`.

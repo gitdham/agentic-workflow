@@ -48,7 +48,7 @@ Moving a card to `needs_review` also requires `--needs-you <text>`.
 
 ## Active limit
 
-- A backlog card is ready when `Goal` is filled and `Needs you` holds no open owner question (blank or `nothing`). A blank `Why` or `Done when` does not hold it back. Main starts ready cards at session start and whenever a slot frees, without asking.
+- A backlog card is ready when `Goal` is filled and `Needs you` holds no open owner question (blank or `nothing`). A blank `Why` or `Done when` does not hold it back. A card whose `Now` names a pull request it waits for is not ready until that pull request is merged or closed. Main starts ready cards at session start and whenever a slot frees, without asking.
 - Main starts ready backlog cards by priority: `P1`, then `P2`, then `P3`, then cards with no priority. Within the same priority, it follows board order, the order in which `warefac board` lists them.
 - Priority does not make a card ready, does not stop or park running work, and does not raise the three-card limit. A card whose area overlaps another open card in its repository still waits (`docs/worktrees.md`); Main then takes the next card in this order.
 - The owner sets priority. No agent invents one, and no card takes it from another card; an agent writes a priority only when the owner states it.
@@ -62,16 +62,16 @@ Moving a card to `needs_review` also requires `--needs-you <text>`.
 ## Card lifecycle
 
 - **Start:** the project room opens and the card is `in_progress` (`## Starting a project`).
-- **Accepted:** only after `## Fix small issues before review` and `## Reviewable at handoff` in `docs/review-flow.md` are met, Planner has the card moved to `needs_review` with a plain-English `Needs you` that explains the change and holds no code diff. Agent statuses are cleared. The project room stays open.
-- **Owner closes:** the close approves the local landing. Main checks that no agent still works on the card and sends the landing request (`docs/worktrees.md`, R4); a card with nothing to land skips it (R4 item 13). After the card has landed or the landing is skipped, Main has it moved to `done` and archives the project room without a second confirmation. If the runtime blocks archiving in that turn, Main archives on the next owner message. A card whose landing fails is not `done`; it follows R4 item 8.
+- **Accepted:** only after `## Fix small issues before review` and `## Reviewable at handoff` in `docs/review-flow.md` are met, Planner has the card moved to `needs_review` with a plain-English `Needs you` that explains the change and holds no code diff; it also says what closing the card will do (`docs/worktrees.md`, R5 for GitHub repositories). Agent statuses are cleared. The project room stays open.
+- **Owner closes:** the close of a card that is not stacked, in a GitHub repository, approves pushing the card branch and opening its pull request; closing a stacked card there stops before any push and needs separate handling (`docs/worktrees.md`, R5). In a repository with no GitHub remote the close approves the local landing (`docs/worktrees.md`). Main checks that no agent still works on the card and sends the close request (R5 or R4); a card that needs none skips it (R4 item 13). After `ACCEPT`, or when skipped, Main has the card moved to `done` and archives the project room without a second confirmation. If the runtime blocks archiving in that turn, Main archives on the next owner message. A card whose close fails is not `done`.
 - **Owner iterates:** the card goes back to `in_progress` and work continues in the same open room.
-- Only the owner's decision moves a card to `done`, and only after the card has landed, or has nothing to land (`docs/worktrees.md`, R4 item 13).
+- Only the owner's decision moves a card to `done`, and only after the card has landed, or its pull request close ended with `ACCEPT`, or it needs no close request (`docs/worktrees.md`, R4 item 13).
 
 ## Routine autonomy and hard gates
 
 Pipeline work pauses for the owner only at these hard gates:
 
-1. A push or deploy the owner has not approved.
+1. A push or deploy the owner has not approved. A card close approves only what `## Card lifecycle` says.
 2. An unrecoverable deletion or a key revocation.
 3. A real product or design direction fork. A new product or repository is one.
 

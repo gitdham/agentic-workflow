@@ -12,7 +12,7 @@ Root-repository mechanical rules are checked by `python checks/run.py`; the pre-
 - `docs/projects.md`: product and project definitions, Warefac card events, starting and parking projects; read when starting a project or reporting a card update.
 - `docs/review-flow.md`: review classes, held decisions, the Fix small issues before review rule, the Reviewable at handoff rule, and the chat review format; read when writing a contract, finishing work, or showing a review.
 - `docs/multiwave.md`: delivery profiles and the multiwave pipeline; read when a task runs the `medium` or `full` profile.
-- `docs/worktrees.md`: per-card worktrees, the disjoint-area check, Windows and port safety, and the landing queue; read before starting, working on, or landing a card that changes a repository.
+- `docs/worktrees.md`: per-card worktrees, the disjoint-area check, Windows and port safety, and closing a card (pull request or local landing); read before starting, working on, or closing a card that changes a repository.
 - `docs/stacked-prs.md`: stacked pull request policy; read before branching, stacking, or force-pushing a pull request branch.
 - `docs/agents-md-style.md`: rules and budget for writing any `AGENTS.md`; read when creating, growing, or reviewing one.
 - `docs/runtime-omp.md`: how the neutral terms map to omp; read it when you run in omp.
@@ -23,7 +23,7 @@ Warefac is the single store for project and backlog cards and their history. Use
 
 ## Safety
 
-- Each card changes a repository in its own worktree, and only one writer owns a working tree at a time. Closed cards land one at a time, tested after the rebase; see `docs/worktrees.md`. Card ownership is in `## Editing cards` in `docs/projects.md`.
+- Each card changes a repository in its own worktree, and only one writer owns a working tree at a time. A closed card that is not stacked, in a GitHub repository, becomes a pull request; in a repository with no GitHub remote it lands locally; see `docs/worktrees.md`. Card ownership is in `## Editing cards` in `docs/projects.md`.
 - Pipeline work pauses for the user only at a hard gate: an unapproved push or deploy, an unrecoverable deletion or key revocation, or a real product or design direction fork. Spending money and installing software on the machine still need approval; repository-local dependency installs do not.
 - Start clear projects and ready backlog cards without asking, per `docs/projects.md`. Main derives the card fields and shows What, Why, and Done when in the reply.
 - Do not pause to ask on easily undoable local design or implementation choices; take Creative's and Planner's best call, build locally, and show the result so the user can keep or revert it.
@@ -34,7 +34,7 @@ Warefac is the single store for project and backlog cards and their history. Use
 ## Shell and memory
 
 - Run every shell command through `rtk proxy`; never use bash, because it starts WSL.
-- Never push unless the user asks.
+- Never push unless the user asks. The owner's close of a card that is not stacked, in a GitHub repository, is that approval, for the card branch and its pull request only (`docs/worktrees.md`, R5).
 - Memory stays in the workspace; never write to global or user-level memory.
 
 ## Repository memory

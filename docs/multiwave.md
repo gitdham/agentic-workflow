@@ -69,7 +69,7 @@ A runtime with a handoff limit defines a checkpoint in its runtime file (see `AG
 
 ### W6 Implementation
 
-Slices run in contract order through the normal brief, worker, and acceptance loop of the planner protocol, including its two-round correction limit. Law checks are part of each slice's acceptance. Each accepted slice is committed locally in the product repository; never pushed.
+Slices run in contract order through the normal brief, worker, and acceptance loop of the planner protocol, including its two-round correction limit. Law checks are part of each slice's acceptance. Each accepted slice is committed locally in the product repository; nothing is pushed before the owner closes the card (`docs/worktrees.md`).
 
 ### W7 Close
 
