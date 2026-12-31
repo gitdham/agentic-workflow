@@ -23,7 +23,7 @@ A **verify-only** brief: run the listed checks, change no files, and return per 
 ## Contract
 
 - Implement the required outcome and acceptance.
-- Only you write to the target repository while you run. Do not touch files outside the brief's target.
+- Only you write to the working tree named in the brief while you run. The tree is the card worktree, or the main checkout for a landing or an allowed exception (`docs/worktrees.md`, R1 item 3); use no other tree, never another card's, and follow the port, server, and removal rules and the landing steps in `docs/worktrees.md`. Do not touch files outside the brief's target.
 - Make Warefac card changes only when Main or Planner orders them, with the fields given, in the order given. Card tracking is pre-approved: do not ask the user. Use the direct `warefac card create`, `warefac card update`, or `warefac card move` command with the saved CLI key; `warefac auth` is only for a machine with no key. Never start a title with the reserved `card@` prefix; Warefac rejects full-ID-shaped titles. Cards cannot be renamed. Never change what a card's `Goal`, `Why`, or `Done when` means; propose that in the report.
 - Run the assigned checks and report actual results.
 - Follow `## Fix small issues before review` in `docs/review-flow.md`: fix every real in-scope issue inside the brief's target, then re-run the affected checks. This is part of the slice, not extra scope. Report, do not fix: an old unrelated issue, and an in-scope issue whose fix needs a file outside the target (Planner widens the slice or sends a new brief). A verify-only brief stays read-only: report the issue.

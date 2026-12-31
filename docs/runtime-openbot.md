@@ -20,15 +20,16 @@ Read this when you have OpenBot tools. The core docs use neutral words; this pag
 - Briefs and reports for a card go through that card's channel. Do not send them to an agent by direct message instead.
 - If an agent cannot take work from the channel, stop and tell the owner. Do not fall back to a direct message.
 - Accepted work moves the card to `needs_review` and the channel stays open. When the owner iterates, the card goes back to `in_progress` in the same channel.
-- When the owner closes the card, read `list_agents` and the channel for agents that still work on it. Then move it to `done` and archive the channel without a second confirmation; if OpenBot blocks archiving in that turn, archive on the next owner message. Archiving is the removal OpenBot allows.
+- When the owner closes the card, read `list_agents` and the channel for agents that still work on it. Then send the landing request in the same channel (`docs/worktrees.md`, R4). After `ACCEPT` (or at once when nothing is to land, R4 item 13), move the card to `done` and archive the channel without a second confirmation; if OpenBot blocks archiving in that turn, archive on the next owner message. Archiving is the removal OpenBot allows.
 
 ## Resource locks
 
 `resources` is an optional list of locks on `channel_assign`, such as `workspace:<absolute path>`. Tasks whose locked paths overlap wait for each other, so a lock on a parent folder blocks everything below it.
 
 - Planner never locks the workspace root, `products/`, or any other folder that contains `products/`. This applies to every card, `workspace-setup` cards included.
-- Root-repository work: lock only the specific non-product folders the task changes (for example `docs` or `openbot`), or omit `resources` when Main already enforces one writer per repository. If the task changes files directly in the root, omit it: there is no narrower folder to lock.
-- Product work: a lock may name only that card's own repository or worktree folder.
+- Root-checkout work (an exception card, `docs/worktrees.md` R1 item 3): lock only the specific non-product folders the task changes (for example `docs` or `openbot`), or omit `resources` when Main already enforces one writer per working tree. If the task changes files directly in the root, omit it: there is no narrower folder to lock.
+- Card work in a worktree, root repository or product: lock only that card's own worktree folder. A landing locks the repository's main checkout and the card worktree; a root-repository landing omits the main-checkout lock.
+- Never lock `worktrees/` or `worktrees/<repo>`: they cover other cards. See `docs/worktrees.md`.
 - Omitting a lock does not relax the single-writer rule.
 
 ## Checkpoint before the handoff limit

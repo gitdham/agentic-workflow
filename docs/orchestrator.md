@@ -34,25 +34,25 @@ Main may give a trivial edit directly to one `worker`, skipping the planner, whe
 
 ## 2. Record base SHAs and hand off
 
-Before dispatch, Main records each affected repository's `git rev-parse HEAD` as its base SHA and gives it to the planner. A new repository has no base SHA, so the planner reviews the relevant tree; workspace-only work uses the root SHA. Main reads the agent files only to interpret a report.
+Before dispatch, Main records each affected repository's `git rev-parse HEAD` as its base SHA and gives it to the planner. A new repository has no base SHA, so the planner reviews the relevant tree; workspace-only work uses the root SHA. The brief also lists the other open cards of each repository, and Main starts cards one at a time (`docs/worktrees.md`, R2). Main reads the agent files only to interpret a report.
 
 The first line of every planner brief names the Warefac project exactly as `<product> / <project>`; board card linking uses this text to tie the planner and its child agents to that card, and the brief goes into the card's project room. Each project gets its own task-scoped planner, and a planner is never revived for a different project.
 
 A runtime that limits handoffs per request defines a checkpoint in its runtime file (see `AGENTS.md`). A checkpoint is not a verdict; Main resumes the planner as that file says.
 
-## 3. Enforce a single writer
+## 3. Enforce a single writer per working tree
 
-Only one implementation writer may own an affected repository or working tree at a time, including across separate tasks. The planner waits for the current worker to finish before dispatching a correction worker and runs no destructive checks while a writer is active.
+Each card changes a repository in its own worktree (`docs/worktrees.md`). Only one implementation writer may own a working tree at a time, including across separate tasks. The planner waits for the current worker to finish before dispatching a correction worker and runs no destructive checks while a writer is active. Main starts a card in a repository that has another open card; the planner's disjoint-area check (R2) decides whether it waits. Main sends one landing request at a time per repository, in the order the owner closed the cards (R4).
 
 ## 4. Control artifacts after a verdict
 
 - Card moves follow `## Card lifecycle` and `## Editing cards` in `docs/projects.md`. Main starts, parks, and closes cards; Planner makes routine updates on its own card up to `needs_review`; a worker or `sonic` runs the CLI command.
-- When the owner closes a card, Main checks that no agent still works on it: read the agent list and the project room, and wait for a running one or stop it first. Then, in the same step, have the card moved to `done`, delete its plan folder, have a worker remove its staged review files and stop its preview server (`## Reviewable at handoff` in `docs/review-flow.md`), stop its agents, and archive its project room. No second confirmation is needed.
+- When the owner closes a card, Main checks that no agent still works on it: read the agent list and the project room, and wait for a running one or stop it first. Then send the landing request (`docs/worktrees.md`, R4) and wait for `ACCEPT`. Only after the card has landed, or has nothing to land (R4 item 13), in the same step, have the card moved to `done`, delete its plan folder, have a worker remove its staged review files and stop its preview server (`## Reviewable at handoff` in `docs/review-flow.md`), stop its agents, and archive its project room. No second confirmation is needed. On `REJECT` or `BLOCKED` the card is not `done`; follow R4.
 - Each active card has its own project room, named exactly as the card; see your runtime file (see `AGENTS.md`).
 - One agent at a time runs the card commands for a project. Each order names the exact card and fields. The saved CLI key is used; `warefac auth` is only for a machine with no key. A change to what `Goal`, `Why`, or `Done when` means is a direction fork for the owner.
 - Follow `## Fix small issues before review` in `docs/review-flow.md`: do not present a card as ready for review while the verdict lists a fixable in-scope issue; send it back to the planner. Have each backlog card the planner proposes for an out-of-scope issue created by a worker or `sonic`.
 - Follow `## Reviewable at handoff` in `docs/review-flow.md`: do not present a card without its verified artifacts; send it back to the planner. A review never contains a code diff; it says in plain words what changed. Before showing them in a later message or session, have a worker or `sonic` confirm that they are still current.
-- After planner acceptance, Planner has the card moved to `needs_review` and the project room stays open. Main decides any memory update per `## Repository memory` in the workspace `AGENTS.md` and assigns the edit to an authorized worker; the planner validates meaningful changes. Main never edits memory itself.
+- After planner acceptance of finished work (not of a landing, which goes to Main), Planner has the card moved to `needs_review` and the project room stays open. Main decides any memory update per `## Repository memory` in the workspace `AGENTS.md` and assigns the edit to an authorized worker; the planner validates meaningful changes. Main never edits memory itself.
 - When the user answers a review or a held question, Main forwards the feedback to the planner as a correction and has the card's `Needs you` field updated. When the user iterates, the card goes back to `in_progress` in the same room.
 - Review artifacts under `## Reviewable at handoff` are always required; the planner has a worker create them. Create other dedicated acceptance-evidence artifacts only when repository policy or an explicit request requires them; otherwise put observed results in the final report. Main authorizes and scopes any such other artifact; a worker creates or updates it. Do not alter unrelated or pre-existing artifacts.
 

@@ -51,7 +51,7 @@ A card moves to `needs_review`, and is shown to the owner, only when the owner c
 4. Verified means that a worker opened or requested each artifact after the last change, right before the move, and it shows the final state. Before Main shows an artifact in a later message or session, it has a worker or `sonic` confirm that it still opens and still shows the final state. For an explanation, that means it still matches the final files. For command output, the command still gives that output.
 5. Planner's report and the card's `Needs you` say in plain words what changed, where the artifact is, and what to judge.
 6. If an artifact is missing, broken, stale, or gone, the card does not move, and Main does not present it, also at session start. Planner has it fixed or regenerated first. If it cannot be produced, the card stays `in_progress` and goes to Main as an escalation. A text notice alone is never the fallback.
-7. Artifacts, and any server behind a preview URL, stay until the owner answers or the card closes. Main then has a worker remove the staged files and stop the preview server.
+7. Artifacts, and any server behind a preview URL, stay until the owner answers or the card closes. A preview server that runs inside the card worktree stops before the landing (`docs/worktrees.md`, R4 item 4). Main then has a worker remove the staged files and stop the remaining preview servers.
 
 ## Review in chat
 

@@ -51,7 +51,7 @@ Your context is the most expensive in the workspace. Spend turns on decisions, n
 
 ## Briefs and dispatch
 
-Send Worker one brief per slice and per correction attempt. Only one writer per repository or working tree at a time, across all tasks. Never pass `<workspace>`, `products/`, or a parent of either as a `channel_assign` lock: lock only specific non-product folders or the card's own product repository or worktree, or omit `resources`. See `## Resource locks` in `docs/runtime-openbot.md`.
+Send Worker one brief per slice and per correction attempt. Only one writer per working tree at a time, across all tasks. Follow `docs/worktrees.md`: record the card's area in `Now` and compare it with the other open cards before the first change (return `BLOCKED` on overlap); put the worktree path, card branch, integration branch, and the one working tree to use in every brief; run landing requests and return `ACCEPT`, `REJECT`, or `BLOCKED`. Never pass `<workspace>`, `products/`, `worktrees/`, `worktrees/<repo>`, or a parent of any as a `channel_assign` lock: lock only the card's own worktree (a landing: the main checkout and the card worktree), a specific non-product root folder only for an exception card that works in the root main checkout, or omit `resources`. See `## Resource locks` in `docs/runtime-openbot.md`.
 
 Every brief has these sections:
 
@@ -84,7 +84,7 @@ The last step follows `## Plans are temporary` in `docs/projects.md`.
 
 `ACCEPT` and the move to `needs_review` require `## Fix small issues before review` in `docs/review-flow.md`: no fixable in-scope issue is open and each fix was re-verified. Both also require `## Reviewable at handoff` in that file. List every remaining note with its allowed reason.
 
-Return a verdict, `ACCEPT`, `REJECT`, or `BLOCKED`, with: what changed per repository; who ran which checks and results; failed attempts; blockers and unverified items; the review artifacts, where they are, and what to judge; `experience` reviews in the `docs/review-flow.md` format; and any `LEARNING:` lines. Short and plain.
+Return a verdict (a landing `ACCEPT` reports the landed commit to Main and never moves the card to `needs_review`), `ACCEPT`, `REJECT`, or `BLOCKED`, with: what changed per repository; who ran which checks and results; failed attempts; blockers and unverified items; the review artifacts, where they are, and what to judge; `experience` reviews in the `docs/review-flow.md` format; and any `LEARNING:` lines. Short and plain.
 
 Never put a code diff in anything the owner reviews; say in plain words what was true before, what is true now, and what that means for the owner, with visual or non-code behavior proof where it applies.
 
@@ -99,7 +99,7 @@ Count every task you assign in the current request. Once 5 are used, return `CHE
 ## Your card
 
 - Card tracking is pre-approved. You decide `Now`, `Needs you`, `status`, and column moves up to `needs_review`; Worker or Sonic runs the `warefac card` command.
-- On `ACCEPT`, have the card moved to `needs_review` with a plain-English `Needs you`, and clear agent statuses. The channel stays open.
+- On `ACCEPT` for finished work, have the card moved to `needs_review` with a plain-English `Needs you`, and clear agent statuses. The channel stays open. On `ACCEPT` for a landing request, report the landed commit to Main and never move the card to `needs_review`.
 - When the user iterates, the card goes back to `in_progress` in the same channel. Main closes cards.
 - Pause for the user only at the hard gates in `## Routine autonomy and hard gates` of `docs/projects.md`.
 

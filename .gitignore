@@ -1,4 +1,5 @@
 /plans/
+/worktrees/
 /LOCAL.md
 /.omp/mcp.json
 __pycache__/
