@@ -18,7 +18,7 @@ Several cards may change one repository at the same time. Each card works in its
 5. A card worktree starts from commits only. A card that needs another card's unlanded work waits until that work lands.
 6. Never use `git stash` in a repository with card worktrees: all its worktrees share one stash list.
 7. A nested product is its own repository. A root-repository worktree does not contain `products/`, `plans/`, `LOCAL.md`, or other ignored files; read those from the workspace root. Rules for agents are in force only once they land in the main checkout.
-8. Every brief names the one working tree to use: the card worktree, or the main checkout for a landing or for an exception in item 3. An agent uses no other tree.
+8. Every brief names the working tree to use. For ordinary work that is one tree: the card worktree, or the main checkout for an exception in item 3. A landing brief names two: the card worktree for the rebase and checks, and the main checkout for the merge. An agent uses no other tree.
 
 Create, for the root repository (run from the workspace root, on the integration branch):
 
@@ -31,7 +31,7 @@ Create, for a product (run inside `products/<repo>`, on the integration branch):
 ## R2 Disjoint-area check
 
 1. Main starts cards one at a time. Each start brief lists the cards already open in that repository (`in_progress`, `needs_review`, or parked with unlanded work). A card waits only for the cards on its own list, never for one that started later.
-2. Before the first change, Planner writes the card's area (files, folders, shared interfaces) in the card's `Now` field. Then it compares the area with every card on its list, using their `Now` area and their real changes: the branch against the integration branch, plus uncommitted files, including those in the main checkout. If a listed card has no area in `Now` yet, the new card waits for that area before it compares.
+2. Before the first change, Planner writes the card's area (files, folders, shared interfaces) in the card's `Now` field. Then it compares the area with every card on its list, using their `Now` area and their real changes: the branch against the integration branch, plus uncommitted files, including those in the main checkout. If a listed card is being worked on now and started under these rules but has no area in `Now` yet, the new card waits for that area before it compares. For a listed card that is parked, in `needs_review`, or started before these rules, and that has no area in `Now`, the new card compares with that card's `Goal` and its real changes instead.
 3. No overlap: the card starts. Overlap: the card waits. Planner returns `BLOCKED`, naming the other card and the shared area. Main puts the card back in `backlog` and starts the next ready card.
 4. A change that touches everything overlaps with every card and runs alone in the repository: dependency upgrades, repository-wide formatting or renames, data migrations, and changes to an interface that other open cards use.
 5. Small additive edits to a common file (docs index, changelog, `.memory/MEMORY.md`) are not an overlap. The landing resolves them.
@@ -90,7 +90,7 @@ A landing request ends with one result:
 ## Who does what
 
 - **Main**: starts cards one at a time and lists the open cards of the repository in each start brief (R2); keeps the queue, sends one landing request at a time per repository, and handles `REJECT` and `BLOCKED` as R4 says; has a card moved to `done` only after it has landed, or when R4 item 13 applies.
-- **Planner**: records the area and compares it (R2); puts the worktree path, branch, integration branch, and the one working tree to use in every brief; runs the landing request and returns `ACCEPT`, `REJECT`, or `BLOCKED` (R4). A landing `ACCEPT` goes to Main, not to `needs_review`.
+- **Planner**: records the area and compares it (R2); puts the worktree path, branch, integration branch, and the working tree to use in every brief (two for a landing, R1 item 8); runs the landing request and returns `ACCEPT`, `REJECT`, or `BLOCKED` (R4). A landing `ACCEPT` goes to Main, not to `needs_review`.
 - **Worker**: works only in the working tree the brief names; follows the port and server rules (R3); performs the landing (R4), using the worktree and the main checkout as R4 item 3 says.
 
 ## Locks (OpenBot)

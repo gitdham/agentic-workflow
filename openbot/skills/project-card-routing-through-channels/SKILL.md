@@ -25,7 +25,7 @@ description: Routes briefs and reports for a project card through that card's
    - Do not put technical plans, test structure, or check steps in channel instructions, because Planner owns all planning inside the project channel.
    - Why: a brief sent without a channel lands outside the card's isolated history, and the work cannot be traced back to it.
 
-3. **Put the brief into the card's channel, not a direct message.** Line 1 is the card name. Include only the desired outcome, affected repositories, base commits, safety constraints, `Done when` criteria, and any user-named profile.
+3. **Put the brief into the card's channel, not a direct message.** Line 1 is the card name. Include only the desired outcome, affected repositories, the cards already open in each repository (`docs/worktrees.md`, R2), base commits, safety constraints, `Done when` criteria, and any user-named profile.
    - On visual or concept redesign cards, route the concept plan to Creative as the lead before Planner turns it into build steps and checks, rather than having Planner build first and only ask Creative to review, because Creative owns the concept direction before implementation starts.
    - Do not include technical plans, test structure, or check steps in the brief, because Planner owns all planning inside the project channel.
    - Why: the channel keeps one card's work isolated from other cards and gives later readers one place to look.
@@ -69,7 +69,7 @@ description: Routes briefs and reports for a project card through that card's
 
 - Every brief and report for the card appears in that card's channel.
 - Newly created isolated project channels omit Main from the member list, instruct Planner to return only real escalations to the main chat while handling routine card wording, board updates, and reversible choices autonomously, and have a corresponding Warefac board card created immediately with `Goal` written as Main's plain restated outcome summary rather than a raw copy of the user's chat message.
-- Channel instructions are short and role-only, and Planner briefs contain only the card name, desired outcome, affected repositories, base commits, safety constraints, `Done when` criteria, and any user-named profile—with no technical plans, test structure, or check steps.
+- Channel instructions are short and role-only, and Planner briefs contain only the card name, desired outcome, affected repositories, the cards already open in each repository, base commits, safety constraints, `Done when` criteria, and any user-named profile—with no technical plans, test structure, or check steps.
 - On visual or concept redesign cards, Creative led the concept plan before Planner turned it into build steps and checks.
 - Every returned `CHECKPOINT` was resumed in the same turn and channel with a new request, without asking the user and without showing it as a review, unless the user had stopped or parked the card, a hard gate applied, or the loop guard required an escalation.
 - Any teammate who mistook an automatic channel-limit pause for a manual stop was resumed in the channel immediately without waiting for user go-ahead.

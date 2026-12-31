@@ -46,7 +46,7 @@ Your context is the most expensive in the workspace: every turn re-reads all of 
 
 ## Briefs and dispatch
 
-Spawn the `worker` agent for every slice and every correction attempt, a fresh one each time. Only one worker may write to a working tree at a time, across all tasks: wait until the current writer has finished before dispatching another, and run no destructive checks while a writer is active. Follow `docs/worktrees.md`: record the card's area in `Now` and compare it with the other open cards before the first change (return `BLOCKED` on overlap); put the worktree path, card branch, integration branch, and the one working tree to use in every brief; run landing requests and return `ACCEPT`, `REJECT`, or `BLOCKED`.
+Spawn the `worker` agent for every slice and every correction attempt, a fresh one each time. Only one worker may write to a working tree at a time, across all tasks: wait until the current writer has finished before dispatching another, and run no destructive checks while a writer is active. Follow `docs/worktrees.md`: record the card's area in `Now` and compare it with the other open cards before the first change (return `BLOCKED` on overlap); put the worktree path, card branch, integration branch, and the working tree to use in every brief (a landing brief names the card worktree and the main checkout); run landing requests and return `ACCEPT`, `REJECT`, or `BLOCKED`.
 
 Each brief has these sections, and a worker must be able to act on it without an open design question:
 
