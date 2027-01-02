@@ -632,7 +632,11 @@ class CheckFixtureTests(unittest.TestCase):
                 except run.CheckFailure as exc:
                     failures.append(f"{name}: {exc}")
         ref_failures = [failure for failure in failures if failure.startswith("refs: ")]
+        git_failures = [
+            failure for failure in failures if "could not read tracked files" in failure
+        ]
         self.assertEqual([], ref_failures)
+        self.assertEqual([], git_failures)
         self.assertEqual(10, len(run.CHECKS))
 
     def test_real_repository_checks_ignore_inherited_broken_git_dir(self):
