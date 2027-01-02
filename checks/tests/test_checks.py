@@ -483,7 +483,12 @@ class PreCommitHookTests(unittest.TestCase):
             if (ROOT / rel).is_file():
                 (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(ROOT / rel, self.repo / rel)
+        shutil.copymode(
+            ROOT / ".githooks/pre-commit",
+            self.repo / ".githooks/pre-commit",
+        )
         self.git("init", "-q")
+        self.append(".git/info/attributes", b".githooks/pre-commit eol=lf\n")
         self.git("config", "core.autocrlf", "true")
         self.git("add", "-A")
         self.git("update-index", "--chmod=+x", ".githooks/pre-commit")
