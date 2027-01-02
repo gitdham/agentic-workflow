@@ -686,12 +686,16 @@ class CheckFixtureTests(unittest.TestCase):
             "GIT_WORK_TREE": str(other),
         }
         with mock.patch.dict(os.environ, inherited, clear=True):
-            case = CheckFixtureTests("test_refs_broken_fixture_rejects_missing_workspace_path")
-            case.setUp()
-            try:
-                case.test_refs_broken_fixture_rejects_missing_workspace_path()
-            finally:
-                case.doCleanups()
+            for test_name in (
+                "test_refs_broken_fixture_rejects_missing_workspace_path",
+                "test_docs_map_broken_fixture_rejects_unlinked_tracked_doc",
+            ):
+                case = CheckFixtureTests(test_name)
+                case.setUp()
+                try:
+                    getattr(case, test_name)()
+                finally:
+                    case.doCleanups()
 
     def test_fixture_git_helpers_ignore_inherited_git_variables(self):
         other = self.temp_root()
