@@ -460,8 +460,12 @@ class PreCommitHookTests(unittest.TestCase):
         self.repo = base / "repo"
         self.scratch = base / "scratch"
         self.scratch.mkdir()
-        self.root_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-        self.env = dict(self.root_env)
+        self.root_env = {
+            k: v
+            for k, v in os.environ.items()
+            if not k.startswith("GIT_") or k.startswith("GIT_CONFIG")
+        }
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         self.env.update(
             TMP=str(self.scratch),
             TEMP=str(self.scratch),
@@ -492,6 +496,7 @@ class PreCommitHookTests(unittest.TestCase):
         )
         self.git("init", "-q")
         self.git("config", "core.attributesFile", os.devnull)
+        self.git("config", "core.excludesFile", os.devnull)
         self.git("config", "core.autocrlf", "true")
         self.git("add", "-A")
         self.git("commit", "-qm", "base")
@@ -609,6 +614,33 @@ class PreCommitHookTests(unittest.TestCase):
             ".githooks/pre-commit eol=lf",
             [line.strip() for line in attrs.splitlines()],
             ".gitattributes in index is missing recorded rule '.githooks/pre-commit eol=lf'",
+        )
+        attr_env = {**self.root_env, "GIT_ATTR_NOSYSTEM": "1"}
+        attr_out = self.git(
+            "-c",
+            f"core.attributesFile={os.devnull}",
+            "check-attr",
+            "--cached",
+            "eol",
+            "--",
+            ".githooks/pre-commit",
+            cwd=ROOT,
+            env=attr_env,
+        ).strip()
+        eol_attr = attr_out.rsplit(": ", 1)[-1] if ": " in attr_out else attr_out
+        self.assertEqual(
+            "lf",
+            eol_attr,
+            f".githooks/pre-commit effective cached eol attribute is {eol_attr!r}, expected 'lf'",
+        )
+        eol_entry = self.git(
+            "ls-files", "--eol", "--", ".githooks/pre-commit", cwd=ROOT, env=self.root_env
+        ).strip()
+        index_eol = eol_entry.split()[0] if eol_entry else ""
+        self.assertEqual(
+            "i/lf",
+            index_eol,
+            f".githooks/pre-commit recorded line endings in index are {index_eol!r}, expected 'i/lf'",
         )
         linked = self.repo.parent / "linked"
         self.git("worktree", "add", "-q", "--detach", str(linked))
