@@ -502,7 +502,7 @@ class PreCommitHookTests(unittest.TestCase):
         self.git("commit", "-qm", "base")
         self.git("config", "core.hooksPath", ".githooks")
 
-    def git(self, *args, cwd=None, code=0, env=None):
+    def git(self, *args, cwd=None, code=0, env=None, stdout_only=False):
         proc = subprocess.run(
             ["git", *args],
             cwd=cwd or self.repo,
@@ -515,7 +515,7 @@ class PreCommitHookTests(unittest.TestCase):
         output = proc.stdout + proc.stderr
         if code is not None:
             self.assertEqual(code, proc.returncode, output)
-        return output
+        return proc.stdout if stdout_only else output
 
     def append(self, rel, data, root=None):
         with open((root or self.repo) / rel, "ab") as handle:
@@ -594,7 +594,8 @@ class PreCommitHookTests(unittest.TestCase):
 
     def test_linked_worktree_judges_its_own_index(self):
         entry = self.git(
-            "ls-files", "-s", ".githooks/pre-commit", cwd=ROOT, env=self.root_env
+            "ls-files", "-s", ".githooks/pre-commit", cwd=ROOT, env=self.root_env,
+            stdout_only=True,
         ).strip()
         mode = entry.split()[0] if entry else ""
         self.assertEqual(
@@ -603,10 +604,13 @@ class PreCommitHookTests(unittest.TestCase):
             f".githooks/pre-commit recorded mode in index is {mode!r}, expected '100755'",
         )
         attr_entry = self.git(
-            "ls-files", "-s", "--", ".gitattributes", cwd=ROOT, env=self.root_env
+            "ls-files", "-s", "--", ".gitattributes", cwd=ROOT, env=self.root_env,
+            stdout_only=True,
         ).strip()
         attrs = (
-            self.git("show", ":.gitattributes", cwd=ROOT, env=self.root_env)
+            self.git(
+                "show", ":.gitattributes", cwd=ROOT, env=self.root_env, stdout_only=True
+            )
             if attr_entry
             else ""
         )
@@ -626,6 +630,7 @@ class PreCommitHookTests(unittest.TestCase):
             ".githooks/pre-commit",
             cwd=ROOT,
             env=attr_env,
+            stdout_only=True,
         ).strip()
         eol_attr = attr_out.rsplit(": ", 1)[-1] if ": " in attr_out else attr_out
         self.assertEqual(
@@ -634,7 +639,8 @@ class PreCommitHookTests(unittest.TestCase):
             f".githooks/pre-commit effective cached eol attribute is {eol_attr!r}, expected 'lf'",
         )
         eol_entry = self.git(
-            "ls-files", "--eol", "--", ".githooks/pre-commit", cwd=ROOT, env=self.root_env
+            "ls-files", "--eol", "--", ".githooks/pre-commit", cwd=ROOT, env=self.root_env,
+            stdout_only=True,
         ).strip()
         index_eol = eol_entry.split()[0] if eol_entry else ""
         self.assertEqual(
