@@ -121,7 +121,7 @@ Rules:
 - **Card ID:** every Planner brief gives the card ID. Without one, find the card by its exact title with `warefac board --api --json`. With no match or several matches, skip status. Never create a card for it.
 - **Who reports:** every agent—`Planner`, `Worker`, `Sonic`, `Reviewer` and `Creative`—reports for itself. For `Reviewer` and `Creative`, this is the only permitted state change outside a temporary directory.
 - **Start and repeat:** set `working` when work on a card starts, update the step when the work changes, and repeat `warefac agent status` at least every 15 minutes while working (repeating the same step is fine; the board shows `Quiet` 30 minutes after the last report).
-- **Long commands:** never sit on one command that can outlast the 15-minute repeat: run it in the background with a time limit, and refresh your status while checking it.
+- **Long commands:** never sit on one command that can outlast the 15-minute repeat: run it in the background with a time limit, and refresh your status while checking it. Check the job itself at least every 15 minutes.
 - **Waiting:** an agent that ends its turn to wait for another agent clears its own row, and sets it again when it resumes.
 - **Ending:** clear your row with `warefac agent clear` before the final report for every ending: done, failed, blocked, or cancelled.
 - **Stopped agents:** when an agent is confirmed stopped and could not clear its own row, Planner has that row cleared at once; before a checkpoint or verdict, Planner checks and clears any remaining rows left by finished or stopped agents as a fallback. Never clear the row of an agent that is still working.
