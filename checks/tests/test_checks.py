@@ -65,23 +65,59 @@ def clean_git_env(base_env=None):
     env["GIT_CONFIG_GLOBAL"] = os.devnull
     env["GIT_CONFIG_NOSYSTEM"] = "1"
     env["GIT_ATTR_NOSYSTEM"] = "1"
+    env["GIT_CONFIG_COUNT"] = "2"
+    env["GIT_CONFIG_KEY_0"] = "core.excludesFile"
+    env["GIT_CONFIG_VALUE_0"] = os.devnull
+    env["GIT_CONFIG_KEY_1"] = "core.attributesFile"
+    env["GIT_CONFIG_VALUE_1"] = os.devnull
     return env
+
+
+def run_git_checked(args, env, cwd=None):
+    proc = subprocess.run(
+        ["git", *args],
+        cwd=cwd,
+        env=env,
+        capture_output=True,
+    )
+    if proc.returncode != 0:
+        detail = proc.stderr.decode("utf-8", "replace").strip()
+        if not detail:
+            detail = proc.stdout.decode("utf-8", "replace").strip()
+        raise RuntimeError(
+            f"git {args[0]} failed with exit code {proc.returncode}: {detail}"
+        )
+    return proc.stdout
+
+
+def init_isolated_repo(root, env):
+    run_git_checked(["-C", os.fspath(root), "init", "-q"], env)
+    run_git_checked(
+        ["-C", os.fspath(root), "config", "core.autocrlf", "false"], env
+    )
+    run_git_checked(
+        ["-C", os.fspath(root), "config", "core.excludesFile", os.devnull], env
+    )
+    run_git_checked(
+        ["-C", os.fspath(root), "config", "core.attributesFile", os.devnull], env
+    )
 
 
 def build_root_env(root, base_env=None, start_dir=START_CWD):
     source = os.environ if base_env is None else base_env
     env = strip_git_env(source, keep_config=True)
     if (root / ".git").exists():
+        env["GIT_CEILING_DIRECTORIES"] = os.fspath(root.parent)
         return env
     for key, value in source.items():
         upper = key.upper()
         if upper not in ROOT_GIT_VARS:
             continue
         if upper in GIT_PATH_VARS and value and not os.path.isabs(value):
-            value = os.path.abspath(os.path.join(os.fspath(start_dir), value))
+            value = os.path.join(os.fspath(start_dir), value)
         elif upper == "GIT_ALTERNATE_OBJECT_DIRECTORIES" and value:
             parts = [
-                os.path.abspath(os.path.join(os.fspath(start_dir), part))
+                os.path.join(os.fspath(start_dir), part)
                 if part and not os.path.isabs(part)
                 else part
                 for part in value.split(os.pathsep)
@@ -93,9 +129,8 @@ def build_root_env(root, base_env=None, start_dir=START_CWD):
 
 
 def list_repo_files(root, env):
-    proc = subprocess.run(
+    out = run_git_checked(
         [
-            "git",
             "-C",
             os.fspath(root),
             "ls-files",
@@ -104,71 +139,56 @@ def list_repo_files(root, env):
             "--others",
             "--exclude-standard",
         ],
-        env=env,
-        capture_output=True,
+        env,
     )
-    if proc.returncode != 0:
-        detail = proc.stderr.decode("utf-8", "replace").strip()
-        if not detail:
-            detail = proc.stdout.decode("utf-8", "replace").strip()
-        raise RuntimeError(
-            f"git ls-files failed with exit code {proc.returncode}: {detail}"
-        )
-    return [
-        rel
-        for rel in proc.stdout.decode("utf-8", "replace").split("\0")
-        if rel
-    ]
+    return [os.fsdecode(rel) for rel in out.split(b"\0") if rel]
 
 
 def effective_tracked_eol(
     repo_root, root_env, clean_env, path=".githooks/pre-commit"
 ):
     """Evaluate eol from tracked .gitattributes only, ignoring info/attributes."""
-    proc = subprocess.run(
-        ["git", "-C", os.fspath(repo_root), "ls-files", "-z", "--cached"],
-        env=root_env,
-        capture_output=True,
+    out = run_git_checked(
+        ["-C", os.fspath(repo_root), "ls-files", "-z", "--stage"],
+        root_env,
     )
-    if proc.returncode != 0:
-        detail = proc.stderr.decode("utf-8", "replace").strip()
-        if not detail:
-            detail = proc.stdout.decode("utf-8", "replace").strip()
-        raise RuntimeError(
-            f"git ls-files failed with exit code {proc.returncode}: {detail}"
-        )
-    attr_files = [
-        rel
-        for rel in proc.stdout.decode("utf-8", "replace").split("\0")
-        if rel == ".gitattributes" or rel.endswith("/.gitattributes")
-    ]
+    attr_files = []
+    seen = set()
+    for record in filter(None, out.split(b"\0")):
+        info, name = record.split(b"\t", 1)
+        stage = info.decode("ascii").split()[2]
+        if stage != "0":
+            continue
+        if name == b".gitattributes" or name.endswith(b"/.gitattributes"):
+            rel = os.fsdecode(name)
+            if rel not in seen:
+                seen.add(rel)
+                attr_files.append(rel)
     temp_dir = Path(tempfile.mkdtemp()).resolve()
     try:
-        subprocess.run(
-            ["git", "-C", os.fspath(temp_dir), "init", "-q"],
-            env=clean_env,
-            check=True,
-            capture_output=True,
-        )
+        init_isolated_repo(temp_dir, clean_env)
         for rel in attr_files:
-            blob = subprocess.run(
-                ["git", "-C", os.fspath(repo_root), "show", f":{rel}"],
-                env=root_env,
-                check=True,
-                capture_output=True,
-            ).stdout
+            blob = run_git_checked(
+                ["-C", os.fspath(repo_root), "show", f":{rel}"],
+                root_env,
+            )
             target = temp_dir / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(blob)
-            subprocess.run(
-                ["git", "-C", os.fspath(temp_dir), "add", "--", rel],
-                env=clean_env,
-                check=True,
-                capture_output=True,
+            run_git_checked(
+                [
+                    "-C",
+                    os.fspath(temp_dir),
+                    "-c",
+                    f"core.excludesFile={os.devnull}",
+                    "add",
+                    "--",
+                    rel,
+                ],
+                clean_env,
             )
-        attr_proc = subprocess.run(
+        attr_out = run_git_checked(
             [
-                "git",
                 "-C",
                 os.fspath(temp_dir),
                 "-c",
@@ -179,53 +199,40 @@ def effective_tracked_eol(
                 "--",
                 path,
             ],
-            env=clean_env,
-            check=True,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-        attr_out = attr_proc.stdout.strip()
+            clean_env,
+        ).decode("utf-8", "replace").strip()
         return attr_out.rsplit(": ", 1)[-1] if ": " in attr_out else attr_out
     finally:
         remove_readonly_tree(temp_dir)
 
 
 class CheckFixtureTests(unittest.TestCase):
+    def setUp(self):
+        self._inherited_env = dict(os.environ)
+        patcher = mock.patch.dict(
+            os.environ, clean_git_env(self._inherited_env), clear=True
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def temp_root(self):
         temporary = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(remove_readonly_tree, temporary)
         return temporary
 
     def init_repo(self, root):
-        env = clean_git_env()
-        subprocess.run(
-            ["git", "-C", str(root), "init", "-q"],
-            env=env,
-            check=True,
-            capture_output=True,
-        )
-        subprocess.run(
-            ["git", "-C", str(root), "config", "core.autocrlf", "false"],
-            env=env,
-            check=True,
-            capture_output=True,
-        )
+        init_isolated_repo(root, clean_git_env())
 
     def git_add(self, root, *paths):
-        subprocess.run(
-            ["git", "-C", str(root), "add", "--", *paths],
-            env=clean_git_env(),
-            check=True,
-            capture_output=True,
+        run_git_checked(
+            ["-C", str(root), "add", "--", *paths],
+            clean_git_env(),
         )
 
     def assert_check_fails(self, name, root, reason):
         check = dict(run.CHECKS)[name]
-        with mock.patch.dict(os.environ, clean_git_env(), clear=True):
-            with self.assertRaises(run.CheckFailure) as caught:
-                check(root)
+        with self.assertRaises(run.CheckFailure) as caught:
+            check(root)
         self.assertIn(reason, str(caught.exception))
 
 
@@ -613,7 +620,11 @@ class CheckFixtureTests(unittest.TestCase):
 
     def test_real_repository_has_no_docs_ref_failures(self):
         failures = []
-        with mock.patch.dict(os.environ, build_root_env(ROOT), clear=True):
+        with mock.patch.dict(
+            os.environ,
+            build_root_env(ROOT, base_env=self._inherited_env),
+            clear=True,
+        ):
             for name, check in run.CHECKS:
                 try:
                     check(ROOT)
@@ -622,6 +633,17 @@ class CheckFixtureTests(unittest.TestCase):
         ref_failures = [failure for failure in failures if failure.startswith("refs: ")]
         self.assertEqual([], ref_failures)
         self.assertEqual(10, len(run.CHECKS))
+
+    def test_real_repository_checks_ignore_inherited_broken_git_dir(self):
+        with mock.patch.dict(
+            os.environ, {"GIT_DIR": str(self.temp_root() / "missing.git")}
+        ):
+            case = CheckFixtureTests("test_real_repository_has_no_docs_ref_failures")
+            case.setUp()
+            try:
+                case.test_real_repository_has_no_docs_ref_failures()
+            finally:
+                case.doCleanups()
 
     def test_fixture_git_helpers_ignore_inherited_git_variables(self):
         other = self.temp_root()
@@ -649,7 +671,7 @@ class CheckFixtureTests(unittest.TestCase):
         with mock.patch.dict(os.environ, inherited):
             self.init_repo(fixture)
             self.git_add(fixture, ".gitignore", "docs/crlf.md")
-            self.assert_check_fails("hygiene", fixture, "`docs/crlf.md` is i/crlf in the index")
+        self.assert_check_fails("hygiene", fixture, "`docs/crlf.md` is i/crlf in the index")
 
         self.assertEqual(before_index, index_path.read_bytes())
         self.assertEqual(before_config, config_path.read_bytes())
@@ -686,6 +708,11 @@ class PreCommitHookTests(unittest.TestCase):
             "GIT_CONFIG_GLOBAL": os.devnull,
             "GIT_CONFIG_NOSYSTEM": "1",
             "GIT_ATTR_NOSYSTEM": "1",
+            "GIT_CONFIG_COUNT": "2",
+            "GIT_CONFIG_KEY_0": "core.excludesFile",
+            "GIT_CONFIG_VALUE_0": os.devnull,
+            "GIT_CONFIG_KEY_1": "core.attributesFile",
+            "GIT_CONFIG_VALUE_1": os.devnull,
             "GIT_AUTHOR_NAME": "t",
             "GIT_AUTHOR_EMAIL": "t@example.invalid",
             "GIT_COMMITTER_NAME": "t",
@@ -1148,6 +1175,187 @@ class PreCommitHookTests(unittest.TestCase):
                     "crlf", effective_tracked_eol(target, env, self.env)
                 )
         self.assertEqual(override_bytes, info_attrs.read_bytes())
+
+        (self.repo / ".gitattributes").write_text(
+            ".githooks/pre-commit eol=lf\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        (self.repo / ".githooks" / ".gitattributes").write_text(
+            "pre-commit eol=crlf\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.git("add", ".gitattributes", ".githooks/.gitattributes")
+        self.git("commit", "-qm", "nested override eol")
+        nested_head = self.git("rev-parse", "HEAD").strip()
+        self.git("checkout", "-q", nested_head, cwd=linked)
+        for target in (self.repo, linked):
+            with self.subTest(case="nested-override-with-local-lf", target=target.name):
+                env = build_root_env(target, base_env=self.env)
+                self.assertEqual(
+                    "crlf", effective_tracked_eol(target, env, self.env)
+                )
+
+    def test_setup_uses_git_dir_and_surfaces_ls_files_errors(self):
+        base = self.repo.parent / "setup-cases"
+        checkout = base / "checkout"
+        moved_git = base / "moved.git"
+        checkout.mkdir(parents=True)
+        (checkout / "AGENTS.md").write_text("# Rules\n", encoding="utf-8", newline="\n")
+        (checkout / ".gitattributes").write_text(
+            ".githooks/pre-commit eol=lf\n", encoding="utf-8", newline="\n"
+        )
+        (checkout / ".githooks").mkdir()
+        (checkout / ".githooks" / "pre-commit").write_text(
+            "#!/bin/sh\nexit 0\n", encoding="utf-8", newline="\n"
+        )
+        env_init = {
+            **self.env,
+            "GIT_DIR": str(moved_git),
+            "GIT_WORK_TREE": str(checkout),
+        }
+        init_isolated_repo(checkout, env_init)
+        run_git_checked(["-C", str(checkout), "add", "-A"], env_init)
+
+        with mock.patch.object(sys.modules[__name__], "ROOT", checkout):
+            with mock.patch.dict(
+                os.environ,
+                {"GIT_DIR": str(moved_git), "GIT_WORK_TREE": str(checkout)},
+            ):
+                case = PreCommitHookTests("test_intent_to_add_file_is_not_judged")
+                case.setUp()
+                try:
+                    self.assertTrue((case.repo / "AGENTS.md").is_file())
+                finally:
+                    case.doCleanups()
+
+            with mock.patch.dict(
+                os.environ,
+                {"GIT_DIR": str(base / "missing.git"), "GIT_WORK_TREE": str(checkout)},
+            ):
+                bad_case = PreCommitHookTests("test_intent_to_add_file_is_not_judged")
+                with self.assertRaises(RuntimeError) as caught:
+                    bad_case.setUp()
+                self.assertIn("exit code 128", str(caught.exception))
+                self.assertIn("fatal:", str(caught.exception))
+
+    def test_linked_worktree_check_rejects_overridden_eol_despite_info_attributes(self):
+        fake_root = self.repo.parent / "fake-root"
+        fake_root.mkdir()
+        init_isolated_repo(fake_root, self.env)
+        (fake_root / ".githooks").mkdir()
+        hook = fake_root / ".githooks" / "pre-commit"
+        hook.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8", newline="\n")
+        if os.name != "nt":
+            hook.chmod(0o755)
+        (fake_root / ".gitattributes").write_text(
+            ".githooks/pre-commit eol=lf\n.githooks/* eol=crlf\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        run_git_checked(["-C", str(fake_root), "add", ".githooks/pre-commit", ".gitattributes"], self.env)
+        run_git_checked(["-C", str(fake_root), "commit", "-qm", "seed"], self.env)
+        info_attrs = fake_root / ".git" / "info" / "attributes"
+        info_attrs.parent.mkdir(parents=True, exist_ok=True)
+        info_attrs.write_bytes(b".githooks/pre-commit eol=lf\n")
+
+        with mock.patch.object(sys.modules[__name__], "ROOT", fake_root):
+            case = PreCommitHookTests("test_linked_worktree_judges_its_own_index")
+            case.setUp()
+            try:
+                with self.assertRaises(AssertionError) as caught:
+                    case.test_linked_worktree_judges_its_own_index()
+                self.assertIn("crlf", str(caught.exception))
+            finally:
+                case.doCleanups()
+
+    def test_xdg_ignore_non_utf8_names_symlinks_and_damaged_git_are_handled(self):
+        base = self.repo.parent / "edge-cases"
+        xdg = base / "xdg"
+        (xdg / "git").mkdir(parents=True)
+        (xdg / "git" / "ignore").write_text(
+            ".gitattributes\n*.txt\n", encoding="utf-8", newline="\n"
+        )
+        env_xdg = {**self.env, "XDG_CONFIG_HOME": str(xdg)}
+
+        r1 = base / "r1"
+        r1.mkdir()
+        init_isolated_repo(r1, env_xdg)
+        (r1 / ".gitattributes").write_text(
+            ".githooks/pre-commit eol=lf\n", encoding="utf-8", newline="\n"
+        )
+        (r1 / "note.txt").write_text("hi\n", encoding="utf-8", newline="\n")
+        run_git_checked(["-C", str(r1), "add", ".gitattributes", "note.txt"], env_xdg)
+        self.assertEqual(
+            "lf",
+            effective_tracked_eol(r1, build_root_env(r1, base_env=env_xdg), clean_git_env(env_xdg)),
+        )
+
+        # Non-UTF-8 filename decoded via os.fsdecode instead of replacement char
+        if os.name != "nt":
+            bad_name = os.fsencode("docs/bad") + b"\xff.txt"
+            (r1 / "docs").mkdir()
+            with open(os.fsencode(str(r1)) + b"/" + bad_name, "wb") as handle:
+                handle.write(b"x\n")
+            run_git_checked([b"-C", os.fsencode(str(r1)), b"add", bad_name], env_xdg)
+            files = list_repo_files(r1, build_root_env(r1, base_env=env_xdg))
+            self.assertIn(os.fsdecode(bad_name), files)
+
+        # Conflicted nested docs/.gitattributes does not crash effective_tracked_eol
+        self.git("checkout", "-qb", "attr-side")
+        (self.repo / "docs" / ".gitattributes").write_text(
+            "* text=auto\n", encoding="utf-8", newline="\n"
+        )
+        self.git("add", "docs/.gitattributes")
+        self.git("commit", "-qm", "side")
+        self.git("checkout", "-q", "-")
+        (self.repo / "docs" / ".gitattributes").write_text(
+            "* -text\n", encoding="utf-8", newline="\n"
+        )
+        self.git("add", "docs/.gitattributes")
+        self.git("commit", "-qm", "main")
+        self.git("merge", "attr-side", code=1)
+        self.assertEqual(
+            "lf",
+            effective_tracked_eol(self.repo, build_root_env(self.repo, base_env=self.env), self.env),
+        )
+        self.git("merge", "--abort")
+
+        # Symlink in relative GIT_DIR is not collapsed lexically
+        if os.name != "nt":
+            sbase = base / "sym"
+            (sbase / "real" / "sub").mkdir(parents=True)
+            (sbase / "decoy.git").mkdir(parents=True)
+            init_isolated_repo(sbase / "decoy.git", self.env)
+            right_git = sbase / "real" / "right.git"
+            work = sbase / "work"
+            work.mkdir()
+            (work / "right.txt").write_text("r\n", encoding="utf-8", newline="\n")
+            env_right = {**self.env, "GIT_DIR": str(right_git), "GIT_WORK_TREE": str(work)}
+            init_isolated_repo(work, env_right)
+            run_git_checked(["-C", str(work), "add", "right.txt"], env_right)
+            (sbase / "link").symlink_to(sbase / "real" / "sub")
+            sym_env = build_root_env(
+                work,
+                base_env={**self.env, "GIT_DIR": "link/../right.git", "GIT_WORK_TREE": str(work)},
+                start_dir=sbase,
+            )
+            self.assertEqual(["right.txt"], list_repo_files(work, sym_env))
+
+        # Damaged own .git (no HEAD) inside outer repo does not fall through
+        outer = base / "outer-damaged"
+        inner = outer / "inner"
+        inner.mkdir(parents=True)
+        init_isolated_repo(outer, self.env)
+        (outer / "outer.txt").write_text("o\n", encoding="utf-8", newline="\n")
+        run_git_checked(["-C", str(outer), "add", "outer.txt"], self.env)
+        init_isolated_repo(inner, self.env)
+        (inner / ".git" / "HEAD").unlink()
+        with self.assertRaises(RuntimeError) as caught:
+            list_repo_files(inner, build_root_env(inner, base_env=self.env))
+        self.assertIn("exit code 128", str(caught.exception))
+        self.assertIn("fatal:", str(caught.exception))
 
 
 if __name__ == "__main__":
