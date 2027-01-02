@@ -73,6 +73,29 @@ def clean_git_env(base_env=None):
     return env
 
 
+def git_subcommand(args):
+    skip_next = False
+    for raw in args:
+        arg = os.fsdecode(raw)
+        if skip_next:
+            skip_next = False
+            continue
+        if arg in (
+            "-C",
+            "-c",
+            "--git-dir",
+            "--work-tree",
+            "--namespace",
+            "--config-env",
+        ):
+            skip_next = True
+            continue
+        if arg.startswith("-"):
+            continue
+        return arg
+    return os.fsdecode(args[0]) if args else "git"
+
+
 def run_git_checked(args, env, cwd=None):
     proc = subprocess.run(
         ["git", *args],
@@ -84,8 +107,9 @@ def run_git_checked(args, env, cwd=None):
         detail = proc.stderr.decode("utf-8", "replace").strip()
         if not detail:
             detail = proc.stdout.decode("utf-8", "replace").strip()
+        command = git_subcommand(args)
         raise RuntimeError(
-            f"git {args[0]} failed with exit code {proc.returncode}: {detail}"
+            f"git {command} failed with exit code {proc.returncode}: {detail}"
         )
     return proc.stdout
 
@@ -1240,7 +1264,7 @@ class PreCommitHookTests(unittest.TestCase):
                 bad_case = PreCommitHookTests("test_intent_to_add_file_is_not_judged")
                 with self.assertRaises(RuntimeError) as caught:
                     bad_case.setUp()
-                self.assertIn("exit code 128", str(caught.exception))
+                self.assertIn("git ls-files failed with exit code 128:", str(caught.exception))
                 self.assertIn("fatal:", str(caught.exception))
 
     def test_linked_worktree_check_rejects_overridden_eol_despite_info_attributes(self):
@@ -1357,7 +1381,7 @@ class PreCommitHookTests(unittest.TestCase):
         (inner / ".git" / "HEAD").unlink()
         with self.assertRaises(RuntimeError) as caught:
             list_repo_files(inner, build_root_env(inner, base_env=self.env))
-        self.assertIn("exit code 128", str(caught.exception))
+        self.assertIn("git ls-files failed with exit code 128:", str(caught.exception))
         self.assertIn("fatal:", str(caught.exception))
 
 
