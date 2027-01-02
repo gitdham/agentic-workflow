@@ -47,7 +47,7 @@ Give an existing OpenBot agent (such as the default assistant) `openbot/team.jso
 1. Call `openbot.read_agent` for each of the 6 agents and verify `title`, `description`, `provider`, `model`, `reasoningEffort`, `skills`, and `computerUse` match `team.json`.
 2. Confirm each agent's `AGENTS.md` has no remaining `<workspace>` placeholders.
 3. Run `rtk proxy python checks/run.py` in `<workspace>` and confirm exit code `0`.
-4. Confirm the pre-commit hook blocks a bad commit in `<workspace>` (works on both Linux and Windows shells because `python` is on `PATH`):
+4. Confirm the pre-commit hook blocks a bad commit in `<workspace>` (works on Linux and Windows shells; start with a clean `git status`):
    - Create and stage a file that fails the workspace hygiene check, then try to commit it:
      ```sh
      python -c "open('INBOX.md', 'w').close()"
@@ -55,10 +55,14 @@ Give an existing OpenBot agent (such as the default assistant) `openbot/team.jso
      git commit -m "test pre-commit hook"
      ```
    - You should see the commit fail (non-zero exit) and print `commit blocked: fix the failing workspace checks above.` with no new commit created.
-   - Clean up after the blocked commit:
+   - If the hook did not run and the commit went through, undo that test commit first without discarding any other work:
+     ```sh
+     git reset --soft HEAD~1
+     ```
+   - In both cases (blocked or undone), unstage and delete `INBOX.md`:
      ```sh
      git reset HEAD -- INBOX.md
      python -c "import os; os.remove('INBOX.md')"
      ```
-   - If the hook did not run and the commit went through, undo that test commit with `git reset --hard HEAD~1` (which also removes `INBOX.md`), then re-run `git config core.hooksPath .githooks` and repeat this check.
+   - If the commit had gone through, re-run `git config core.hooksPath .githooks` and repeat this check.
    - Run `git status --porcelain` and confirm it prints nothing.
