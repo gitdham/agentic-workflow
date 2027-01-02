@@ -13,7 +13,7 @@ Portable definition of the 6-agent OpenBot workspace team (`Main`, `Planner`, `W
 1. Clone this repository to your local workspace path (referred to below as `<workspace>`).
 2. Install and start OpenBot on the target machine, with the providers listed in `team.json` (`antigravity`, `claude`, `codex`, `deepseek`) connected.
 3. Ensure `rtk` and `python` are available on `PATH`, and confirm `python checks/run.py` passes in `<workspace>`.
-4. Enable the repository's pre-commit hook in `<workspace>` (this Git setting is local to each clone, so it does not travel with the repository):
+4. Enable the repository's pre-commit hook in `<workspace>` so that every commit runs the workspace checks (this Git setting is local to each clone, so it does not travel with the repository):
    ```sh
    git config core.hooksPath .githooks
    ```
@@ -47,22 +47,23 @@ Give an existing OpenBot agent (such as the default assistant) `openbot/team.jso
 1. Call `openbot.read_agent` for each of the 6 agents and verify `title`, `description`, `provider`, `model`, `reasoningEffort`, `skills`, and `computerUse` match `team.json`.
 2. Confirm each agent's `AGENTS.md` has no remaining `<workspace>` placeholders.
 3. Run `rtk proxy python checks/run.py` in `<workspace>` and confirm exit code `0`.
-4. Confirm the pre-commit hook blocks a bad commit in `<workspace>` (works on Linux and Windows shells; start with a clean `git status`):
+4. Confirm the pre-commit hook blocks a bad commit in `<workspace>` (works in Linux and Windows shells; start with a clean `git status`):
    - Create and stage a file that fails the workspace hygiene check, then try to commit it:
      ```sh
      python -c "open('INBOX.md', 'w').close()"
      git add INBOX.md
      git commit -m "test pre-commit hook"
      ```
-   - You should see the commit fail (non-zero exit) and print `commit blocked: fix the failing workspace checks above.` with no new commit created.
+   - You should see the commit fail (non-zero exit) and print both ``FAIL hygiene: `INBOX.md` exists;`` and `commit blocked: fix the failing workspace checks above.` with no new commit created.
+   - If `commit blocked` appears without the `FAIL hygiene` line, the checks did not run (for example, `python` was not found); fix the error printed above `commit blocked` before repeating this check.
    - If the hook did not run and the commit went through, undo that test commit first without discarding any other work:
      ```sh
      git reset --soft HEAD~1
      ```
-   - In both cases (blocked or undone), unstage and delete `INBOX.md`:
+   - In all cases, unstage and delete `INBOX.md`:
      ```sh
      git reset HEAD -- INBOX.md
      python -c "import os; os.remove('INBOX.md')"
      ```
-   - If the commit had gone through, re-run `git config core.hooksPath .githooks` and repeat this check.
    - Run `git status --porcelain` and confirm it prints nothing.
+   - If the commit had gone through, re-run `git config core.hooksPath .githooks` and repeat this check; if the `FAIL hygiene` line was missing, repeat this check after fixing the error above `commit blocked`.
