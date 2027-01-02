@@ -779,6 +779,8 @@ class PreCommitHookTests(unittest.TestCase):
         self.git("config", "core.excludesFile", os.devnull)
         self.git("config", "core.autocrlf", "true")
         self.git("add", "-A")
+        if (self.repo / ".githooks" / "pre-commit").is_file():
+            self.git("update-index", "--chmod=+x", ".githooks/pre-commit")
         self.git("commit", "-qm", "base")
         self.git("config", "core.hooksPath", ".githooks")
 
