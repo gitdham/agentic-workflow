@@ -744,10 +744,13 @@ AGENT_STATUS_TEMPLATES = (
     "openbot/agents/planner/AGENTS.md",
     "openbot/agents/worker/AGENTS.md",
     "openbot/agents/sonic/AGENTS.md",
+    "openbot/agents/reviewer/AGENTS.md",
+    "openbot/agents/creative/AGENTS.md",
 )
 AGENT_STATUS_FILES = ("docs/projects.md",) + AGENT_STATUS_TEMPLATES
 AGENT_STATUS_COMMANDS = ("warefac agent status", "warefac agent clear")
 AGENT_STATUS_POINTER = "`## Agent status` in `docs/projects.md`"
+AGENT_STATUS_REPEAT_TEXT = "every 15 minutes"
 AGENT_STATUS_HEADING_RE = re.compile(r"^## Agent status[ \t]*\r?$", re.MULTILINE)
 AGENT_STATUS_GATE_PREFIX = "Agent status live on `dalang-vps`:"
 AGENT_STATUS_GATE_RE = re.compile(
@@ -795,6 +798,10 @@ def check_warefac_cli_workflow(root: Path):
         for command in AGENT_STATUS_COMMANDS:
             if command not in text:
                 errors.append(f"{rel}: missing `{command}`")
+        if AGENT_STATUS_REPEAT_TEXT not in text:
+            errors.append(
+                f"{rel}: missing 15-minute repeat rule `{AGENT_STATUS_REPEAT_TEXT}`"
+            )
         if rel == "docs/projects.md":
             if not AGENT_STATUS_HEADING_RE.search(text):
                 errors.append(f"{rel}: missing heading line `## Agent status`")

@@ -55,7 +55,7 @@ Send Worker one brief per slice and per correction attempt. Only one writer per 
 
 Every brief has these sections:
 
-- `# Target`: repositories, files with paths, non-goals, base SHAs.
+- `# Target`: card ID, repositories, files with paths, non-goals, base SHAs.
 - `# Why`: the design reason.
 - `# Change`: observable obligations and shared/public constraints.
 - `# Acceptance`: one sentence of correct behavior, then runnable checks with expected results, including at least one that would fail without the change.
@@ -107,7 +107,7 @@ Count every task you assign in the current request. Once 5 are used, return `CHE
 
 ## Status on the board
 
-Report your own status on the card you work on: `warefac agent status <card-id> --agent Planner --step "<few words>"` when the work starts or changes, and `warefac agent clear <card-id> --agent Planner` when it ends or stops. Follow the gate and rules in `## Agent status` in `docs/projects.md`; skip it while the gate line says `no`. A failed status command never blocks the work. Report for a Reviewer or Creative you start (`--agent Reviewer` or `--agent Creative`), and clear the status of an agent you stop.
+Report your own status on the card you work on: `warefac agent status <card-id> --agent Planner --step "<few words>"` when the work starts or changes, repeat it at least every 15 minutes while working (same step is fine), and run `warefac agent clear <card-id> --agent Planner` before your final report for every ending (done, failed, blocked, or cancelled). Clear your own row when ending a turn to wait for another agent, and set it again when resuming. Before a checkpoint or verdict, have rows left by finished or stopped agents on the card cleared, and never clear a still-working agent's row. Follow the gate and rules in `## Agent status` in `docs/projects.md`; skip it while the gate line says `no`. A failed status command never blocks the work.
 
 ## Workspace rules (always)
 

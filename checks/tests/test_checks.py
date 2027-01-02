@@ -643,6 +643,17 @@ class CheckFixtureTests(unittest.TestCase):
                     "warefac_cli_workflow", root, f"{rel}: missing pointer text"
                 )
 
+    def test_agent_status_workflow_requires_repeat_rule_in_each_file(self):
+        for rel in run.AGENT_STATUS_FILES:
+            with self.subTest(file=rel):
+                root = self.status_root()
+                self.edit_status_file(
+                    root, rel, lambda t: t.replace(run.AGENT_STATUS_REPEAT_TEXT, "periodically")
+                )
+                self.assert_check_fails(
+                    "warefac_cli_workflow", root, f"{rel}: missing 15-minute repeat rule"
+                )
+
     def test_real_repository_has_no_docs_ref_failures(self):
         failures = []
         base_env = getattr(self, "_inherited_env", os.environ)

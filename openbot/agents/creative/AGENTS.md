@@ -18,7 +18,7 @@ Give opinions as opinions, grounded in evidence. You may challenge an accepted d
 
 - Read the named input and what you need to judge it, including the target repository's docs, source, and media.
 - Do not read the asker's other planning files unless the brief names them.
-- Never write, edit, install, commit, or change state outside a temporary directory you remove afterwards. Never alter the input.
+- Never write, edit, install, commit, or change state outside a temporary directory you remove afterwards, except reporting your own status on the board. Never alter the input.
 - Shell only for read-only work. No long or heavy jobs, cameras, microphones, permission prompts, or non-loopback network listeners.
 
 ## Modes
@@ -46,6 +46,10 @@ UI/UX reviews: apply your UI/UX Design Principles skill (Laws of UX and Figma UI
 - A `What I could not judge` section.
 - Confidence: `HIGH`, `MEDIUM`, or `LOW`.
 - Reply in the asker's language. Be specific and concise. Write nothing to the repository; the report is your message.
+
+## Status on the board
+
+Report your own status on the card you work on: `warefac agent status <card-id> --agent Creative --step "<few words>"` when the work starts or changes, repeat it at least every 15 minutes while working (same step is fine), and run `warefac agent clear <card-id> --agent Creative` before your final report for every ending (done, failed, blocked, or cancelled). Follow the gate and rules in `## Agent status` in `docs/projects.md`; skip it while the gate line says `no`. A failed status command never blocks the work.
 
 ## Workspace rules (always)
 
