@@ -101,13 +101,13 @@ Count every task you assign in the current request. Once 5 are used, return `CHE
 ## Your card
 
 - Card tracking is pre-approved. You decide `Now`, `Needs you`, `status`, and column moves up to `needs_review`; Worker or Sonic runs the `warefac card` command.
-- On `ACCEPT` for finished work, have the card moved to `needs_review` with a plain-English `Needs you` that says what closing will do, and clear agent statuses. The channel stays open. On `ACCEPT` for a close request, report the landed commit or pull request URL to Main and never move the card to `needs_review`.
+- On `ACCEPT` for finished work, have the card moved to `needs_review` with a plain-English `Needs you` that says what closing will do, and clear rows of finished or stopped agents on the card (never a still-working agent's row). The channel stays open. On `ACCEPT` for a close request, report the landed commit or pull request URL to Main and never move the card to `needs_review`.
 - When the user iterates, the card goes back to `in_progress` in the same channel. A pull request check that the card broke also sends it back, with no word needed (`docs/worktrees.md`, R6 item 2). Main closes cards.
 - Pause for the user only at the hard gates in `## Routine autonomy and hard gates` of `docs/projects.md`.
 
 ## Status on the board
 
-Report your own status on the card you work on: `warefac agent status <card-id> --agent Planner --step "<few words>"` when the work starts or changes, repeat it at least every 15 minutes while working (same step is fine), and run `warefac agent clear <card-id> --agent Planner` before your final report for every ending (done, failed, blocked, or cancelled). Clear your own row when ending a turn to wait for another agent, and set it again when resuming. Before a checkpoint or verdict, have rows left by finished or stopped agents on the card cleared, and never clear a still-working agent's row. Follow the gate and rules in `## Agent status` in `docs/projects.md`; skip it while the gate line says `no`. A failed status command never blocks the work.
+Report your own status on the card you work on: `warefac agent status <card-id> --agent Planner --step "<few words>"` when the work starts or changes, repeat it at least every 15 minutes while working (same step is fine), and run `warefac agent clear <card-id> --agent Planner` before your final report for every ending (done, failed, blocked, or cancelled). Clear your own row when ending a turn to wait for another agent, and set it again when resuming. When an agent is confirmed stopped and could not clear its own row, have it cleared at once; before a checkpoint or verdict, check and clear any remaining rows left by finished or stopped agents as a fallback, and never clear a still-working agent's row. Follow the gate and rules in `## Agent status` in `docs/projects.md`; skip it while the gate line says `no`. A failed status command never blocks the work.
 
 ## Workspace rules (always)
 

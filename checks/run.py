@@ -750,12 +750,29 @@ AGENT_STATUS_TEMPLATES = (
 AGENT_STATUS_FILES = ("docs/projects.md",) + AGENT_STATUS_TEMPLATES
 AGENT_STATUS_COMMANDS = ("warefac agent status", "warefac agent clear")
 AGENT_STATUS_POINTER = "`## Agent status` in `docs/projects.md`"
-AGENT_STATUS_REPEAT_TEXT = "every 15 minutes"
 AGENT_STATUS_HEADING_RE = re.compile(r"^## Agent status[ \t]*\r?$", re.MULTILINE)
 AGENT_STATUS_GATE_PREFIX = "Agent status live on `dalang-vps`:"
 AGENT_STATUS_GATE_RE = re.compile(
     r"^Agent status live on `dalang-vps`: (?:yes|no)[ \t]*$", re.MULTILINE
 )
+AGENT_STATUS_SECTION_HEADINGS = {
+    "docs/projects.md": "Agent status",
+}
+AGENT_STATUS_ROLE_SECTION_HEADING = "Status on the board"
+AGENT_STATUS_REPEAT_PHRASES = {
+    "docs/projects.md": "repeat `warefac agent status` at least every 15 minutes",
+}
+AGENT_STATUS_ROLE_REPEAT_PHRASE = "repeat it at least every 15 minutes"
+
+
+def extract_h2_section(text: str, heading: str) -> str | None:
+    """Return the markdown section under `## <heading>` up to the next `## ` heading, or None."""
+    match = re.search(rf"^## {re.escape(heading)}[ \t]*\r?$", text, re.MULTILINE)
+    if not match:
+        return None
+    rest = text[match.end() :]
+    next_heading = re.search(r"^## [^\n]*$", rest, re.MULTILINE)
+    return rest[: next_heading.start()] if next_heading else rest
 
 
 def check_warefac_cli_workflow(root: Path):
@@ -798,9 +815,19 @@ def check_warefac_cli_workflow(root: Path):
         for command in AGENT_STATUS_COMMANDS:
             if command not in text:
                 errors.append(f"{rel}: missing `{command}`")
-        if AGENT_STATUS_REPEAT_TEXT not in text:
+        section_heading = AGENT_STATUS_SECTION_HEADINGS.get(
+            rel, AGENT_STATUS_ROLE_SECTION_HEADING
+        )
+        repeat_phrase = AGENT_STATUS_REPEAT_PHRASES.get(
+            rel, AGENT_STATUS_ROLE_REPEAT_PHRASE
+        )
+        section = extract_h2_section(text, section_heading)
+        if section is None:
+            if rel != "docs/projects.md":
+                errors.append(f"{rel}: missing heading line `## {section_heading}`")
+        elif repeat_phrase not in section:
             errors.append(
-                f"{rel}: missing 15-minute repeat rule `{AGENT_STATUS_REPEAT_TEXT}`"
+                f"{rel}: missing 15-minute repeat rule `{repeat_phrase}` in `## {section_heading}`"
             )
         if rel == "docs/projects.md":
             if not AGENT_STATUS_HEADING_RE.search(text):
