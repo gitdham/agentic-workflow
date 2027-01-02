@@ -488,10 +488,8 @@ class PreCommitHookTests(unittest.TestCase):
             self.repo / ".githooks/pre-commit",
         )
         self.git("init", "-q")
-        self.append(".git/info/attributes", b".githooks/pre-commit eol=lf\n")
         self.git("config", "core.autocrlf", "true")
         self.git("add", "-A")
-        self.git("update-index", "--chmod=+x", ".githooks/pre-commit")
         self.git("commit", "-qm", "base")
         self.git("config", "core.hooksPath", ".githooks")
 
@@ -588,6 +586,17 @@ class PreCommitHookTests(unittest.TestCase):
     def test_linked_worktree_judges_its_own_index(self):
         linked = self.repo.parent / "linked"
         self.git("worktree", "add", "-q", "--detach", str(linked))
+        hook = linked / ".githooks" / "pre-commit"
+        self.assertNotIn(
+            b"\r\n",
+            hook.read_bytes(),
+            ".githooks/pre-commit in linked worktree has CRLF line endings",
+        )
+        if os.name != "nt":
+            self.assertTrue(
+                os.access(hook, os.X_OK),
+                ".githooks/pre-commit in linked worktree is not executable",
+            )
         self.append("AGENTS.md", self.BAD_DATE)
         self.git("add", "AGENTS.md")
         self.run_hook(0, cwd=linked)
