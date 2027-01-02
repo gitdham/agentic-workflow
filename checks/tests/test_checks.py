@@ -620,9 +620,10 @@ class CheckFixtureTests(unittest.TestCase):
 
     def test_real_repository_has_no_docs_ref_failures(self):
         failures = []
+        base_env = getattr(self, "_inherited_env", os.environ)
         with mock.patch.dict(
             os.environ,
-            build_root_env(ROOT, base_env=self._inherited_env),
+            build_root_env(ROOT, base_env=base_env),
             clear=True,
         ):
             for name, check in run.CHECKS:
@@ -639,11 +640,7 @@ class CheckFixtureTests(unittest.TestCase):
             os.environ, {"GIT_DIR": str(self.temp_root() / "missing.git")}
         ):
             case = CheckFixtureTests("test_real_repository_has_no_docs_ref_failures")
-            case.setUp()
-            try:
-                case.test_real_repository_has_no_docs_ref_failures()
-            finally:
-                case.doCleanups()
+            case.test_real_repository_has_no_docs_ref_failures()
 
     def test_fixture_git_helpers_ignore_inherited_git_variables(self):
         other = self.temp_root()
