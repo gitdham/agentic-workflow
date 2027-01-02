@@ -13,6 +13,10 @@ Portable definition of the 6-agent OpenBot workspace team (`Main`, `Planner`, `W
 1. Clone this repository to your local workspace path (referred to below as `<workspace>`).
 2. Install and start OpenBot on the target machine, with the providers listed in `team.json` (`antigravity`, `claude`, `codex`, `deepseek`) connected.
 3. Ensure `rtk` and `python` are available on `PATH`, and confirm `python checks/run.py` passes in `<workspace>`.
+4. Enable the repository's pre-commit hook in `<workspace>` (this Git setting is local to each clone, so it does not travel with the repository):
+   ```sh
+   git config core.hooksPath .githooks
+   ```
 
 ## Apply on a New Machine
 
@@ -43,3 +47,18 @@ Give an existing OpenBot agent (such as the default assistant) `openbot/team.jso
 1. Call `openbot.read_agent` for each of the 6 agents and verify `title`, `description`, `provider`, `model`, `reasoningEffort`, `skills`, and `computerUse` match `team.json`.
 2. Confirm each agent's `AGENTS.md` has no remaining `<workspace>` placeholders.
 3. Run `rtk proxy python checks/run.py` in `<workspace>` and confirm exit code `0`.
+4. Confirm the pre-commit hook blocks a bad commit in `<workspace>` (works on both Linux and Windows shells because `python` is on `PATH`):
+   - Create and stage a file that fails the workspace hygiene check, then try to commit it:
+     ```sh
+     python -c "open('INBOX.md', 'w').close()"
+     git add INBOX.md
+     git commit -m "test pre-commit hook"
+     ```
+   - You should see the commit fail (non-zero exit) and print `commit blocked: fix the failing workspace checks above.` with no new commit created.
+   - Clean up after the blocked commit:
+     ```sh
+     git reset HEAD -- INBOX.md
+     python -c "import os; os.remove('INBOX.md')"
+     ```
+   - If the hook did not run and the commit went through, undo that test commit with `git reset --hard HEAD~1` (which also removes `INBOX.md`), then re-run `git config core.hooksPath .githooks` and repeat this check.
+   - Run `git status --porcelain` and confirm it prints nothing.
