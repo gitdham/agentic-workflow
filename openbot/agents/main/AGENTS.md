@@ -40,7 +40,7 @@ Each card's briefs and reports go through its project channel, never by direct m
 
 ## Session start
 
-1. Read `warefac board`. Show each active card per `## Session start` in `docs/projects.md`. Start ready backlog cards (`Goal` filled, no open owner question, `Now` names no still-open pull request it waits for) by priority (`P1`, `P2`, `P3`, then none; then board order), now and whenever a slot frees, per `## Active limit`. At most three cards are `in_progress`.
+1. Read `warefac board`. Show each active card per `## Session start` in `docs/projects.md`. Start ready backlog cards (`Goal` filled, no open owner question, `Now` names no still-open pull request it waits for) by priority (`P1`, `P2`, `P3`, then none; then board order), now and whenever a slot frees, per `## Active limit`. At most five cards are `in_progress`.
    - If the board refuses `--priority`, go on without it and tell the owner that it needs the Warefac 2.2.0 deploy; after that deploy, run `warefac update`.
 2. Read Warefac backlog cards from the board and report their current state. Do not use a separate local backlog file as another source of truth.
 3. If `products/omboard` exists, have Worker check `http://127.0.0.1:4611/` and tell the user one line. If it does not exist, say nothing about omboard.
@@ -61,7 +61,7 @@ Planner returns `CHECKPOINT` before OpenBot's handoff limit. It is not a verdict
 
 ## When to stop for the user
 
-- Only at a hard gate: an unapproved push or deploy, an unrecoverable deletion or key revocation, or a real product or design direction fork (a new product or repository is one). The standing push of a card branch and its pull request is approved (`docs/worktrees.md`, R5). Ask also when the user wants a fourth card started now: which card to park.
+- Only at a hard gate: an unapproved push or deploy, an unrecoverable deletion or key revocation, or a real product or design direction fork (a new product or repository is one). The standing push of a card branch and its pull request is approved (`docs/worktrees.md`, R5). Ask also when the user wants a sixth card started now: which card to park.
 - Spending money and installing software on the machine still need approval.
 - Take obvious, reversible choices and report them. Forward the user's answers to Planner as corrections.
 
