@@ -460,7 +460,8 @@ class PreCommitHookTests(unittest.TestCase):
         self.repo = base / "repo"
         self.scratch = base / "scratch"
         self.scratch.mkdir()
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.root_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env = dict(self.root_env)
         self.env.update(
             TMP=str(self.scratch),
             TEMP=str(self.scratch),
@@ -468,6 +469,7 @@ class PreCommitHookTests(unittest.TestCase):
             OPENBOT_ROOT=str(base / "no-openbot"),
             GIT_CONFIG_GLOBAL=os.devnull,
             GIT_CONFIG_NOSYSTEM="1",
+            GIT_ATTR_NOSYSTEM="1",
             GIT_AUTHOR_NAME="t",
             GIT_AUTHOR_EMAIL="t@example.invalid",
             GIT_COMMITTER_NAME="t",
@@ -476,6 +478,7 @@ class PreCommitHookTests(unittest.TestCase):
         listed = subprocess.run(
             ["git", "-C", str(ROOT), "ls-files", "-z", "--cached", "--others",
              "--exclude-standard"],
+            env=self.root_env,
             check=True,
             capture_output=True,
         ).stdout.decode("utf-8")
@@ -494,11 +497,11 @@ class PreCommitHookTests(unittest.TestCase):
         self.git("commit", "-qm", "base")
         self.git("config", "core.hooksPath", ".githooks")
 
-    def git(self, *args, cwd=None, code=0):
+    def git(self, *args, cwd=None, code=0, env=None):
         proc = subprocess.run(
             ["git", *args],
             cwd=cwd or self.repo,
-            env=self.env,
+            env=self.env if env is None else env,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -585,12 +588,27 @@ class PreCommitHookTests(unittest.TestCase):
         self.assertIn("`INBOX.md` exists", self.run_hook(1))
 
     def test_linked_worktree_judges_its_own_index(self):
-        entry = self.git("ls-files", "-s", ".githooks/pre-commit", cwd=ROOT).strip()
+        entry = self.git(
+            "ls-files", "-s", ".githooks/pre-commit", cwd=ROOT, env=self.root_env
+        ).strip()
         mode = entry.split()[0] if entry else ""
         self.assertEqual(
             "100755",
             mode,
             f".githooks/pre-commit recorded mode in index is {mode!r}, expected '100755'",
+        )
+        attr_entry = self.git(
+            "ls-files", "-s", "--", ".gitattributes", cwd=ROOT, env=self.root_env
+        ).strip()
+        attrs = (
+            self.git("show", ":.gitattributes", cwd=ROOT, env=self.root_env)
+            if attr_entry
+            else ""
+        )
+        self.assertIn(
+            ".githooks/pre-commit eol=lf",
+            [line.strip() for line in attrs.splitlines()],
+            ".gitattributes in index is missing recorded rule '.githooks/pre-commit eol=lf'",
         )
         linked = self.repo.parent / "linked"
         self.git("worktree", "add", "-q", "--detach", str(linked))
