@@ -50,11 +50,11 @@ Moving a card to `needs_review` also requires `--needs-you <text>`.
 
 - A backlog card is ready when `Goal` is filled and `Needs you` holds no open owner question (blank or `nothing`). A blank `Why` or `Done when` does not hold it back. A card whose `Now` names a pull request it waits for is not ready until that pull request is merged or closed. Main starts ready cards at session start and whenever a slot frees, without asking.
 - Main starts ready backlog cards by priority: `P1`, then `P2`, then `P3`, then cards with no priority. Within the same priority, it follows board order, the order in which `warefac board` lists them.
-- Priority does not make a card ready, does not stop or park running work, and does not raise the three-card limit. A card whose area overlaps another open card in its repository still waits (`docs/worktrees.md`); Main then takes the next card in this order.
+- Priority does not make a card ready, does not stop or park running work, and does not raise the five-card limit. A card whose area overlaps another open card in its repository still waits (`docs/worktrees.md`); Main then takes the next card in this order.
 - The owner sets priority. No agent invents one, and no card takes it from another card; an agent writes a priority only when the owner states it.
 - When Main starts a ready card, it derives plain `Why` and `Done when` from `Goal` for the blank fields only. Filled values stay as they are. Main has the derived values written with `warefac card update` as part of moving the card to `in_progress` (`card move` cannot set these fields). Main shows the `Goal`, `Why`, and `Done when` lines in its reply.
-- At most three cards are in `in_progress` across the workspace. `needs_review` does not count.
-- When all three slots are full, new work waits in `backlog`. Main asks which card to park only if the owner wants a fourth started now.
+- At most five cards are in `in_progress` across the workspace. `needs_review` does not count.
+- When all five slots are full, new work waits in `backlog`. Main asks which card to park only if the owner wants a sixth started now.
 - A parked card is paused and gets no agent work. Its held question stays in `Needs you` and is surfaced when the card resumes.
 - Each card changes a repository in its own worktree; only one writer owns a working tree at a time. Planner's disjoint-area check decides whether a card waits (`docs/worktrees.md`, R1 and R2). Another writer in the repository is not a reason to wait.
 - Uncommitted work under review stays intact; see `docs/worktrees.md`, R1 item 4.
