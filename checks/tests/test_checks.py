@@ -488,6 +488,7 @@ class PreCommitHookTests(unittest.TestCase):
             self.repo / ".githooks/pre-commit",
         )
         self.git("init", "-q")
+        self.git("config", "core.attributesFile", os.devnull)
         self.git("config", "core.autocrlf", "true")
         self.git("add", "-A")
         self.git("commit", "-qm", "base")
@@ -584,6 +585,13 @@ class PreCommitHookTests(unittest.TestCase):
         self.assertIn("`INBOX.md` exists", self.run_hook(1))
 
     def test_linked_worktree_judges_its_own_index(self):
+        entry = self.git("ls-files", "-s", ".githooks/pre-commit", cwd=ROOT).strip()
+        mode = entry.split()[0] if entry else ""
+        self.assertEqual(
+            "100755",
+            mode,
+            f".githooks/pre-commit recorded mode in index is {mode!r}, expected '100755'",
+        )
         linked = self.repo.parent / "linked"
         self.git("worktree", "add", "-q", "--detach", str(linked))
         hook = linked / ".githooks" / "pre-commit"
