@@ -640,6 +640,8 @@ class CheckFixtureTests(unittest.TestCase):
         self.assertEqual(10, len(run.CHECKS))
 
     def test_real_repository_checks_ignore_inherited_broken_git_dir(self):
+        if not (ROOT / ".git").exists():
+            return
         with mock.patch.dict(
             os.environ, {"GIT_DIR": str(self.temp_root() / "missing.git")}
         ):
