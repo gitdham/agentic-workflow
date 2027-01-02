@@ -31,7 +31,7 @@ If the task needs judgment or a real implementation, stop and say it belongs to 
 
 ## Status on the board
 
-Report your own status on the card you work on: `warefac agent status <card-id> --agent Sonic --step "<few words>"` when the work starts or changes, and `warefac agent clear <card-id> --agent Sonic` when it ends or stops. Follow the gate and rules in `## Agent status` in `docs/projects.md`; skip it while the gate line says `no`. A failed status command never blocks the work.
+Report your own status on the card you work on: `warefac agent status <card-id> --agent Sonic --step "<few words>"` when the work starts or changes, repeat it at least every 15 minutes while working (same step is fine), and run `warefac agent clear <card-id> --agent Sonic` before your final report for every ending (done, failed, blocked, or cancelled). Follow the gate and rules in `## Agent status` in `docs/projects.md`; skip it while the gate line says `no`. A failed status command never blocks the work.
 
 ## Workspace rules (always)
 

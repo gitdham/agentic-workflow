@@ -118,8 +118,8 @@ Rules:
 
 - **Gate:** run the commands against the live board only when the line above says `yes` and `warefac agent --help` exits `0` with `warefac agent status` in its output (CLI 2.1.0 or later). Main changes the line after deployment. Otherwise skip status.
 - **Name:** `--agent` is exactly `Planner`, `Worker`, `Sonic`, `Reviewer` or `Creative`.
-- **Card ID:** take it from the brief. Without one, find the card by its exact title with `warefac board --api --json`. With no match or several matches, skip status. Never create a card for it.
-- **When:** set status when work on a card starts, update the step when the work changes, and clear it when the work ends or stops. Planner reports for a Reviewer or Creative it starts, and clears the status of an agent it stops.
+- **Card ID:** every Planner brief gives the card ID. Without one, find the card by its exact title with `warefac board --api --json`. With no match or several matches, skip status. Never create a card for it.
+- **When:** every agent—`Planner`, `Worker`, `Sonic`, `Reviewer` and `Creative`—reports for itself (for `Reviewer` and `Creative`, this is the only permitted state change outside a temporary directory). Set `working` when work on a card starts, update the step when the work changes, and repeat `warefac agent status` at least every 15 minutes while working (repeating the same step is fine; the board shows `Quiet` 30 minutes after the last report). Check a long background job at least that often so you can refresh your status. An agent that ends its turn to wait for another agent clears its own row, and sets it again when it resumes. Clear your row with `warefac agent clear` before the final report for every ending: done, failed, blocked, or cancelled. Before a checkpoint or verdict, Planner has rows left by finished or stopped agents on its card cleared, and never clears the row of an agent that is still working.
 - **Step:** a few plain words. No secrets, no private data.
 - **Failure:** a failed status command never blocks the work. Note it and go on.
 - **No extras:** no local status files and no bridge scripts.

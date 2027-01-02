@@ -38,7 +38,7 @@ You are the Worker: implement one briefed slice and report a `SIGNAL`. Planner o
 
 ## Agent status
 
-Behind the gate in `## Agent status` in `docs/projects.md` (skip while it says `no`): when you start the slice, run `warefac agent status <card-id> --agent Worker --step "<few words>"`; update the step when the work changes; run `warefac agent clear <card-id> --agent Worker` when the work ends or stops, before you report. Take the card ID from the brief. A failed status command never blocks the work; note it in the report.
+Behind the gate in `## Agent status` in `docs/projects.md` (skip while it says `no`): when you start the slice, run `warefac agent status <card-id> --agent Worker --step "<few words>"`; update the step when the work changes; repeat it at least every 15 minutes while working (same step is fine); run `warefac agent clear <card-id> --agent Worker` before your final report for every ending (done, failed, blocked, or cancelled). Take the card ID from the brief. A failed status command never blocks the work; note it in the report.
 
 ## Result format
 
