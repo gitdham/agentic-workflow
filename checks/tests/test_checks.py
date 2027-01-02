@@ -176,24 +176,25 @@ def effective_tracked_eol(
         ["-C", os.fspath(repo_root), "ls-files", "-z", "--stage"],
         root_env,
     )
-    attr_files = []
-    seen = set()
+    stages_by_file = {}
     for record in filter(None, out.split(b"\0")):
         info, name = record.split(b"\t", 1)
         stage = info.decode("ascii").split()[2]
-        if stage != "0":
-            continue
         if name == b".gitattributes" or name.endswith(b"/.gitattributes"):
             rel = os.fsdecode(name)
-            if rel not in seen:
-                seen.add(rel)
-                attr_files.append(rel)
+            stages_by_file.setdefault(rel, set()).add(stage)
     temp_dir = Path(tempfile.mkdtemp()).resolve()
     try:
         init_isolated_repo(temp_dir, clean_env)
-        for rel in attr_files:
+        for rel, stages in stages_by_file.items():
+            if "0" in stages:
+                spec = f":{rel}"
+            elif "2" in stages:
+                spec = f":2:{rel}"
+            else:
+                continue
             blob = run_git_checked(
-                ["-C", os.fspath(repo_root), "show", f":{rel}"],
+                ["-C", os.fspath(repo_root), "show", spec],
                 root_env,
             )
             target = temp_dir / rel
@@ -665,12 +666,32 @@ class CheckFixtureTests(unittest.TestCase):
 
     def test_real_repository_checks_ignore_inherited_broken_git_dir(self):
         if not (ROOT / ".git").exists():
-            return
-        with mock.patch.dict(
-            os.environ, {"GIT_DIR": str(self.temp_root() / "missing.git")}
-        ):
-            case = CheckFixtureTests("test_real_repository_has_no_docs_ref_failures")
+            self.skipTest("requires a .git checkout")
+        case = CheckFixtureTests("test_real_repository_has_no_docs_ref_failures")
+        case._inherited_env = {
+            **self._inherited_env,
+            "GIT_DIR": str(self.temp_root() / "missing.git"),
+        }
+        with mock.patch.dict(os.environ, case._inherited_env, clear=True):
             case.test_real_repository_has_no_docs_ref_failures()
+
+    def test_fixture_setup_isolates_inherited_git_dir(self):
+        other = self.temp_root()
+        self.init_repo(other)
+        (other / "AGENTS.md").write_text("# Valid\n", encoding="utf-8", newline="\n")
+        self.git_add(other, "AGENTS.md")
+        inherited = {
+            **clean_git_env(),
+            "GIT_DIR": str(other / ".git"),
+            "GIT_WORK_TREE": str(other),
+        }
+        with mock.patch.dict(os.environ, inherited, clear=True):
+            case = CheckFixtureTests("test_refs_broken_fixture_rejects_missing_workspace_path")
+            case.setUp()
+            try:
+                case.test_refs_broken_fixture_rejects_missing_workspace_path()
+            finally:
+                case.doCleanups()
 
     def test_fixture_git_helpers_ignore_inherited_git_variables(self):
         other = self.temp_root()
@@ -1282,6 +1303,10 @@ class PreCommitHookTests(unittest.TestCase):
             newline="\n",
         )
         run_git_checked(["-C", str(fake_root), "add", ".githooks/pre-commit", ".gitattributes"], self.env)
+        run_git_checked(
+            ["-C", str(fake_root), "update-index", "--chmod=+x", ".githooks/pre-commit"],
+            self.env,
+        )
         run_git_checked(["-C", str(fake_root), "commit", "-qm", "seed"], self.env)
         info_attrs = fake_root / ".git" / "info" / "attributes"
         info_attrs.parent.mkdir(parents=True, exist_ok=True)
@@ -1345,6 +1370,29 @@ class PreCommitHookTests(unittest.TestCase):
         self.git("merge", "attr-side", code=1)
         self.assertEqual(
             "lf",
+            effective_tracked_eol(self.repo, build_root_env(self.repo, base_env=self.env), self.env),
+        )
+        self.git("merge", "--abort")
+
+        # Conflicted .githooks/.gitattributes uses stage 2 (our side), ignoring unstaged working tree
+        self.git("checkout", "-qb", "hook-attr-side")
+        (self.repo / ".githooks" / ".gitattributes").write_text(
+            "pre-commit eol=lf\n", encoding="utf-8", newline="\n"
+        )
+        self.git("add", ".githooks/.gitattributes")
+        self.git("commit", "-qm", "hook attr side")
+        self.git("checkout", "-q", "-")
+        (self.repo / ".githooks" / ".gitattributes").write_text(
+            "pre-commit eol=crlf\n", encoding="utf-8", newline="\n"
+        )
+        self.git("add", ".githooks/.gitattributes")
+        self.git("commit", "-qm", "hook attr main")
+        self.git("merge", "hook-attr-side", code=1)
+        (self.repo / ".githooks" / ".gitattributes").write_text(
+            "pre-commit eol=lf\n", encoding="utf-8", newline="\n"
+        )
+        self.assertEqual(
+            "crlf",
             effective_tracked_eol(self.repo, build_root_env(self.repo, base_env=self.env), self.env),
         )
         self.git("merge", "--abort")
