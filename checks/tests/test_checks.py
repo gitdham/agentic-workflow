@@ -645,10 +645,29 @@ class CheckFixtureTests(unittest.TestCase):
 
     def test_agent_status_workflow_requires_repeat_rule_in_each_file(self):
         for rel in run.AGENT_STATUS_FILES:
+            phrase = run.AGENT_STATUS_REPEAT_PHRASES.get(
+                rel, run.AGENT_STATUS_ROLE_REPEAT_PHRASE
+            )
             with self.subTest(file=rel):
                 root = self.status_root()
                 self.edit_status_file(
-                    root, rel, lambda t: t.replace(run.AGENT_STATUS_REPEAT_TEXT, "periodically")
+                    root, rel, lambda t, p=phrase: t.replace(p, "update periodically")
+                )
+                self.assert_check_fails(
+                    "warefac_cli_workflow", root, f"{rel}: missing 15-minute repeat rule"
+                )
+
+    def test_agent_status_workflow_rejects_repeat_rule_outside_status_section(self):
+        for rel in run.AGENT_STATUS_FILES:
+            phrase = run.AGENT_STATUS_REPEAT_PHRASES.get(
+                rel, run.AGENT_STATUS_ROLE_REPEAT_PHRASE
+            )
+            with self.subTest(file=rel):
+                root = self.status_root()
+                self.edit_status_file(
+                    root,
+                    rel,
+                    lambda t, p=phrase: f"Note: {p}.\n" + t.replace(p, "update periodically"),
                 )
                 self.assert_check_fails(
                     "warefac_cli_workflow", root, f"{rel}: missing 15-minute repeat rule"

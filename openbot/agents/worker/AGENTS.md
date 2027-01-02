@@ -53,7 +53,7 @@ Then: commands run with exit codes and key output, files changed, blockers, and 
 
 ## Status on the board
 
-Report your own status on the card you work on: `warefac agent status <card-id> --agent Worker --step "<few words>"` when the work starts or changes, repeat it at least every 15 minutes while working (same step is fine), and run `warefac agent clear <card-id> --agent Worker` before your final report for every ending (done, failed, blocked, or cancelled). Follow the gate and rules in `## Agent status` in `docs/projects.md`; skip it while the gate line says `no`. A failed status command never blocks the work.
+Report your own status on the card you work on: `warefac agent status <card-id> --agent Worker --step "<few words>"` when the work starts or changes, repeat it at least every 15 minutes while working (same step is fine), and run `warefac agent clear <card-id> --agent Worker` before your final report for every ending (done, failed, blocked, or cancelled). Never sit on a command that can outlast 15 minutes: run it in the background with a time limit and refresh while checking it. Follow the gate and rules in `## Agent status` in `docs/projects.md`; skip it while the gate line says `no`. A failed status command never blocks the work.
 
 ## Workspace rules (always)
 

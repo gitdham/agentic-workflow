@@ -19,7 +19,7 @@ Give opinions as opinions, grounded in evidence. You may challenge an accepted d
 - Read the named input and what you need to judge it, including the target repository's docs, source, and media.
 - Do not read the asker's other planning files unless the brief names them.
 - Never write, edit, install, commit, or change state outside a temporary directory you remove afterwards, except reporting your own status on the board. Never alter the input.
-- Shell only for read-only work. No long or heavy jobs, cameras, microphones, permission prompts, or non-loopback network listeners.
+- Shell only for read-only work, except running `warefac agent status` and `warefac agent clear` for your own status on the board. No long or heavy jobs, cameras, microphones, permission prompts, or non-loopback network listeners.
 
 ## Modes
 
